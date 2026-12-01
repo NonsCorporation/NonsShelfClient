@@ -12,6 +12,7 @@ import { getSitemapPage, type SitemapEntry, type SitemapKind } from './serverApi
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com').replace(/\/+$/, '')
 
 const KINDS: SitemapKind[] = ['media', 'people', 'lists']
+const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour
 
 const iso = (unix: number) => new Date(unix * 1000).toISOString()
 
@@ -35,10 +36,13 @@ function pathFor(kind: SitemapKind, e: SitemapEntry): string {
   return `/list/${e.id}`
 }
 
-/** /sitemap.xml: points at the static file and every non-empty page of every
- *  kind. Null when the API can't be reached for any kind — an index missing a
- *  whole kind would tell Google those pages are gone, so the route answers 503. */
-export async function buildIndex(): Promise<string | null> {
+// In-memory cache with in-flight deduplication so /sitemap.xml answers in
+// milliseconds instead of re-downloading 30,000 rows from the API on every hit
+// (which can push past Google Search Console's fetch timeout).
+let indexCache: { xml: string; expiresAt: number } | null = null
+let indexInFlight: Promise<string | null> | null = null
+
+async function computeIndex(): Promise<string | null> {
   const now = new Date().toISOString()
   const firstPages = await Promise.all(KINDS.map((kind) => getSitemapPage(kind, 1)))
   if (firstPages.some((p) => !p)) return null
@@ -53,7 +57,27 @@ export async function buildIndex(): Promise<string | null> {
   const items = files
     .map((f) => `  <sitemap><loc>${xmlEscape(`${SITE_URL}/sitemaps/${f}`)}</loc><lastmod>${now}</lastmod></sitemap>`)
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</sitemapindex>\n`
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</sitemapindex>\n`
+  indexCache = { xml, expiresAt: Date.now() + CACHE_TTL_MS }
+  return xml
+}
+
+/** /sitemap.xml: points at the static file and every non-empty page of every
+ *  kind. Serves warm cache immediately (refreshing in the background when stale)
+ *  and deduplicates concurrent cold fetches. Returns null only on a cold miss
+ *  when the API is unreachable. */
+export async function buildIndex(): Promise<string | null> {
+  const now = Date.now()
+  if (indexCache) {
+    if (now >= indexCache.expiresAt && !indexInFlight) {
+      indexInFlight = computeIndex().finally(() => { indexInFlight = null })
+    }
+    return indexCache.xml
+  }
+  if (!indexInFlight) {
+    indexInFlight = computeIndex().finally(() => { indexInFlight = null })
+  }
+  return indexInFlight
 }
 
 function urlset(urls: { loc: string; lastmod?: string }[]): string {

@@ -4,7 +4,18 @@ import type { MediaType } from '../types'
 import type { BingoCell, BingoKind } from '../lib/bingo'
 import { fromWireCell, type WireCell } from './bingoService'
 
-export type ActivityType = 'rated' | 'finished' | 'started' | 'added' | 'reviewed' | 'progress' | 'dnf' | 'challenge_joined' | 'bingo_finished'
+export type ActivityType = 'rated' | 'finished' | 'started' | 'added' | 'reviewed' | 'progress' | 'dnf' | 'challenge_joined' | 'bingo_finished' | 'post'
+
+export type PostMention = {
+  id: number
+  uuid?: string
+  type: MediaType
+  title: string
+  author?: string
+  makerUuid?: string
+  year?: number
+  coverUrl?: string
+}
 
 // Drives the "<Name> liked/reposted/commented on this" banner shown atop a
 // post, above its own author row — surfaced when the actor is one of the
@@ -78,6 +89,9 @@ export type Activity = {
   /** Set for `bingo_finished` events (no media): the finished run, so the feed
    *  can render a bingo card linking to /bingo/<board>/<user>/<run>. */
   bingo?: BingoFeedRun
+  /** Set for standalone `post` events: catalog works linked inside the post body,
+   *  hydrated server-side in mention order. */
+  mentions?: PostMention[]
 }
 
 /** A finished bingo run, ready for the feed card. */
@@ -183,13 +197,15 @@ type ActivityEvent = {
   // payload shape. 'bingo_run' → BingoFeedRun.
   subject_type?: string
   subject?: unknown
+  // Set for standalone rich-text posts: mentioned catalog works linked in `note`.
+  mentions?: { id: number; uuid?: string; type: MediaType; title: string; author?: string; director?: string; maker_uuid?: string; year?: number; cover_url?: string }[]
 }
 
-// Which wire events this client can render: media posts, challenge posts and
-// the subject types it knows. Anything else (a post type added server-side
-// after this build) is skipped instead of rendered half-empty.
+// Which wire events this client can render: media posts, challenge posts,
+// standalone rich-text posts, and the subject types it knows. Anything else is
+// skipped instead of rendered half-empty.
 const renderable = (e: ActivityEvent) =>
-  !!(e.media || e.challenge || (e.subject_type === 'bingo_run' && e.subject))
+  !!(e.media || e.challenge || (e.subject_type === 'bingo_run' && e.subject) || (e.type === 'post' && e.note))
 
 // The current user, so their own activity (shelf state changes, ratings) shows
 // in the feed alongside friends'.
@@ -284,6 +300,25 @@ function toActivity(e: ActivityEvent, user: Activity['user'], friends?: Map<numb
     at: e.at,
     userReactionPayload: toReactionPayload(e, friends),
   }
+  if (e.type === 'post') {
+    return {
+      ...base,
+      mediaId: 0,
+      mediaTitle: '',
+      mediaType: 'book',
+      text: e.note || '',
+      mentions: (e.mentions ?? []).map((m) => ({
+        id: m.id,
+        uuid: m.uuid || undefined,
+        type: m.type,
+        title: m.title,
+        author: m.author || m.director || undefined,
+        makerUuid: m.maker_uuid || undefined,
+        year: m.year || undefined,
+        coverUrl: m.cover_url || undefined,
+      })),
+    }
+  }
   if (e.subject_type === 'bingo_run' && e.subject) {
     const run = toBingoFeedRun(e.subject as WireBingoFeedRun)
     return { ...base, mediaId: 0, mediaTitle: run.title, mediaType: 'book', bingo: run }
@@ -332,9 +367,20 @@ export interface IActivityService {
   /** One page of library activity of the user + their nons friends, newest
    *  first. `page` is zero-based. */
   getFriendsActivity(me: FeedSelf, page?: number, perPage?: number): Promise<ActivityPage>
+  /** Publish a standalone rich-text post to the caller's feed. */
+  createPost(body: string): Promise<boolean>
 }
 
 class ApiActivityService implements IActivityService {
+  async createPost(body: string): Promise<boolean> {
+    const res = await authedFetch('/api/activity/post', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body }),
+    })
+    return res.ok
+  }
+
   async getFriendsActivity(me: FeedSelf, page = 0, perPage = 20): Promise<ActivityPage> {
     const friends = await getFriendUsers(me)
 

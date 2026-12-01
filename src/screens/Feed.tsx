@@ -5,6 +5,8 @@ import { Link, useSearchParams } from '@/lib/router'
 import Layout from '../components/layout/Layout'
 import MobileHeaderRow from '../components/layout/MobileHeaderRow'
 import ActivityCard from '@/components/feed/ActivityCard'
+import PostCard from '@/components/feed/PostCard'
+import PostComposer from '@/components/feed/PostComposer'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
 import HomeBubble from '@/components/feed/HomeBubble'
@@ -452,6 +454,8 @@ export default function FeedPage() {
           </div>
         </div>
 
+        <PostComposer onPosted={load} />
+
         {loading ? (
           <div className="flex flex-col gap-6">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -512,7 +516,17 @@ export default function FeedPage() {
                   ref={isFocused ? focusCardRef : undefined}
                   className={isFocused ? 'ring-2 ring-nonsprimary/60 rounded-2xl' : undefined}
                 >
-                  {a.bingo ? (
+                  {a.type === 'post' ? (
+                    <PostCard
+                      a={a}
+                      commentCount={commentCounts[String(a.postId)] ?? 0}
+                      myByMedia={myByMedia}
+                      openComments={isFocused}
+                      onShelfChange={applyShelfChange}
+                      onDeleted={onDeleted}
+                      onCountChange={onCountChange}
+                    />
+                  ) : a.bingo ? (
                     <BingoActivityCard
                       a={a}
                       commentCount={commentCounts[String(a.postId)] ?? 0}

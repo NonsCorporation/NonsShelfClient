@@ -22,6 +22,7 @@ import { isYearlyReadingGoal } from '../lib/challenge'
 import { STATUS_COLOR, statusLabel } from '../lib/shelf'
 import TypeBadge from '@/components/badges/TypeBadge'
 import ActivityCard from '@/components/feed/ActivityCard'
+import PostCard from '@/components/feed/PostCard'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
 import ProfileBanner from '@/components/profile/ProfileBanner'
@@ -933,7 +934,15 @@ export default function ProfilePage() {
               }
               const onCountChange = (postId: number, n: number) =>
                 setPostCommentCounts((m) => ({ ...m, [String(postId)]: n }))
-              return a.bingo ? (
+              return a.type === 'post' ? (
+                <PostCard
+                  key={a.id}
+                  a={a}
+                  commentCount={postCommentCounts[String(a.postId)] ?? 0}
+                  onDeleted={onDeleted}
+                  onCountChange={onCountChange}
+                />
+              ) : a.bingo ? (
                 <BingoActivityCard
                   key={a.id}
                   a={a}

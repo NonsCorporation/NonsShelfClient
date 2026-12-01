@@ -1,0 +1,435 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEditor, EditorContent, type Editor } from '@tiptap/react'
+import { BsTypeBold, BsTypeItalic, BsEyeSlash, BsBlockquoteLeft, BsListUl, BsLink45Deg } from 'react-icons/bs'
+import { IoBookOutline, IoClose, IoCreateOutline, IoSearch } from 'react-icons/io5'
+import { postExtensions } from '@/components/review/reviewExtensions'
+import { activityService } from '@/services/activityService'
+import { catalogService, type CatalogItem } from '@/services/catalogService'
+import { loadLinkPreview, type LinkPreview } from '@/lib/linkPreview'
+import { mediaPath } from '@/lib/paths'
+import { useAuth } from '@/contexts/AuthContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import BoringAvatar from '@/components/ui/BoringAvatar'
+import BookCover from '@/components/media/BookCover'
+import TypeBadge from '@/components/badges/TypeBadge'
+
+// Matches SomeShelf book/film/series links (absolute or site-relative) anywhere
+// in the editor HTML so we can show a live "Mentions" preview as the user types
+// or pastes links.
+const MENTION_LINK_RE = /(?:https?:\/\/[^\s"'<>]+)?\/(?:b|m)\/([a-zA-Z0-9-]+)/gi
+
+function extractMediaIds(html: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const m of html.matchAll(MENTION_LINK_RE)) {
+    const token = m[1].replace(/[.,;:!?)]+$/, '')
+    if (!token) continue
+    const key = token.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(token)
+    if (out.length >= 20) break
+  }
+  return out
+}
+
+function ToolbarButton({
+  active,
+  title,
+  onToggle,
+  children,
+}: {
+  active?: boolean
+  title: string
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-pressed={active}
+      onMouseDown={(e) => {
+        e.preventDefault()
+        onToggle()
+      }}
+      className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+        active
+          ? 'bg-nonsprimary/15 text-nonsprimary'
+          : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function MentionPicker({
+  onPick,
+  onClose,
+}: {
+  onPick: (item: CatalogItem) => void
+  onClose: () => void
+}) {
+  const { t } = useLanguage()
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState<CatalogItem[]>([])
+  const [loading, setLoading] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const trimmed = q.trim()
+    if (!trimmed) {
+      setResults([])
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    const timer = setTimeout(() => {
+      catalogService
+        .getCatalog(trimmed)
+        .then((rows) => {
+          if (!cancelled) setResults(rows.slice(0, 6))
+        })
+        .catch(() => {
+          if (!cancelled) setResults([])
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false)
+        })
+    }, 220)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [q])
+
+  return (
+    <div className="border-t border-[var(--border-subtle)] bg-[var(--surface)] p-2.5">
+      <div className="flex items-center gap-2">
+        <IoSearch className="h-4 w-4 flex-shrink-0 text-[var(--text-muted)]" />
+        <input
+          ref={inputRef}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') onClose()
+          }}
+          placeholder={t('mentionSearchPlaceholder')}
+          className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none"
+        />
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+          aria-label={t('cancel')}
+        >
+          <IoClose className="h-4 w-4" />
+        </button>
+      </div>
+
+      {loading && <p className="mt-2 text-xs text-[var(--text-muted)]">{t('loading')}</p>}
+
+      {!loading && results.length > 0 && (
+        <div className="mt-2 flex max-h-52 flex-col gap-1 overflow-y-auto">
+          {results.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              onClick={() => onPick(it)}
+              className="flex items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+            >
+              <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
+                <BookCover url={it.coverUrl} title={it.title} author={it.author} className="h-full w-full rounded object-cover" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-[var(--text)]">{it.title}</span>
+                <span className="block truncate text-xs text-[var(--text-muted)]">
+                  {[it.author || it.director, it.year].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ComposerToolbar({
+  editor,
+  mentionOpen,
+  onToggleMention,
+  onInsertLink,
+}: {
+  editor: Editor
+  mentionOpen: boolean
+  onToggleMention: () => void
+  onInsertLink: () => void
+}) {
+  const { t } = useLanguage()
+  return (
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-[var(--border-subtle)] px-2 py-1.5">
+      <ToolbarButton title="Bold" active={editor.isActive('bold')} onToggle={() => editor.chain().focus().toggleBold().run()}>
+        <BsTypeBold className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Italic" active={editor.isActive('italic')} onToggle={() => editor.chain().focus().toggleItalic().run()}>
+        <BsTypeItalic className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Spoiler" active={editor.isActive('spoiler')} onToggle={() => editor.chain().focus().toggleSpoiler().run()}>
+        <BsEyeSlash className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Quote" active={editor.isActive('blockquote')} onToggle={() => editor.chain().focus().toggleBlockquote().run()}>
+        <BsBlockquoteLeft className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="List" active={editor.isActive('bulletList')} onToggle={() => editor.chain().focus().toggleBulletList().run()}>
+        <BsListUl className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Link" active={editor.isActive('link')} onToggle={onInsertLink}>
+        <BsLink45Deg className="h-4 w-4" />
+      </ToolbarButton>
+
+      <div className="mx-1 h-4 w-px bg-[var(--border-subtle)]" />
+
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault()
+          onToggleMention()
+        }}
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors ${
+          mentionOpen
+            ? 'bg-nonsprimary/15 text-nonsprimary'
+            : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+        }`}
+      >
+        <IoBookOutline className="h-3.5 w-3.5" />
+        <span>{t('mentionMedia')}</span>
+      </button>
+    </div>
+  )
+}
+
+export default function PostComposer({ onPosted }: { onPosted: () => void }) {
+  const { user } = useAuth()
+  const { t } = useLanguage()
+  const [open, setOpen] = useState(false)
+  const [html, setHtml] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [mentionOpen, setMentionOpen] = useState(false)
+  const [previews, setPreviews] = useState<LinkPreview[]>([])
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: postExtensions(t('writePostPlaceholder')),
+    content: '',
+    editorProps: {
+      attributes: {
+        class: 'review-editor outline-none',
+        style: 'min-height: 5.5rem',
+      },
+    },
+    onUpdate: ({ editor: ed }) => {
+      setHtml(ed.isEmpty ? '' : ed.getHTML())
+      if (error) setError('')
+    },
+  })
+
+  // Live-resolve any SomeShelf /b/<id> or /m/<id> links inside the editor into
+  // a live "Mentions" preview strip at the bottom of the composer.
+  const mentionIds = useMemo(() => extractMediaIds(html), [html])
+  const mentionKey = mentionIds.join(',')
+
+  useEffect(() => {
+    if (mentionIds.length === 0) {
+      setPreviews([])
+      return
+    }
+    let cancelled = false
+    Promise.all(mentionIds.map((id) => loadLinkPreview({ kind: 'media', id }))).then((resolved) => {
+      if (cancelled) return
+      const seen = new Set<string>()
+      const valid: LinkPreview[] = []
+      for (const p of resolved) {
+        if (!p || seen.has(p.href)) continue
+        seen.add(p.href)
+        valid.push(p)
+      }
+      setPreviews(valid)
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionKey])
+
+  if (!user) return null
+
+  const insertLink = () => {
+    if (!editor) return
+    const prev = editor.getAttributes('link').href as string | undefined
+    const raw = window.prompt('URL', prev || 'https://someshelf.com/b/')
+    if (raw === null) return
+    const url = raw.trim()
+    if (!url) {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run()
+      return
+    }
+    const { from, to } = editor.state.selection
+    if (from === to) {
+      editor
+        .chain()
+        .focus()
+        .insertContent(`<a href="${url.replace(/"/g, '&quot;')}">${url}</a> `)
+        .run()
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+    }
+  }
+
+  const insertMediaMention = (it: CatalogItem) => {
+    if (!editor) return
+    const href = mediaPath(it)
+    const safeTitle = it.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    editor.chain().focus().insertContent(`<a href="${href}">${safeTitle}</a> `).run()
+    setMentionOpen(false)
+  }
+
+  const submit = async () => {
+    if (!html.trim() || submitting) return
+    setSubmitting(true)
+    setError('')
+    try {
+      const ok = await activityService.createPost(html)
+      if (!ok) {
+        setError(t('postError'))
+        return
+      }
+      editor?.commands.clearContent()
+      setHtml('')
+      setPreviews([])
+      setMentionOpen(false)
+      setOpen(false)
+      onPosted()
+    } catch {
+      setError(t('postError'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true)
+          setTimeout(() => editor?.commands.focus('end'), 30)
+        }}
+        className="mb-5 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border)]"
+      >
+        <span className="flex-shrink-0 overflow-hidden rounded-full" style={{ width: 32, height: 32 }}>
+          {user.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.avatar_url} alt={user.name || user.username} className="h-8 w-8 rounded-full object-cover" />
+          ) : (
+            <BoringAvatar size={32} name={`user-${user.id}`} />
+          )}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm text-[var(--placeholder)]">
+          {t('writePostPlaceholder')}
+        </span>
+        <IoCreateOutline className="h-4 w-4 flex-shrink-0 text-[var(--text-muted)]" />
+      </button>
+    )
+  }
+
+  return (
+    <div
+      className="mb-6 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)]"
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault()
+          void submit()
+        }
+      }}
+    >
+      {editor && (
+        <ComposerToolbar
+          editor={editor}
+          mentionOpen={mentionOpen}
+          onToggleMention={() => setMentionOpen((v) => !v)}
+          onInsertLink={insertLink}
+        />
+      )}
+
+      <div className="px-3.5 py-3 text-[15px] leading-6 text-[var(--text)]">
+        <EditorContent editor={editor} />
+      </div>
+
+      {mentionOpen && (
+        <MentionPicker
+          onPick={insertMediaMention}
+          onClose={() => setMentionOpen(false)}
+        />
+      )}
+
+      {/* Live Mentions preview */}
+      {previews.length > 0 && (
+        <div className="border-t border-[var(--divider)] bg-[var(--surface)] px-3.5 py-2.5">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            {t('postMentions')}
+          </p>
+          <div className="flex flex-col gap-2">
+            {previews.map((p) => (
+              <div key={p.href} className="flex items-center gap-2.5">
+                <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
+                  <BookCover url={p.image} title={p.title} alt={p.title} className="h-full w-full rounded object-cover" />
+                  {p.mediaType && (
+                    <TypeBadge type={p.mediaType} position="top-0 right-0" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-[var(--text)]">{p.title}</span>
+                  {p.subtitle && <span className="block truncate text-[11px] text-[var(--text-muted)]">{p.subtitle}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--divider)] px-3.5 py-2.5">
+        <span className="truncate text-xs text-nonslightred">{error}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              setMentionOpen(false)
+            }}
+            className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          >
+            {t('cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={!html.trim() || submitting}
+            onClick={() => void submit()}
+            className="rounded-lg bg-nonsprimary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-nonsprimaryfocus disabled:opacity-40"
+          >
+            {submitting ? t('posting') : t('postSubmit')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

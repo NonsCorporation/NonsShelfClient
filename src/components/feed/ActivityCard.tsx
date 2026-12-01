@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@/lib/router'
 import type { Activity, ActivityType } from '@/services/activityService'
 import type { MediaItem, ShelfStatus } from '@/types'
@@ -40,6 +40,8 @@ export const VERB_KEY: Record<ActivityType, string> = {
   challenge_joined: 'verbJoinedChallenge',
   // Rendered by BingoActivityCard; here for the same reason.
   bingo_finished: 'verbFinishedBingo',
+  // Rendered by PostCard; here for the same reason.
+  post: 'verbPosted',
 }
 
 // Five-star display from a 0–10 rating, with half-star steps (matches StarsSelector).
@@ -97,6 +99,8 @@ export default function ActivityCard({
   const [shareOpen, setShareOpen] = useState(false)
   const [finishOpen, setFinishOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
+  const [reviewClamped, setReviewClamped] = useState(false)
+  const reviewRef = useRef<HTMLDivElement>(null)
   // The catalog's page count, fetched only when Share opens (Activity itself
   // doesn't carry it) — needed for the share card's progress bar.
   const [sharePages, setSharePages] = useState<number | undefined>(undefined)
@@ -170,7 +174,20 @@ export default function ActivityCard({
   const typeLabel = a.mediaType === 'book' ? t('book') : a.mediaType === 'series' ? t('series') : t('film')
   const showStars = typeof a.rating === 'number' && a.rating > 0
   const hasReview = Boolean(a.text && a.text.trim().length > 0)
-  const reviewNeedsClamp = hasReview && (a.text!.length > 240 || a.text!.split('\n').length > 5)
+
+  useEffect(() => {
+    if (!hasReview || reviewOpen) {
+      setReviewClamped(false)
+      return
+    }
+    const el = reviewRef.current?.querySelector('.review-content') as HTMLElement | null
+    if (!el) return
+    const check = () => setReviewClamped(el.scrollHeight > el.clientHeight + 2)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [a.text, hasReview, reviewOpen])
 
   // Progress details for `progress` posts: page count + percentage bar.
   const pageLabel: ReactNode =
@@ -211,7 +228,7 @@ export default function ActivityCard({
       headerContent={<span className="flex-shrink-0 text-[var(--text-muted)]">{t(VERB_KEY[a.type])}</span>}
       aboveCard={
         hasReview ? (
-          <div>
+          <div ref={reviewRef}>
             {showStars && (
               <div className="mb-1.5 flex items-center">
                 <Stars rating={a.rating!} />
@@ -221,7 +238,7 @@ export default function ActivityCard({
               content={a.text!}
               className={`text-[15px] leading-6 text-[var(--text)] ${reviewOpen ? '' : 'line-clamp-6'}`}
             />
-            {!reviewOpen && reviewNeedsClamp && (
+            {!reviewOpen && reviewClamped && (
               <button
                 type="button"
                 onClick={() => setReviewOpen(true)}

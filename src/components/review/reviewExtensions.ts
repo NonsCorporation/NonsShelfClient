@@ -49,6 +49,31 @@ declare module '@tiptap/core' {
   }
 }
 
+// Extended TipTap configuration for standalone feed posts: everything in
+// reviewExtensions plus links (auto-linked on paste so book/film URLs work
+// seamlessly), strikethrough, and bullet/ordered lists.
+export function postExtensions(placeholder?: string): Extensions {
+  return [
+    StarterKit.configure({
+      heading: false,
+      code: false,
+      codeBlock: false,
+      underline: false,
+      horizontalRule: false,
+      link: {
+        openOnClick: false,
+        autolink: true,
+        linkOnPaste: true,
+        HTMLAttributes: {
+          class: 'text-nonsprimary underline-offset-2 hover:underline',
+          rel: 'noopener noreferrer',
+        },
+      },
+    }),
+    Placeholder.configure({ placeholder: placeholder ?? '' }),
+    Spoiler,
+  ]
+}
 // The full extension set for a review editor: the core document primitives plus
 // bold, italic, spoilers and blockquotes — and nothing else. Everything else
 // StarterKit would otherwise bring (headings, lists, code, strike, underline,
