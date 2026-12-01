@@ -13,20 +13,26 @@ import { challengeTitle, goalLabel, isGoalChallenge } from '@/lib/challenge'
 import { challengeService } from '@/services/challengeService'
 import { bingoApi } from '@/services/bingoService'
 import { listService } from '@/services/listService'
+import { getOfficialPosts, type Activity } from '@/services/activityService'
+import PostCard from '@/components/feed/PostCard'
 import { useLanguage } from '@/contexts/LanguageContext'
 import type { Challenge, CuratedListDiscoverEntry } from '@/types'
 
 // /official — everything SomeShelf itself curates, in one place: official
-// challenges, bingos and lists. Official items carry no author, so nothing here
-// names (or links to) whoever happened to publish them.
+// posts, challenges, bingos and lists. Official items carry no author, so
+// nothing here names (or links to) whoever happened to publish them.
 export default function Official() {
   const { t } = useLanguage()
+  const [posts, setPosts] = useState<Activity[] | null>(null)
   const [challenges, setChallenges] = useState<Challenge[] | null>(null)
   const [boards, setBoards] = useState<Bingo[] | null>(null)
   const [lists, setLists] = useState<CuratedListDiscoverEntry[] | null>(null)
 
   useEffect(() => {
     let alive = true
+    getOfficialPosts()
+      .then((p) => alive && setPosts(p))
+      .catch(() => alive && setPosts([]))
     challengeService
       .listChallenges()
       .then((all) => alive && setChallenges(all.filter((c) => c.official).sort((a, b) => Number(isGoalChallenge(b)) - Number(isGoalChallenge(a)))))
@@ -54,6 +60,20 @@ export default function Official() {
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{t('officialSubtitle')}</p>
         </header>
+
+        {posts && posts.length > 0 && (
+          <Section title={t('officialPosts')} items={posts} empty={t('officialEmpty')}>
+            <div className="max-w-2xl space-y-6">
+              {posts.map((p) => (
+                <PostCard
+                  key={p.id}
+                  a={p}
+                  onDeleted={(postId) => setPosts((prev) => prev?.filter((x) => x.postId !== postId) ?? null)}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Section title={t('officialChallenges')} items={challenges} empty={t('officialEmpty')}>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{challenges?.map((c) => <ChallengeTile key={c.id} challenge={c} />)}</div>

@@ -16,6 +16,7 @@ import ReactionBanner from '@/components/feed/ReactionBanner'
 import LikeButton from '@/components/feed/LikeButton'
 import CommentPreview from '@/components/feed/CommentPreview'
 import CommentThread from '@/components/feed/CommentThread'
+import OfficialBadge from '@/components/official/OfficialBadge'
 import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
 
 const FOOTER_BTN =
@@ -102,29 +103,52 @@ export default function PostCardShell({
         {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
 
         <div className="flex items-center gap-2">
-          <UserHoverCard username={a.user.handle}>
+          {a.official ? (
             <Link
-              to={profileTo}
-              className="flex-shrink-0 overflow-hidden rounded-full"
+              to="/official"
+              className="flex-shrink-0 overflow-hidden rounded-full transition-opacity hover:opacity-90"
               style={{ width: 32, height: 32 }}
-              title={a.user.name}
+              title="SomeShelf"
             >
-              {a.user.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
-              ) : (
-                <BoringAvatar size={32} name={`user-${a.userId}`} />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/shelf.svg" alt="SomeShelf" className="h-8 w-8 rounded-full object-cover" />
             </Link>
-          </UserHoverCard>
-
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-5 text-[var(--text)]">
+          ) : (
             <UserHoverCard username={a.user.handle}>
-              <Link to={profileTo} className="flex-shrink-0 font-semibold hover:underline">
-                {a.user.name}
+              <Link
+                to={profileTo}
+                className="flex-shrink-0 overflow-hidden rounded-full"
+                style={{ width: 32, height: 32 }}
+                title={a.user.name}
+              >
+                {a.user.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
+                ) : (
+                  <BoringAvatar size={32} name={`user-${a.userId}`} />
+                )}
               </Link>
             </UserHoverCard>
-            <UserBadges role={a.user.role} horizon={a.user.horizon} />
+          )}
+
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-5 text-[var(--text)]">
+            {a.official ? (
+              <>
+                <Link to="/official" className="flex-shrink-0 font-semibold hover:underline">
+                  SomeShelf
+                </Link>
+                <OfficialBadge />
+              </>
+            ) : (
+              <>
+                <UserHoverCard username={a.user.handle}>
+                  <Link to={profileTo} className="flex-shrink-0 font-semibold hover:underline">
+                    {a.user.name}
+                  </Link>
+                </UserHoverCard>
+                <UserBadges role={a.user.role} horizon={a.user.horizon} />
+              </>
+            )}
             {headerContent}
           </div>
 

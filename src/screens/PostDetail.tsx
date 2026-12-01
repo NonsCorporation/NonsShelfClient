@@ -26,6 +26,7 @@ import CommentThread from '@/components/feed/CommentThread'
 import ActivityCard from '@/components/feed/ActivityCard'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
+import OfficialBadge from '@/components/official/OfficialBadge'
 import {
   IoArrowBack,
   IoChatbubbleOutline,
@@ -280,35 +281,58 @@ export default function PostDetail() {
 
       {/* Author header */}
       <div className="mb-4 flex items-center gap-3">
-        <UserHoverCard username={post.user.handle}>
+        {post.official ? (
           <Link
-            to={profileTo}
-            className="flex-shrink-0 overflow-hidden rounded-full"
+            to="/official"
+            className="flex-shrink-0 overflow-hidden rounded-full transition-opacity hover:opacity-90"
             style={{ width: 40, height: 40 }}
-            title={post.user.name}
+            title="SomeShelf"
           >
-            {post.user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.user.avatarUrl} alt={post.user.name} className="h-10 w-10 rounded-full object-cover" />
-            ) : (
-              <BoringAvatar size={40} name={`user-${post.userId}`} />
-            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/shelf.svg" alt="SomeShelf" className="h-10 w-10 rounded-full object-cover" />
           </Link>
-        </UserHoverCard>
+        ) : (
+          <UserHoverCard username={post.user.handle}>
+            <Link
+              to={profileTo}
+              className="flex-shrink-0 overflow-hidden rounded-full"
+              style={{ width: 40, height: 40 }}
+              title={post.user.name}
+            >
+              {post.user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={post.user.avatarUrl} alt={post.user.name} className="h-10 w-10 rounded-full object-cover" />
+              ) : (
+                <BoringAvatar size={40} name={`user-${post.userId}`} />
+              )}
+            </Link>
+          </UserHoverCard>
+        )}
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] leading-5 text-[var(--text)]">
-            <UserHoverCard username={post.user.handle}>
-              <Link to={profileTo} className="font-semibold hover:underline">
-                {post.user.name}
-              </Link>
-            </UserHoverCard>
-            <UserBadges role={post.user.role} horizon={post.user.horizon} />
+            {post.official ? (
+              <>
+                <Link to="/official" className="font-semibold hover:underline">
+                  SomeShelf
+                </Link>
+                <OfficialBadge />
+              </>
+            ) : (
+              <>
+                <UserHoverCard username={post.user.handle}>
+                  <Link to={profileTo} className="font-semibold hover:underline">
+                    {post.user.name}
+                  </Link>
+                </UserHoverCard>
+                <UserBadges role={post.user.role} horizon={post.user.horizon} />
+              </>
+            )}
             <span className="text-sm text-[var(--text-muted)]">{t('verbPosted')}</span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--text-muted)]">
-            {post.user.handle && <span>@{post.user.handle}</span>}
-            {post.user.handle && fullDate && <span>·</span>}
+            {!post.official && post.user.handle && <span>@{post.user.handle}</span>}
+            {!post.official && post.user.handle && fullDate && <span>·</span>}
             {fullDate && <time dateTime={new Date(post.at * 1000).toISOString()}>{fullDate}</time>}
           </div>
         </div>

@@ -14,6 +14,8 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import BoringAvatar from '@/components/ui/BoringAvatar'
 import BookCover from '@/components/media/BookCover'
 import TypeBadge from '@/components/badges/TypeBadge'
+import OfficialToggle from '@/components/official/OfficialToggle'
+import { useIsAdmin } from '@/lib/useIsAdmin'
 
 // Matches SomeShelf book/film/series links (absolute or site-relative) anywhere
 // in the editor HTML so we can show a live "Mentions" preview as the user types
@@ -217,11 +219,50 @@ function ComposerToolbar({
   )
 }
 
+const POST_DRAFT_KEY = 'someshelf:post-draft'
+
+type SavedDraft = { html: string; official?: boolean }
+
+function loadPostDraft(): SavedDraft | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(POST_DRAFT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as SavedDraft
+    if (parsed && typeof parsed.html === 'string' && parsed.html.trim()) {
+      return { html: parsed.html, official: !!parsed.official }
+    }
+  } catch {
+    /* ignore malformed or unavailable storage */
+  }
+  return null
+}
+
+function savePostDraft(draft: SavedDraft | null) {
+  if (typeof window === 'undefined') return
+  try {
+    if (!draft || !draft.html.trim()) {
+      window.localStorage.removeItem(POST_DRAFT_KEY)
+    } else {
+      window.localStorage.setItem(POST_DRAFT_KEY, JSON.stringify(draft))
+    }
+  } catch {
+    /* ignore quota / private-mode storage errors */
+  }
+}
+
+function draftPreviewText(html: string): string {
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 export default function PostComposer({ onPosted }: { onPosted: () => void }) {
   const { user } = useAuth()
   const { t } = useLanguage()
+  const isAdmin = useIsAdmin()
   const [open, setOpen] = useState(false)
   const [html, setHtml] = useState('')
+  const [official, setOfficial] = useState(false)
+  const [draftHydrated, setDraftHydrated] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [mentionOpen, setMentionOpen] = useState(false)
@@ -242,6 +283,24 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
       if (error) setError('')
     },
   })
+
+  // Restore any saved draft from localStorage once the editor mounts.
+  useEffect(() => {
+    if (!editor || draftHydrated) return
+    const saved = loadPostDraft()
+    if (saved) {
+      editor.commands.setContent(saved.html, { emitUpdate: false })
+      setHtml(saved.html)
+      if (saved.official) setOfficial(true)
+    }
+    setDraftHydrated(true)
+  }, [editor, draftHydrated])
+
+  // Auto-save draft to localStorage whenever the body or official toggle changes.
+  useEffect(() => {
+    if (!draftHydrated) return
+    savePostDraft(html.trim() ? { html, ...(official ? { official: true } : {}) } : null)
+  }, [html, official, draftHydrated])
 
   // Live-resolve any SomeShelf /b/<id> or /m/<id> links inside the editor into
   // a live "Mentions" preview strip at the bottom of the composer.
@@ -308,13 +367,15 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
     setSubmitting(true)
     setError('')
     try {
-      const ok = await activityService.createPost(html)
+      const ok = await activityService.createPost(html, isAdmin && official)
       if (!ok) {
         setError(t('postError'))
         return
       }
       editor?.commands.clearContent()
       setHtml('')
+      setOfficial(false)
+      savePostDraft(null)
       setPreviews([])
       setMentionOpen(false)
       setOpen(false)
@@ -327,6 +388,7 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
   }
 
   if (!open) {
+    const draftSnippet = draftPreviewText(html)
     return (
       <button
         type="button"
@@ -344,9 +406,14 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
             <BoringAvatar size={32} name={`user-${user.id}`} />
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm text-[var(--placeholder)]">
-          {t('writePostPlaceholder')}
+        <span className={`min-w-0 flex-1 truncate text-sm ${draftSnippet ? 'text-[var(--text)]' : 'text-[var(--placeholder)]'}`}>
+          {draftSnippet || t('writePostPlaceholder')}
         </span>
+        {draftSnippet && (
+          <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-semibold text-nonsprimary">
+            {t('postDraft')}
+          </span>
+        )}
         <IoCreateOutline className="h-4 w-4 flex-shrink-0 text-[var(--text-muted)]" />
       </button>
     )
@@ -404,6 +471,12 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="border-t border-[var(--divider)] px-3.5 py-2.5">
+          <OfficialToggle checked={official} onChange={setOfficial} disabled={submitting} className="w-full" />
         </div>
       )}
 

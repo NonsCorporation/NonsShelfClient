@@ -92,6 +92,8 @@ export type Activity = {
   /** Set for standalone `post` events: catalog works linked inside the post body,
    *  hydrated server-side in mention order. */
   mentions?: PostMention[]
+  /** True when published as an official SomeShelf post (admin-only). */
+  official?: boolean
 }
 
 /** A finished bingo run, ready for the feed card. */
@@ -201,6 +203,8 @@ type ActivityEvent = {
   mentions?: { id: number; uuid?: string; type: MediaType; title: string; author?: string; director?: string; maker_uuid?: string; year?: number; cover_url?: string }[]
   // Populated on single-post reads (GET /api/activity/post/:id).
   author?: { id: number; uuid?: string; username: string; name: string; avatar_url?: string; role?: string; horizon?: boolean }
+  // True when published as an official SomeShelf post.
+  official?: boolean
 }
 
 // Which wire events this client can render: media posts, challenge posts,
@@ -288,6 +292,9 @@ function toReactionPayload(e: ActivityEvent, friends?: Map<number, Activity['use
 // so media fields get harmless placeholders and `challenge` is populated
 // instead; the feed renders those with a dedicated card.
 function toActivity(e: ActivityEvent, user: Activity['user'], friends?: Map<number, Activity['user']>): Activity {
+  const effectiveUser = e.official
+    ? { name: 'SomeShelf', handle: '', color: '#6768ab' }
+    : user
   const base = {
     // Reaction events reuse the same postId as the post they reacted to, so
     // they need a distinct client id to avoid colliding as a React list key
@@ -296,11 +303,12 @@ function toActivity(e: ActivityEvent, user: Activity['user'], friends?: Map<numb
     postId: e.post_id,
     postUuid: e.post_uuid || undefined,
     userId: e.user_id,
-    user,
+    user: effectiveUser,
     type: e.type,
     timeAgo: timeAgo(e.at),
     at: e.at,
     userReactionPayload: toReactionPayload(e, friends),
+    ...(e.official ? { official: true } : {}),
   }
   if (e.type === 'post') {
     return {
@@ -370,15 +378,15 @@ export interface IActivityService {
    *  first. `page` is zero-based. */
   getFriendsActivity(me: FeedSelf, page?: number, perPage?: number): Promise<ActivityPage>
   /** Publish a standalone rich-text post to the caller's feed. */
-  createPost(body: string): Promise<boolean>
+  createPost(body: string, official?: boolean): Promise<boolean>
 }
 
 class ApiActivityService implements IActivityService {
-  async createPost(body: string): Promise<boolean> {
+  async createPost(body: string, official?: boolean): Promise<boolean> {
     const res = await authedFetch('/api/activity/post', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body }),
+      body: JSON.stringify(official ? { body, official: true } : { body }),
     })
     return res.ok
   }
@@ -449,14 +457,25 @@ export async function getPost(uuidOrId: string): Promise<Activity | null> {
   const e = body.post
   if (!e || !renderable(e)) return null
   const handle = e.author?.username || ''
-  const user: Activity['user'] = {
-    name: e.author?.name || handle || 'User',
-    handle,
-    color: colorFor(handle || String(e.user_id)),
-    uuid: e.author?.uuid || undefined,
-    avatarUrl: nonsAvatar(e.author?.avatar_url),
-    role: e.author?.role || e.user_role || undefined,
-    horizon: isHorizon(e.author?.horizon),
-  }
+  const user: Activity['user'] = e.official
+    ? { name: 'SomeShelf', handle: '', color: '#6768ab' }
+    : {
+        name: e.author?.name || handle || 'User',
+        handle,
+        color: colorFor(handle || String(e.user_id)),
+        uuid: e.author?.uuid || undefined,
+        avatarUrl: nonsAvatar(e.author?.avatar_url),
+        role: e.author?.role || e.user_role || undefined,
+        horizon: isHorizon(e.author?.horizon),
+      }
   return toActivity(e, user)
+}
+
+/** Fetch official standalone posts published on behalf of SomeShelf, for /official. */
+export async function getOfficialPosts(limit = 20): Promise<Activity[]> {
+  const res = await authedFetch(`/api/activity/official?limit=${limit}`)
+  if (!res.ok) return []
+  const body = (await res.json()) as { items?: ActivityEvent[] }
+  const officialUser: Activity['user'] = { name: 'SomeShelf', handle: '', color: '#6768ab' }
+  return (body.items ?? []).filter(renderable).map((e) => toActivity(e, officialUser))
 }
