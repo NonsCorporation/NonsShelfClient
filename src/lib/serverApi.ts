@@ -1,6 +1,8 @@
 import 'server-only'
 import type { BackendMedia, MediaCredits, Edition } from './mediaMap'
-import type { CuratedListDetail } from '../types'
+import type { CuratedListDetail, CuratedListDiscoverEntry, FranchisePageData, SeriesPageData } from '../types'
+import { mapMedia, type BackendMedia as CatalogBackendMedia, type CatalogItem } from '../services/catalogService'
+import type { DiscoverPerson } from '../services/discoverService'
 
 // Server-side reads of nons-library-server's public catalog endpoints, used to
 // server-render the /b and /m pages for anonymous visitors and crawlers.
@@ -146,4 +148,49 @@ export type SitemapPage = { total: number; page_size: number; entries: SitemapEn
  *  when the API is unreachable. Refreshed hourly. */
 export function getSitemapPage(kind: SitemapKind, page = 1): Promise<SitemapPage | null> {
   return getJson<SitemapPage>(`/api/sitemap/${kind}?page=${page}`)
+}
+
+// ── Series & Franchises ──────────────────────────────────────────────────────
+
+export function getPublicSeries(uuid: string): Promise<SeriesPageData | null> {
+  return getJson<SeriesPageData>(`/api/series/${encodeURIComponent(uuid)}`)
+}
+
+export function getPublicFranchise(uuid: string): Promise<FranchisePageData | null> {
+  return getJson<FranchisePageData>(`/api/franchises/${encodeURIComponent(uuid)}`)
+}
+
+// ── Discover / Home SSR snapshot ─────────────────────────────────────────────
+
+export type DiscoverSnapshot = {
+  hero: CatalogItem[]
+  trending: CatalogItem[]
+  people: DiscoverPerson[]
+  lists: CuratedListDiscoverEntry[]
+}
+
+/** Public catalog highlights fetched on the server for / and /discover so
+ *  search engines see real books, films, authors, and lists in initial HTML. */
+export async function getPublicDiscoverSnapshot(): Promise<DiscoverSnapshot> {
+  const [heroRes, trendingRes, peopleRes, listsRes] = await Promise.all([
+    getJson<{ items?: CatalogBackendMedia[] }>('/api/discover/hero'),
+    getJson<{ items?: CatalogBackendMedia[] }>('/api/discover/trending'),
+    getJson<{
+      people?: { key: string; name: string; role: 'author' | 'director'; uuid?: string; works?: CatalogBackendMedia[] }[]
+    }>('/api/discover/people'),
+    getJson<{ lists?: CuratedListDiscoverEntry[] }>('/api/lists/discover?limit=8'),
+  ])
+
+  return {
+    hero: (heroRes?.items ?? []).map(mapMedia),
+    trending: (trendingRes?.items ?? []).map(mapMedia),
+    people: (peopleRes?.people ?? []).map((p) => ({
+      key: p.key,
+      name: p.name,
+      role: p.role,
+      uuid: p.uuid || undefined,
+      works: (p.works ?? []).map(mapMedia),
+    })),
+    lists: listsRes?.lists ?? [],
+  }
 }

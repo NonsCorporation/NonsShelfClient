@@ -21,7 +21,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com').r
 export const OG_LOCALES: Record<string, string> = {
   en: 'en_US', ru: 'ru_RU', de: 'de_DE', fr: 'fr_FR', es: 'es_ES', it: 'it_IT', pt: 'pt_PT',
   ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', ar: 'ar_AR', tr: 'tr_TR', pl: 'pl_PL', nl: 'nl_NL',
-  sv: 'sv_SE', da: 'da_DK', fi: 'fi_FI', nb: 'nb_NO', cs: 'cs_CZ', uk: 'uk_UA',
+  sv: 'sv_SE', da: 'da_DK', fi: 'fi_FI', nb: 'nb_NO', cs: 'cs_CZ', uk: 'uk_UA', ro: 'ro_RO',
 }
 
 export type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
@@ -33,7 +33,7 @@ function canonicalPath(m: BackendMedia): string {
 // Per-page <title>/description/OpenGraph for crawlers and social cards.
 export async function buildMediaMetadata(id: string, rawLang?: string | string[]): Promise<Metadata> {
   const m = await getPublicMedia(id)
-  if (!m) return { title: 'Not found :: SomeShelf' }
+  if (!m) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
   const [loc, rating] = await Promise.all([loadLocalizations(m, id), getPublicRating(String(m.id))])
   const langs = availableLangs(m, loc)
@@ -41,18 +41,21 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
   const lang = localized ? parseLang(rawLang) : ''
 
   const name = localized?.title ?? m.title
-  const title = `${name}${m.year ? ` (${m.year})` : ''} :: SomeShelf`
-  // Lead the snippet with the facts a link preview should show at a glance:
-  // score and who made it, then the (localized) synopsis.
   const byline = m.type === 'book' ? m.author : m.director
-  const facts = [rating.count > 0 ? `★ ${rating.average.toFixed(1)}/10` : '', byline]
-    .filter(Boolean)
-    .join(' · ')
+  // Include author/director right in <title> so "Book Title Author" queries match strongly.
+  const title =
+    m.type === 'book'
+      ? `${name}${byline ? ` by ${byline}` : ''}${m.year ? ` (${m.year})` : ''} | SomeShelf`
+      : `${name}${m.year ? ` (${m.year})` : ''}${byline ? ` — ${byline}` : ''} | SomeShelf`
+
+  // Lead the snippet with the 5-star community score (matching the visible UI) and creator.
+  const score = rating.count > 0 ? `★ ${(rating.average / 2).toFixed(1)}/5 (${rating.count})` : ''
+  const facts = [score, byline].filter(Boolean).join(' · ')
   const synopsis =
     localized?.description ||
     m.description ||
-    `${name} on SomeShelf — track it, rate it, and see what your friends think.`
-  const description = (facts ? `${facts} — ${synopsis}` : synopsis).slice(0, 200)
+    `${name}${byline ? ` by ${byline}` : ''} on SomeShelf — track it, rate it, and read reviews from friends.`
+  const description = (facts ? `${facts} — ${synopsis}` : synopsis).slice(0, 165)
 
   const baseUrl = `${SITE_URL}${canonicalPath(m)}`
   const url = lang ? `${baseUrl}?lang=${lang}` : baseUrl
@@ -63,7 +66,7 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
     url: `${SITE_URL}/api/og/media/${encodeURIComponent(m.uuid || String(m.id))}${lang ? `?lang=${lang}` : ''}`,
     width: 1200,
     height: 630,
-    alt: name,
+    alt: byline ? `${name} by ${byline}` : name,
   }
 
   const languages: Record<string, string> = {}
@@ -82,7 +85,7 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
       url,
       siteName: 'SomeShelf',
       images: [ogImage],
-      type: 'website',
+      type: m.type === 'book' ? 'book' : 'website',
       ...(lang && OG_LOCALES[lang] ? { locale: OG_LOCALES[lang] } : {}),
       ...(langs.length
         ? { alternateLocale: langs.filter((l) => l !== lang && OG_LOCALES[l]).map((l) => OG_LOCALES[l]) }
@@ -92,15 +95,19 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
   }
 }
 
-// Server component: fetch public catalog data, emit JSON-LD, and render the
-// MediaOne screen with that data as its initial state (so the SEO content is in
+// Server component: fetch public catalog data, emit rich JSON-LD, and render
+// the MediaOne screen with that data as its initial state (so SEO content is in
 // the server HTML). MediaOne overlays the signed-in user's shelf/rating on the
 // client when there's a session.
 export default async function MediaRoute({ id, lang: rawLang }: { id: string; lang?: string | string[] }) {
   const media = await getPublicMedia(id)
   if (!media) notFound()
 
-  const [credits, loc] = await Promise.all([getPublicCredits(id), loadLocalizations(media, id)])
+  const [credits, loc, rating] = await Promise.all([
+    getPublicCredits(id),
+    loadLocalizations(media, id),
+    getPublicRating(String(media.id)),
+  ])
 
   const localized = localizedFor(media, loc, parseLang(rawLang))
   const lang = localized ? parseLang(rawLang) : ''
@@ -116,7 +123,7 @@ export default async function MediaRoute({ id, lang: rawLang }: { id: string; la
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(mediaJsonLd(ldMedia, url)) }}
+        dangerouslySetInnerHTML={{ __html: mediaJsonLd(ldMedia, url, { credits, rating, lang }) }}
       />
       <MediaOne
         ssr

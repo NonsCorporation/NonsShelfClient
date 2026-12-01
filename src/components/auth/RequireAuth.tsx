@@ -6,27 +6,18 @@ import { useLoginModal, type LoginReason } from '@/contexts/LoginModalContext'
 import { useLocation, useNavigate } from '@/lib/router'
 import AppLoadingSkeleton from '@/components/ui/Skeletons'
 
-// Routes anyone may open. Home shows Discover to signed-out visitors (see
-// screens/Home.tsx), and Discover itself is the same screen — both render the
-// shared catalog and route every gated control through the login modal. The
-// rest of the app (your library, shelf, stats, notifications) is personal and
-// has nothing to show without a session.
-const PUBLIC_PATHS = new Set(['/', '/discover', '/official'])
+// Routes anyone (including crawlers and signed-out visitors) may open without
+// being redirected to sign in.
+const PUBLIC_PATHS = new Set(['/', '/discover', '/official', '/about', '/legal', '/legal/terms', '/legal/privacy'])
 
-// A user's profile (/u/<handle>) is public too — a shared profile link must open
-// for anyone. Their full library and the edit page stay signed-in only.
-// A group invite link (/messages/invite/<token>) opens too, so the screen can
-// show which group it is and offer sign-in instead of bouncing to home.
-// A shared bingo (/bingo/<board>/<user>/<run>) opens for anyone too.
 const isPublicPath = (pathname: string) =>
   PUBLIC_PATHS.has(pathname) ||
   /^\/u\/[^/]+\/?$/.test(pathname) ||
+  /^\/series\/[^/]+\/?$/.test(pathname) ||
+  /^\/franchise\/[^/]+\/?$/.test(pathname) ||
   /^\/messages\/invite\/[^/]+\/?$/.test(pathname) ||
   /^\/bingo(\/|$)/.test(pathname)
 
-// Which login-modal copy names the thing a blocked route was actually for
-// ("view this profile", "see your notifications", …) instead of the generic
-// fallback. Checked longest-prefix-first isn't needed since these don't nest.
 function reasonFor(pathname: string): LoginReason | undefined {
   if (pathname.startsWith('/u/')) return 'profile'
   if (pathname.startsWith('/library') || pathname.startsWith('/lists') || pathname.startsWith('/shelf')) return 'library'
@@ -37,18 +28,17 @@ function reasonFor(pathname: string): LoginReason | undefined {
   return undefined
 }
 
-// Gates the personal app behind the shared nons SSO session. While we check
-// /api/me we show the app shell with content-shaped ghost placeholders (rather
-// than a bare spinner), so entering the app feels instant. A signed-out visitor
-// who lands on a private route is sent home — to Discover, which is browsable —
-// with the login modal open, rather than onto a dead end.
+// Gates personal routes behind the session. Public routes render immediately
+// (including during SSR) so search engines and signed-out visitors see real
+// content instead of a loading skeleton.
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const { loading, isAuthenticated } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { openLogin } = useLoginModal()
 
-  const blocked = !loading && !isAuthenticated && !isPublicPath(pathname)
+  const pub = isPublicPath(pathname)
+  const blocked = !loading && !isAuthenticated && !pub
 
   useEffect(() => {
     if (!blocked) return
@@ -57,8 +47,8 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     openLogin(reason)
   }, [blocked, pathname, navigate, openLogin])
 
-  // Placeholders cover both the session check and the redirect that follows it,
-  // so a private route never flashes its signed-in chrome on the way out.
+  if (pub) return <>{children}</>
+
   if (loading || blocked) {
     return <AppLoadingSkeleton />
   }

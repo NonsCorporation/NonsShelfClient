@@ -12,22 +12,22 @@ import type { FranchisePageData } from '../types'
 // Public page for a franchise / universe (/franchise/<uuid>): the sibling series
 // it groups, and the full list of member works in franchise order (grouped by
 // saga / phase when present).
-export default function FranchiseScreen() {
+export default function FranchiseScreen({ initialData }: { initialData?: FranchisePageData | null } = {}) {
   const { t } = useLanguage()
   const { uuid = '' } = useParams<{ uuid: string }>()
-  const [data, setData] = useState<FranchisePageData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState<FranchisePageData | null>(initialData ?? null)
+  const [loading, setLoading] = useState(!initialData)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    if (!initialData) setLoading(true)
     connectionService.getFranchise(uuid).then((d) => {
       if (cancelled) return
-      setData(d)
+      if (d || !initialData) setData(d)
       setLoading(false)
     })
     return () => { cancelled = true }
-  }, [uuid])
+  }, [uuid, initialData])
 
   // Group members by saga (in first-seen order), so "Phase 1/2/3" sections form
   // naturally; members without a saga fall under a single untitled group.

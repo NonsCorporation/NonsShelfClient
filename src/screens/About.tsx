@@ -11,6 +11,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
   return (
     <div className="border-b border-[var(--border-subtle)] last:border-0">
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[var(--surface)]"
@@ -20,9 +21,11 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
           className={`h-4 w-4 flex-shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && (
-        <p className="px-4 pb-4 text-sm leading-relaxed text-[var(--text-muted)]">{answer}</p>
-      )}
+      <div className={`grid transition-[grid-template-rows] duration-200 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className="overflow-hidden">
+          <p className="px-4 pb-4 text-sm leading-relaxed text-[var(--text-muted)]">{answer}</p>
+        </div>
+      </div>
     </div>
   )
 }

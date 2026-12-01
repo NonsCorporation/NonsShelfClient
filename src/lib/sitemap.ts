@@ -4,7 +4,7 @@ import { getSitemapPage, type SitemapEntry, type SitemapKind } from './serverApi
 // sitemap.xml is an index of per-kind files (a sitemap holds at most 50,000
 // URLs; the API pages at 10,000):
 //   /sitemap.xml            → index
-//   /sitemaps/static.xml    → home, discover
+//   /sitemaps/static.xml    → home, discover, about, legal
 //   /sitemaps/media-1.xml   → books, films, series (/b/<uuid>, /m/<uuid>)
 //   /sitemaps/people-1.xml  → authors, directors, cast (/p/<uuid>)
 //   /sitemaps/lists-1.xml   → curated lists (/list/<uuid>)
@@ -16,7 +16,12 @@ const KINDS: SitemapKind[] = ['media', 'people', 'lists']
 const iso = (unix: number) => new Date(unix * 1000).toISOString()
 
 const xmlEscape = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
 
 export const XML_HEADERS = {
   'Content-Type': 'application/xml; charset=utf-8',
@@ -30,18 +35,21 @@ function pathFor(kind: SitemapKind, e: SitemapEntry): string {
   return `/list/${e.id}`
 }
 
-/** /sitemap.xml: points at the static file and every page of every kind. Null
- *  when the API can't be reached for any kind — an index missing a whole kind
- *  would tell Google those pages are gone, so the route answers 503 instead. */
+/** /sitemap.xml: points at the static file and every non-empty page of every
+ *  kind. Null when the API can't be reached for any kind — an index missing a
+ *  whole kind would tell Google those pages are gone, so the route answers 503. */
 export async function buildIndex(): Promise<string | null> {
   const now = new Date().toISOString()
+  const firstPages = await Promise.all(KINDS.map((kind) => getSitemapPage(kind, 1)))
+  if (firstPages.some((p) => !p)) return null
+
   const files = ['static.xml']
-  for (const kind of KINDS) {
-    const first = await getSitemapPage(kind, 1)
-    if (!first) return null
-    const pages = Math.max(1, Math.ceil(first.total / first.page_size))
+  KINDS.forEach((kind, i) => {
+    const first = firstPages[i]!
+    if (first.total <= 0) return // never emit an empty <urlset> (invalid per Sitemap 0.9 XSD)
+    const pages = Math.ceil(first.total / first.page_size)
     for (let p = 1; p <= pages; p++) files.push(`${kind}-${p}.xml`)
-  }
+  })
   const items = files
     .map((f) => `  <sitemap><loc>${xmlEscape(`${SITE_URL}/sitemaps/${f}`)}</loc><lastmod>${now}</lastmod></sitemap>`)
     .join('\n')
@@ -55,12 +63,19 @@ function urlset(urls: { loc: string; lastmod?: string }[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`
 }
 
-/** One file of the index, by name ("static.xml", "media-2.xml", …); null for an
- *  unknown name or when the API can't be reached (a 404/503 beats an empty file
- *  that would tell Google the pages are gone). */
+/** One file of the index, by name ("static.xml", "media-2.xml", …); returns
+ *  404/503 for unknown names or unreachable API. */
 export async function buildFile(name: string): Promise<{ xml: string } | { status: 404 | 503 }> {
   if (name === 'static.xml') {
-    return { xml: urlset([{ loc: `${SITE_URL}/` }, { loc: `${SITE_URL}/discover` }]) }
+    return {
+      xml: urlset([
+        { loc: `${SITE_URL}/` },
+        { loc: `${SITE_URL}/discover` },
+        { loc: `${SITE_URL}/about` },
+        { loc: `${SITE_URL}/legal/terms` },
+        { loc: `${SITE_URL}/legal/privacy` },
+      ]),
+    }
   }
   const m = name.match(/^(media|people|lists)-(\d+)\.xml$/)
   if (!m) return { status: 404 }
@@ -69,7 +84,7 @@ export async function buildFile(name: string): Promise<{ xml: string } | { statu
   if (page < 1) return { status: 404 }
   const data = await getSitemapPage(kind, page)
   if (!data) return { status: 503 }
-  if (data.entries.length === 0 && page > 1) return { status: 404 }
+  if (data.entries.length === 0) return { status: 404 }
   return {
     xml: urlset(data.entries.map((e) => ({ loc: `${SITE_URL}${pathFor(kind, e)}`, lastmod: iso(e.updated_at) }))),
   }

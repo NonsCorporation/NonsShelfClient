@@ -55,7 +55,7 @@ function kindsPhrase(d: PublicPerson, tpl: Tpl): string {
 
 export async function buildPersonMetadata(uuid: string, rawLang?: string | string[]): Promise<Metadata> {
   const d = await getPublicPerson(uuid)
-  if (!d) return { title: 'Not found :: SomeShelf' }
+  if (!d) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
   const langs = personLangs(d.person, d.aliases)
   const lang = resolvePersonLang(d, rawLang)
@@ -64,13 +64,13 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
   const life = lifeSpan(d.person)
   const kinds = kindsPhrase(d, tpl)
 
-  const title = `${name}${life ? ` ${life}` : ''} — ${kinds} :: SomeShelf`
+  const title = `${name}${life ? ` ${life}` : ''} — ${kinds} | SomeShelf`
 
   const titles = distinctWorks(d).slice(0, 4).map((m) => m.title).join(', ')
   const generated = `${name} — ${kinds} ${tpl.on}.${titles ? ` ${tpl.works}: ${titles}.` : ''}`
   // The stored bio is one text in one language (in practice English), so it only
   // describes the default and English pages; other languages get the localized line.
-  const description = ((!lang || lang === 'en') && d.person.bio ? d.person.bio : generated).slice(0, 200)
+  const description = ((!lang || lang === 'en') && d.person.bio ? d.person.bio : generated).slice(0, 165)
 
   const baseUrl = `${SITE_URL}/p/${d.person.uuid}`
   const url = lang ? `${baseUrl}?lang=${lang}` : baseUrl
@@ -107,23 +107,58 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
   }
 }
 
-/** schema.org Person, serialized safely for a <script> tag. */
+/** schema.org Person + BreadcrumbList + notable works ItemList, serialized safely. */
 export function personJsonLd(d: PublicPerson, rawLang?: string | string[]): string {
   const lang = resolvePersonLang(d, rawLang)
   const name = nameForLang(d.person, d.aliases, lang)
   const url = `${SITE_URL}/p/${d.person.uuid}${lang ? `?lang=${lang}` : ''}`
   const others = [...new Set([d.person.name, ...d.aliases.map((a) => a.name)].filter((n) => n && n !== name))]
-  const data = {
-    '@context': 'https://schema.org',
+  const roles = [...new Set(d.credits.map((c) => c.role).filter(Boolean))]
+  const jobTitle = roles.length
+    ? roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(', ')
+    : undefined
+
+  const person = {
     '@type': 'Person',
+    '@id': `${url}#person`,
     name,
     url,
     ...(others.length ? { alternateName: others } : {}),
+    ...(jobTitle ? { jobTitle } : {}),
     ...(d.person.photo_url ? { image: d.person.photo_url } : {}),
     ...(d.person.bio ? { description: d.person.bio } : {}),
     ...(d.person.birth_date || d.person.birth_year ? { birthDate: d.person.birth_date || String(d.person.birth_year) } : {}),
     ...(d.person.death_date || d.person.death_year ? { deathDate: d.person.death_date || String(d.person.death_year) } : {}),
   }
+
+  const breadcrumbs = {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'SomeShelf', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Discover', item: `${SITE_URL}/discover` },
+      { '@type': 'ListItem', position: 3, name, item: url },
+    ],
+  }
+
+  const works = distinctWorks(d).slice(0, 15)
+  const graph: Record<string, unknown>[] = [person, breadcrumbs]
+  if (works.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `Works by ${name}`,
+      itemListElement: works.map((m, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': m.type === 'book' ? 'Book' : m.type === 'series' ? 'TVSeries' : 'Movie',
+          name: m.title,
+          url: `${SITE_URL}/${m.type === 'book' ? 'b' : 'm'}/${m.uuid}`,
+          ...(m.year ? { datePublished: String(m.year) } : {}),
+        },
+      })),
+    })
+  }
+
   // Escape "<" so a bio containing "</script>" can't end the script tag early.
-  return JSON.stringify(data).replace(/</g, '\\u003c')
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
 }

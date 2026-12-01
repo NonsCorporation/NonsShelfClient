@@ -1,3 +1,5 @@
+'use client'
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from '@/lib/router'
 import Layout from '../components/layout/Layout'
@@ -59,7 +61,14 @@ type Creator = DiscoverPerson
 type TypeFilter = 'all' | MediaType
 type PageTab = 'discover' | 'challenges' | 'bingo'
 
-export default function DiscoverPage() {
+export type InitialDiscoverData = {
+  hero?: CatalogItem[]
+  trending?: CatalogItem[]
+  people?: DiscoverPerson[]
+  lists?: CuratedListDiscoverEntry[]
+}
+
+export default function DiscoverPage({ initialDiscover }: { initialDiscover?: InitialDiscoverData } = {}) {
   const { t } = useLanguage()
   const { user: authUser, isAuthenticated, loading: authLoading } = useAuth()
   const { openLogin } = useLoginModal()
@@ -93,16 +102,22 @@ export default function DiscoverPage() {
   }, [searchParams, setSearchParams])
   // Every section below is computed by the backend /api/discover/* endpoints;
   // the page just holds and renders what it's given (no in-memory derivation).
-  const [hero, setHero] = useState<CatalogItem[]>([])
-  const [trending, setTrending] = useState<CatalogItem[]>([])
+  const hasInitial = Boolean(
+    initialDiscover &&
+      ((initialDiscover.hero?.length ?? 0) > 0 ||
+        (initialDiscover.trending?.length ?? 0) > 0 ||
+        (initialDiscover.people?.length ?? 0) > 0),
+  )
+  const [hero, setHero] = useState<CatalogItem[]>(initialDiscover?.hero ?? [])
+  const [trending, setTrending] = useState<CatalogItem[]>(initialDiscover?.trending ?? [])
   const [newest, setNewest] = useState<CatalogItem[]>([])
   const [newReleases, setNewReleases] = useState<CatalogItem[]>([])
   const [newestBooks, setNewestBooks] = useState<CatalogItem[]>([])
   const [newestMovies, setNewestMovies] = useState<CatalogItem[]>([])
   const [spotlights, setSpotlights] = useState<Spotlights | null>(null)
   const [genres, setGenres] = useState<DiscoverGenre[]>([])
-  const [creators, setCreators] = useState<Creator[]>([])
-  const [curatedLists, setCuratedLists] = useState<CuratedListDiscoverEntry[]>([])
+  const [creators, setCreators] = useState<Creator[]>(initialDiscover?.people ?? [])
+  const [curatedLists, setCuratedLists] = useState<CuratedListDiscoverEntry[]>(initialDiscover?.lists ?? [])
   const [universes, setUniverses] = useState<Franchise[]>([])
   // The viewer's shelf status per media id, for only the items currently shown
   // (badging "in library" / the status picker). Fetched in one batched lookup
@@ -110,7 +125,7 @@ export default function DiscoverPage() {
   // by media id (a string), same id the catalog rows carry.
   const [shelfStatus, setShelfStatus] = useState<Map<string, ShelfStatus>>(new Map())
   const [added, setAdded] = useState<Set<string>>(new Set())
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!hasInitial)
   const [finishItem, setFinishItem] = useState<CatalogItem | null>(null)
 
   // Challenges tab — fetched lazily, only once the tab is actually opened.
@@ -128,7 +143,7 @@ export default function DiscoverPage() {
   // "all" scope, so they're fetched only then.
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    if (!hasInitial || typeFilter !== 'all') setLoading(true)
     const isAll = typeFilter === 'all'
     Promise.all([
       discoverService.hero(scopeType),

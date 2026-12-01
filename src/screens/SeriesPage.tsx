@@ -14,23 +14,26 @@ import type { SeriesPageData } from '../types'
 
 // Public page for a series (/series/<uuid>): the ordered list of works, Goodreads
 // "Book N of M" style. Librarians get an inline editor (reorder, edit, add/remove).
-export default function SeriesScreen() {
+export default function SeriesScreen({ initialData }: { initialData?: SeriesPageData | null } = {}) {
   const { t } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
   const { uuid = '' } = useParams<{ uuid: string }>()
-  const [data, setData] = useState<SeriesPageData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState<SeriesPageData | null>(initialData ?? null)
+  const [loading, setLoading] = useState(!initialData)
   const [editing, setEditing] = useState(false)
 
   const load = useCallback(() => {
     return connectionService.getSeries(uuid).then((d) => {
-      setData(d)
+      if (d || !initialData) setData(d)
       setLoading(false)
     })
-  }, [uuid])
+  }, [uuid, initialData])
 
-  useEffect(() => { setLoading(true); load() }, [load])
+  useEffect(() => {
+    if (!initialData) setLoading(true)
+    load()
+  }, [load, initialData])
 
   if (loading) {
     return <Layout><div className="py-24 text-center text-[var(--text-muted)]">{t('loading')}</div></Layout>

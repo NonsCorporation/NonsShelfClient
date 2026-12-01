@@ -1,36 +1,83 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-// Description/keywords paraphrased from the app's own on-page copy
-// (librarySubtitle/searchSubtitle in src/lib/locales/en.ts), not invented —
-// same convention nons-client follows for its own metadata. The OG/Twitter
-// image itself comes from the opengraph-image.tsx / twitter-image.tsx file
-// convention (Next wires up the <meta> tags automatically), not listed here.
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://someshelf.com").replace(/\/+$/, "");
+
+// Sitewide brand entity + sitelinks searchbox structured data so Google's
+// Knowledge Graph recognizes "SomeShelf" as a distinct brand and website.
+const SITE_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "SomeShelf",
+      alternateName: ["Someshelf", "Some Shelf"],
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/logo.png`,
+      },
+      description:
+        "SomeShelf is an ad-free social library to track books, films, and TV series, rate and review them, and see what friends are reading and watching.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "SomeShelf",
+      alternateName: ["Someshelf", "Some Shelf"],
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${SITE_URL}/search?q={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
+}).replace(/</g, "\\u003c");
+
+// Root metadata: sets metadataBase, brand defaults, and robots without a global
+// canonical URL (each indexable page sets its own canonical so child routes are
+// never mistakenly canonicalized to "/").
 export const metadata: Metadata = {
-  title: "SomeShelf",
+  metadataBase: new URL(SITE_URL),
+  applicationName: "SomeShelf",
+  title: "SomeShelf — Track Books, Movies & Series with Friends",
   description:
     "SomeShelf lets you track the books, films and series you're reading and watching, rate and review them, and see what friends are up to — all in one place.",
   keywords: [
     "SomeShelf",
+    "Someshelf",
     "book tracker",
     "movie tracker",
     "series tracker",
     "reading list",
     "watchlist",
+    "book reviews",
     "book and film library",
     "track books and movies",
   ],
-  icons: { icon: "/shelf.svg" },
+  icons: {
+    icon: [
+      { url: "/shelf.svg", type: "image/svg+xml" },
+      { url: "/shelf.ico" },
+    ],
+    apple: "/logo.png",
+  },
   openGraph: {
     type: "website",
-    url: "https://someshelf.com",
-    title: "SomeShelf",
-    description: "Your books and films, all in one shelf.",
+    url: SITE_URL,
+    title: "SomeShelf — Track Books, Movies & Series with Friends",
+    description: "Your books, films and series, all on one shelf.",
     siteName: "SomeShelf",
     locale: "en_US",
     images: [
       {
-        url: "https://someshelf.com/img/og.png",
+        url: `${SITE_URL}/img/og.png`,
         width: 1200,
         height: 630,
         alt: "SomeShelf — Your books and films, all in one shelf.",
@@ -40,17 +87,25 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SomeShelf",
-    description: "Your books and films, all in one shelf.",
+    title: "SomeShelf — Track Books, Movies & Series with Friends",
+    description: "Your books, films and series, all on one shelf.",
     images: [
       {
-        url: "https://someshelf.com/img/og.png",
+        url: `${SITE_URL}/img/og.png`,
         alt: "SomeShelf — Your books and films, all in one shelf.",
       },
     ],
   },
-  alternates: {
-    canonical: "https://someshelf.com",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
@@ -63,7 +118,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { en } from '../lib/locales/en';
 import { ru } from '../lib/locales/ru';
@@ -17,20 +17,26 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    // Guarded for SSR: the public /b and /m pages render on the server (no
-    // localStorage/navigator), where we default to English — which is also what
-    // crawlers index. The client adopts the stored/browser language on hydration.
-    if (typeof window === 'undefined') return 'en';
-    const saved = localStorage.getItem('language');
-    if (saved === 'en' || saved === 'ru' || saved === 'ro') return saved;
+  // Always start in 'en' during SSR and initial hydration so server HTML and
+  // first client render match identically (zero hydration mismatch), then adopt
+  // the user's saved or browser language right after mount.
+  const [language, setLanguageState] = useState<Language>('en');
 
-    // Default to browser language if supported
+  useEffect(() => {
+    const saved = localStorage.getItem('language');
+    if (saved === 'en' || saved === 'ru' || saved === 'ro') {
+      if (saved !== 'en') setLanguageState(saved);
+      return;
+    }
     const browserLang = navigator.language.split('-')[0];
-    if (browserLang === 'ru') return 'ru';
-    if (browserLang === 'ro') return 'ro';
-    return 'en';
-  });
+    if (browserLang === 'ru' || browserLang === 'ro') {
+      setLanguageState(browserLang);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);

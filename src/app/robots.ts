@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/sitemap'
 
-// Everything public (home, discover, /b, /m, /p, /list, /u profiles, search) is
-// crawlable; the signed-in app and the API are not. /api/og/ stays open — it
-// serves the preview images that link cards and search results use.
+// Everything public (home, discover, about, legal, /b, /m, /p, /list, /series,
+// /franchise, /u profiles) is crawlable; personal/admin app routes and the API
+// are not. /api/og/ stays open so search engines and link previews can fetch
+// generated social cards.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -12,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ['/', '/api/og/'],
         disallow: [
           '/api/',
+          '/admin',
           '/library',
           '/lists',
           '/shelf/',
@@ -21,14 +23,17 @@ export default function robots(): MetadataRoute.Robots {
           '/messages',
           '/welcome',
           '/librarian',
+          '/librarians',
+          '/suggestions',
+          '/pet',
           '/calendar',
           '/u/*/edit',
           '/u/*/library',
         ],
       },
     ],
-    // The index lives at /sitemaps/index.xml (/sitemap.xml is a rewrite to it).
-    sitemap: `${SITE_URL}/sitemaps/index.xml`,
+    // /sitemap.xml is rewritten to /sitemaps/index.xml (next.config.ts).
+    sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
   }
 }

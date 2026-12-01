@@ -73,28 +73,36 @@ interface PreferencesContextType {
 const PreferencesContext = createContext<PreferencesContextType | undefined>(undefined)
 
 export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
-  const [showInProgress, setShowInProgressState] = useState<boolean>(() =>
-    // Guarded for SSR (public /b and /m pages render on the server, where there
-    // is no localStorage). Defaults to shown.
-    typeof window === 'undefined' ? true : localStorage.getItem(STORAGE_KEY) !== 'false',
-  )
-  const [preferredMediaLang, setPreferredMediaLangState] = useState<string>(() =>
-    typeof window === 'undefined' ? '' : (localStorage.getItem(MEDIA_LANG_KEY) ?? ''),
-  )
-  const [theme, setThemeState] = useState<Theme>(() =>
-    typeof window === 'undefined' ? 'dark' : ((localStorage.getItem(THEME_KEY) as Theme | null) ?? 'dark'),
-  )
+  // Initialize deterministically for SSR + initial hydration (zero hydration
+  // mismatch), then sync persisted localStorage preferences after mount.
+  const [showInProgress, setShowInProgressState] = useState<boolean>(true)
+  const [preferredMediaLang, setPreferredMediaLangState] = useState<string>('')
+  const [theme, setThemeState] = useState<Theme>('dark')
   const [privacy, setPrivacy] = useState<Privacy>(DEFAULT_PRIVACY)
   const [showActivityReactions, setShowActivityReactionsState] = useState<boolean>(true)
-  const [feedBlocks, setFeedBlocksState] = useState<Record<FeedBlock, boolean>>(() => {
-    if (typeof window === 'undefined') return DEFAULT_FEED_BLOCKS
-    try {
-      const stored = JSON.parse(localStorage.getItem(FEED_BLOCKS_KEY) ?? '{}')
-      return { ...DEFAULT_FEED_BLOCKS, ...stored }
-    } catch {
-      return DEFAULT_FEED_BLOCKS
+  const [feedBlocks, setFeedBlocksState] = useState<Record<FeedBlock, boolean>>(DEFAULT_FEED_BLOCKS)
+
+  useEffect(() => {
+    const storedInProgress = localStorage.getItem(STORAGE_KEY)
+    if (storedInProgress === 'false') setShowInProgressState(false)
+
+    const storedLang = localStorage.getItem(MEDIA_LANG_KEY)
+    if (storedLang) setPreferredMediaLangState(storedLang)
+
+    const storedTheme = localStorage.getItem(THEME_KEY) as Theme | null
+    if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system') {
+      setThemeState(storedTheme)
     }
-  })
+
+    try {
+      const storedBlocks = JSON.parse(localStorage.getItem(FEED_BLOCKS_KEY) ?? '{}')
+      if (storedBlocks && typeof storedBlocks === 'object' && Object.keys(storedBlocks).length > 0) {
+        setFeedBlocksState({ ...DEFAULT_FEED_BLOCKS, ...storedBlocks })
+      }
+    } catch {
+      // ignore malformed localStorage value
+    }
+  }, [])
 
   // Load the signed-in user's saved privacy settings from the server;
   // anonymous / unreachable just keeps the defaults.
