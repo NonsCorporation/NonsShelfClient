@@ -16,7 +16,7 @@ import ReactionBanner from '@/components/feed/ReactionBanner'
 import LikeButton from '@/components/feed/LikeButton'
 import CommentPreview from '@/components/feed/CommentPreview'
 import CommentThread from '@/components/feed/CommentThread'
-import { IoChatbubbleOutline, IoChevronUp, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
+import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
 
 const FOOTER_BTN =
   'inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2 py-1 font-medium transition-colors hover:bg-[var(--surface-hover)]'
@@ -34,6 +34,8 @@ export default function PostCardShell({
   onDeleted,
   onCountChange,
   onShare,
+  shareCopied = false,
+  postHref,
   modals,
 }: {
   a: Activity
@@ -48,6 +50,10 @@ export default function PostCardShell({
   onCountChange?: (postId: number, n: number) => void
   /** When provided, renders a share action on the right side of the footer. */
   onShare?: () => void
+  /** Shows a brief copied-link confirmation state on the footer share button. */
+  shareCopied?: boolean
+  /** Optional permalink for the post's timestamp (e.g. /post/<uuid>). */
+  postHref?: string
   /** Extra modals owned by the specific card type (ShareModal, FinishModal, etc.). */
   modals?: ReactNode
 }) {
@@ -123,7 +129,16 @@ export default function PostCardShell({
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-1">
-            <span className="text-xs tabular-nums text-[var(--text-muted)]">{a.timeAgo}</span>
+            {postHref ? (
+              <Link
+                to={postHref}
+                className="text-xs tabular-nums text-[var(--text-muted)] transition-colors hover:text-[var(--text)] hover:underline"
+              >
+                {a.timeAgo}
+              </Link>
+            ) : (
+              <span className="text-xs tabular-nums text-[var(--text-muted)]">{a.timeAgo}</span>
+            )}
             {canDelete && (
               <DropdownMenu
                 className="flex-shrink-0"
@@ -180,11 +195,20 @@ export default function PostCardShell({
             <button
               type="button"
               onClick={onShare}
-              title={t('share')}
-              aria-label={t('share')}
-              className={`-mr-2 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
+              title={shareCopied ? t('copied') : t('share')}
+              aria-label={shareCopied ? t('copied') : t('share')}
+              className={`-mr-2 ${FOOTER_BTN} ${
+                shareCopied ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
             >
-              <IoShareOutline className="h-4 w-4" />
+              {shareCopied ? (
+                <>
+                  <IoCheckmark className="h-4 w-4" />
+                  <span className="text-xs">{t('copied')}</span>
+                </>
+              ) : (
+                <IoShareOutline className="h-4 w-4" />
+              )}
             </button>
           )}
         </div>

@@ -16,3 +16,7 @@ export function mediaPath(item: { type: MediaType; uuid?: string; id: string }):
 export function userPath(uuidOrHandle: string): string {
   return `/u/${uuidOrHandle}`
 }
+
+export function postPath(uuidOrId: string | number): string {
+  return `/post/${encodeURIComponent(String(uuidOrId))}`
+}

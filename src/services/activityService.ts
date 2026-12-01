@@ -199,6 +199,8 @@ type ActivityEvent = {
   subject?: unknown
   // Set for standalone rich-text posts: mentioned catalog works linked in `note`.
   mentions?: { id: number; uuid?: string; type: MediaType; title: string; author?: string; director?: string; maker_uuid?: string; year?: number; cover_url?: string }[]
+  // Populated on single-post reads (GET /api/activity/post/:id).
+  author?: { id: number; uuid?: string; username: string; name: string; avatar_url?: string; role?: string; horizon?: boolean }
 }
 
 // Which wire events this client can render: media posts, challenge posts,
@@ -437,4 +439,24 @@ export async function getUserActivity(
       .map((e) => toActivity(e, { ...userInfo, ...(e.user_role ? { role: e.user_role } : {}) })),
     total: body.total ?? 0,
   }
+}
+
+/** Fetch a single feed post by its public UUID (or numeric id) for /post/<uuid>. */
+export async function getPost(uuidOrId: string): Promise<Activity | null> {
+  const res = await authedFetch(`/api/activity/post/${encodeURIComponent(uuidOrId)}`)
+  if (!res.ok) return null
+  const body = (await res.json()) as { post?: ActivityEvent }
+  const e = body.post
+  if (!e || !renderable(e)) return null
+  const handle = e.author?.username || ''
+  const user: Activity['user'] = {
+    name: e.author?.name || handle || 'User',
+    handle,
+    color: colorFor(handle || String(e.user_id)),
+    uuid: e.author?.uuid || undefined,
+    avatarUrl: nonsAvatar(e.author?.avatar_url),
+    role: e.author?.role || e.user_role || undefined,
+    horizon: isHorizon(e.author?.horizon),
+  }
+  return toActivity(e, user)
 }

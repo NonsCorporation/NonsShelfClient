@@ -8,7 +8,7 @@ import { libraryService } from '@/services/libraryService'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLoginModal } from '@/contexts/LoginModalContext'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { mediaPath } from '@/lib/paths'
+import { mediaPath, postPath } from '@/lib/paths'
 import PostCardShell from '@/components/feed/PostCardShell'
 import ReviewContent from '@/components/review/ReviewContent'
 import BookCover from '@/components/media/BookCover'
@@ -42,8 +42,23 @@ export default function PostCard({
   const { openLogin } = useLoginModal()
   const [expanded, setExpanded] = useState(false)
   const [clamped, setClamped] = useState(false)
+  const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [finishItem, setFinishItem] = useState<MediaItem | null>(null)
+
+  const postHref = postPath(a.postUuid || a.postId)
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}${postHref}`
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Fallback for contexts without clipboard API permissions.
+      window.prompt(t('share'), shareUrl)
+    }
+  }
 
   const body = a.text ?? ''
   const mentions = a.mentions ?? []
@@ -100,6 +115,9 @@ export default function PostCard({
       openComments={initialOpenComments}
       onDeleted={onDeleted}
       onCountChange={onCountChange}
+      onShare={() => void handleShare()}
+      shareCopied={copied}
+      postHref={postHref}
       headerContent={<span className="flex-shrink-0 text-[var(--text-muted)]">{t('verbPosted')}</span>}
       modals={
         <FinishModal
