@@ -962,35 +962,8 @@ export default function MediaOnePage({
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col items-center gap-1.5">
-            <span className="text-xs text-[var(--text-muted)]">{t('yourReview')}</span>
-            <div
-              onClick={canInteract ? undefined : () => openLogin('shelf')}
-              className={canInteract ? undefined : 'cursor-pointer'}
-            >
-              <StarsSelector
-                initialValue={canInteract ? userRating : 0}
-                onChange={handleRatingChange}
-                onClear={handleRatingClear}
-                isEditable={canInteract}
-              />
-            </div>
-            {canInteract && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingReview(true)
-                  jumpTo('section-reviews')
-                }}
-                className="mt-0.5 text-xs font-medium text-nonsprimary hover:underline"
-              >
-                {userReview ? t('edit') : t('reviewPlaceholder', { type: isBook ? t('book').toLowerCase() : t('film').toLowerCase() })}
-              </button>
-            )}
-          </div>
-
           {/* Small mobile table of contents */}
-          <nav aria-label="Contents" className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-1.5">
+          <nav aria-label="Contents" className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-1.5">
             {[
               { id: 'section-about', label: t('about') || 'About', show: true },
               { id: 'section-cast', label: t('cast'), show: Boolean((credits && credits.cast.length > 0) || (!credits && !isBook && item.actors && item.actors.length > 0)) },
@@ -1567,10 +1540,9 @@ export default function MediaOnePage({
                     <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('yourReview')}</h3>
                   </div>
 
-                  {/* Stars live at the top of the mobile sheet; desktop renders them here. */}
                   <div
                     onClick={canInteract ? undefined : () => openLogin('shelf')}
-                    className={`hidden md:block ${canInteract ? '' : 'md:inline-block cursor-pointer'}`}
+                    className={canInteract ? undefined : 'inline-block cursor-pointer'}
                   >
                     <StarsSelector initialValue={canInteract ? userRating : 0} onChange={handleRatingChange} onClear={handleRatingClear} isEditable={canInteract} />
                   </div>
