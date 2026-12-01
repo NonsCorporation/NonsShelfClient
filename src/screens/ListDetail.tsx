@@ -50,7 +50,7 @@ export default function ListDetailScreen() {
     if (data?.uuid && id !== data.uuid) navigate(`/list/${data.uuid}`, { replace: true })
   }, [data, id, navigate])
 
-  const isOwner = !!user && !!data && data.user_id === user.id
+  const isOwner = !!user && !!data && (data.user_id === user.id || (!!data.official && user.role === 'admin'))
 
   // ── Title / description — editable inline, committed on blur. ──────────────
   const [title, setTitle] = useState('')

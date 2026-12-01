@@ -401,9 +401,13 @@ class ApiActivityService implements IActivityService {
     const body = await res.json()
     const events: ActivityEvent[] = body.items ?? []
 
+    const officialUser: Activity['user'] = { name: 'SomeShelf', handle: '', color: '#6768ab' }
     const items = events
-      .filter((e) => renderable(e) && friends.has(e.user_id))
-      .map((e) => toActivity(e, { ...friends.get(e.user_id)!, ...(e.user_role ? { role: e.user_role } : {}) }, friends))
+      .filter((e) => renderable(e) && (e.official || friends.has(e.user_id)))
+      .map((e) => {
+        const baseUser = e.official ? officialUser : friends.get(e.user_id)!
+        return toActivity(e, { ...baseUser, ...(e.user_role && !e.official ? { role: e.user_role } : {}) }, friends)
+      })
 
     return { items, total: body.total ?? items.length }
   }
@@ -478,4 +482,34 @@ export async function getOfficialPosts(limit = 20): Promise<Activity[]> {
   const body = (await res.json()) as { items?: ActivityEvent[] }
   const officialUser: Activity['user'] = { name: 'SomeShelf', handle: '', color: '#6768ab' }
   return (body.items ?? []).filter(renderable).map((e) => toActivity(e, officialUser))
+}
+
+/** Update an existing standalone post's body (and official flag for admins). */
+export async function updatePost(
+  postIdOrUuid: string | number,
+  body: string,
+  official?: boolean,
+): Promise<Activity | null> {
+  const res = await authedFetch(`/api/activity/post/${encodeURIComponent(String(postIdOrUuid))}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(official !== undefined ? { body, official } : { body }),
+  })
+  if (!res.ok) return null
+  const data = (await res.json()) as { post?: ActivityEvent }
+  const e = data.post
+  if (!e || !renderable(e)) return null
+  const handle = e.author?.username || ''
+  const user: Activity['user'] = e.official
+    ? { name: 'SomeShelf', handle: '', color: '#6768ab' }
+    : {
+        name: e.author?.name || handle || 'User',
+        handle,
+        color: colorFor(handle || String(e.user_id)),
+        uuid: e.author?.uuid || undefined,
+        avatarUrl: nonsAvatar(e.author?.avatar_url),
+        role: e.author?.role || e.user_role || undefined,
+        horizon: isHorizon(e.author?.horizon),
+      }
+  return toActivity(e, user)
 }

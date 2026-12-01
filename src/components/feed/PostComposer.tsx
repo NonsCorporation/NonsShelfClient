@@ -5,7 +5,7 @@ import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import { BsTypeBold, BsTypeItalic, BsEyeSlash, BsBlockquoteLeft, BsListUl, BsLink45Deg } from 'react-icons/bs'
 import { IoBookOutline, IoClose, IoCreateOutline, IoSearch } from 'react-icons/io5'
 import { postExtensions } from '@/components/review/reviewExtensions'
-import { activityService } from '@/services/activityService'
+import { activityService, updatePost, type Activity } from '@/services/activityService'
 import { catalogService, type CatalogItem } from '@/services/catalogService'
 import { loadLinkPreview, type LinkPreview } from '@/lib/linkPreview'
 import { mediaPath } from '@/lib/paths'
@@ -455,9 +455,15 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
             {t('postMentions')}
           </p>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
             {previews.map((p) => (
-              <div key={p.href} className="flex items-center gap-2.5">
+              <a
+                key={p.href}
+                href={p.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group -mx-1.5 flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-[var(--surface-hover)]"
+              >
                 <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
                   <BookCover url={p.image} title={p.title} alt={p.title} className="h-full w-full rounded object-cover" />
                   {p.mediaType && (
@@ -465,10 +471,12 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold text-[var(--text)]">{p.title}</span>
+                  <span className="block truncate text-xs font-semibold text-[var(--text)] transition-colors group-hover:text-nonsprimary group-hover:underline">
+                    {p.title}
+                  </span>
                   {p.subtitle && <span className="block truncate text-[11px] text-[var(--text-muted)]">{p.subtitle}</span>}
                 </span>
-              </div>
+              </a>
             ))}
           </div>
         </div>
@@ -500,6 +508,221 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
             className="rounded-lg bg-nonsprimary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-nonsprimaryfocus disabled:opacity-40"
           >
             {submitting ? t('posting') : t('postSubmit')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Inline rich-text editor for editing an existing standalone post. */
+export function EditPostEditor({
+  post,
+  onSaved,
+  onCancel,
+}: {
+  post: Activity
+  onSaved: (updated: Activity) => void
+  onCancel: () => void
+}) {
+  const { t } = useLanguage()
+  const isAdmin = useIsAdmin()
+  const [html, setHtml] = useState(post.text ?? '')
+  const [official, setOfficial] = useState(!!post.official)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [mentionOpen, setMentionOpen] = useState(false)
+  const [previews, setPreviews] = useState<LinkPreview[]>([])
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: postExtensions(t('writePostPlaceholder')),
+    content: post.text ?? '',
+    editorProps: {
+      attributes: {
+        class: 'review-editor outline-none',
+        style: 'min-height: 5.5rem',
+      },
+    },
+    onUpdate: ({ editor: ed }) => {
+      setHtml(ed.isEmpty ? '' : ed.getHTML())
+      if (error) setError('')
+    },
+  })
+
+  useEffect(() => {
+    if (editor) {
+      setTimeout(() => editor.commands.focus('end'), 30)
+    }
+  }, [editor])
+
+  const mentionIds = useMemo(() => extractMediaIds(html), [html])
+  const mentionKey = mentionIds.join(',')
+
+  useEffect(() => {
+    if (mentionIds.length === 0) {
+      setPreviews([])
+      return
+    }
+    let cancelled = false
+    Promise.all(mentionIds.map((id) => loadLinkPreview({ kind: 'media', id }))).then((resolved) => {
+      if (cancelled) return
+      const seen = new Set<string>()
+      const valid: LinkPreview[] = []
+      for (const p of resolved) {
+        if (p && !seen.has(p.href)) {
+          seen.add(p.href)
+          valid.push(p)
+        }
+      }
+      setPreviews(valid)
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionKey])
+
+  const insertLink = () => {
+    if (!editor) return
+    const current = (editor.getAttributes('link').href as string | undefined) ?? ''
+    const raw = window.prompt(t('insertLinkPrompt'), current)
+    if (raw === null) return
+    const url = raw.trim()
+    if (!url) {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run()
+      return
+    }
+    const { from, to } = editor.state.selection
+    if (from === to) {
+      editor
+        .chain()
+        .focus()
+        .insertContent(`<a href="${url.replace(/"/g, '&quot;')}">${url}</a> `)
+        .run()
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+    }
+  }
+
+  const insertMediaMention = (it: CatalogItem) => {
+    if (!editor) return
+    const href = mediaPath(it)
+    const safeTitle = it.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    editor.chain().focus().insertContent(`<a href="${href}">${safeTitle}</a> `).run()
+    setMentionOpen(false)
+  }
+
+  const save = async () => {
+    if (!html.trim() || saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const updated = await updatePost(
+        post.postUuid || post.postId,
+        html,
+        isAdmin ? official : undefined,
+      )
+      if (!updated) {
+        setError(t('postError'))
+        return
+      }
+      onSaved(updated)
+    } catch {
+      setError(t('postError'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div
+      className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]"
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault()
+          void save()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          onCancel()
+        }
+      }}
+    >
+      {editor && (
+        <ComposerToolbar
+          editor={editor}
+          mentionOpen={mentionOpen}
+          onToggleMention={() => setMentionOpen((v) => !v)}
+          onInsertLink={insertLink}
+        />
+      )}
+
+      <div className="px-3.5 py-3 text-[15px] leading-6 text-[var(--text)]">
+        <EditorContent editor={editor} />
+      </div>
+
+      {mentionOpen && (
+        <MentionPicker
+          onPick={insertMediaMention}
+          onClose={() => setMentionOpen(false)}
+        />
+      )}
+
+      {previews.length > 0 && (
+        <div className="border-t border-[var(--divider)] bg-[var(--container)] px-3.5 py-2.5">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            {t('postMentions')}
+          </p>
+          <div className="flex flex-col gap-1">
+            {previews.map((p) => (
+              <a
+                key={p.href}
+                href={p.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group -mx-1.5 flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-[var(--surface-hover)]"
+              >
+                <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
+                  <BookCover url={p.image} title={p.title} alt={p.title} className="h-full w-full rounded object-cover" />
+                  {p.mediaType && (
+                    <TypeBadge type={p.mediaType} position="top-0 right-0" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-[var(--text)] transition-colors group-hover:text-nonsprimary group-hover:underline">
+                    {p.title}
+                  </span>
+                  {p.subtitle && <span className="block truncate text-[11px] text-[var(--text-muted)]">{p.subtitle}</span>}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="border-t border-[var(--divider)] px-3.5 py-2.5">
+          <OfficialToggle checked={official} onChange={setOfficial} disabled={saving} className="w-full" />
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--divider)] px-3.5 py-2.5">
+        <span className="truncate text-xs text-nonslightred">{error}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          >
+            {t('cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={!html.trim() || saving}
+            onClick={() => void save()}
+            className="rounded-lg bg-nonsprimary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-nonsprimaryfocus disabled:opacity-40"
+          >
+            {saving ? t('saving') : t('save')}
           </button>
         </div>
       </div>

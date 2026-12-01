@@ -14,8 +14,9 @@ import Layout from '@/components/layout/Layout'
 import BoringAvatar from '@/components/ui/BoringAvatar'
 import UserHoverCard from '@/components/ui/UserHoverCard'
 import UserBadges from '@/components/badges/UserBadges'
-import DropdownMenu from '@/components/ui/DropdownMenu'
+import DropdownMenu, { type MenuItem } from '@/components/ui/DropdownMenu'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import { EditPostEditor } from '@/components/feed/PostComposer'
 import ReviewContent from '@/components/review/ReviewContent'
 import BookCover from '@/components/media/BookCover'
 import TypeBadge from '@/components/badges/TypeBadge'
@@ -32,6 +33,7 @@ import {
   IoChatbubbleOutline,
   IoCheckmark,
   IoHeartOutline,
+  IoPencilOutline,
   IoShareOutline,
   IoTrashOutline,
 } from 'react-icons/io5'
@@ -63,6 +65,7 @@ export default function PostDetail() {
   const [notFound, setNotFound] = useState(false)
   const [commentCount, setCommentCount] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [myLibrary, setMyLibrary] = useState<MediaItem[]>([])
@@ -274,6 +277,28 @@ export default function PostDetail() {
   const mentions = post.mentions ?? []
   const fullDate = formatFullDate(post.at, language)
 
+  const menuItems: MenuItem[] = [
+    {
+      label: copied ? t('copied') : t('share'),
+      icon: copied ? <IoCheckmark className="h-4 w-4 text-nonsprimary" /> : <IoShareOutline className="h-4 w-4" />,
+      onClick: () => void handleShare(),
+    },
+  ]
+  if (canDelete) {
+    menuItems.push({
+      label: t('edit'),
+      icon: <IoPencilOutline className="h-4 w-4" />,
+      onClick: () => setEditing(true),
+    })
+    menuItems.push({
+      label: t('removeFromFeed'),
+      icon: <IoTrashOutline className="h-4 w-4" />,
+      danger: true,
+      divider: true,
+      onClick: () => setConfirmingDelete(true),
+    })
+  }
+
   return (
     <Layout>
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-5 sm:px-6">
@@ -337,93 +362,97 @@ export default function PostDetail() {
           </div>
         </div>
 
-        {canDelete && (
-          <DropdownMenu
-            className="flex-shrink-0"
-            items={[
-              {
-                label: t('removeFromFeed'),
-                icon: <IoTrashOutline className="h-4 w-4" />,
-                danger: true,
-                onClick: () => setConfirmingDelete(true),
-              },
-            ]}
-          />
-        )}
+        <DropdownMenu
+          className="flex-shrink-0"
+          items={menuItems}
+        />
       </div>
 
       {/* Full post body & mentions */}
       <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-5 sm:p-6">
-        <ReviewContent
-          content={post.text ?? ''}
-          className="text-[15.5px] leading-7 text-[var(--text)]"
-        />
+        {editing ? (
+          <EditPostEditor
+            post={post}
+            onSaved={(updated) => {
+              setPost(updated)
+              setEditing(false)
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <>
+            <ReviewContent
+              content={post.text ?? ''}
+              className="text-[15.5px] leading-7 text-[var(--text)]"
+            />
 
-        {mentions.length > 0 && (
-          <div className="mt-5 border-t border-[var(--divider)] pt-4">
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              {t('postMentions')}
-            </p>
-            <div className="flex flex-col divide-y divide-[var(--divider)]">
-              {mentions.map((m) => {
-                const to = mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })
-                const typeLabel = m.type === 'book' ? t('book') : m.type === 'series' ? t('series') : t('film')
-                const shelfItem = shelfItemFor(m)
-                const myStatus = myByMedia.get(m.id)?.status ?? null
+            {mentions.length > 0 && (
+              <div className="mt-5 border-t border-[var(--divider)] pt-4">
+                <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  {t('postMentions')}
+                </p>
+                <div className="flex flex-col divide-y divide-[var(--divider)]">
+                  {mentions.map((m) => {
+                    const to = mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })
+                    const typeLabel = m.type === 'book' ? t('book') : m.type === 'series' ? t('series') : t('film')
+                    const shelfItem = shelfItemFor(m)
+                    const myStatus = myByMedia.get(m.id)?.status ?? null
 
-                return (
-                  <div key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                    <Link to={to} className="relative block aspect-[2/3] w-10 flex-shrink-0">
-                      <BookCover
-                        url={m.coverUrl}
-                        title={m.title}
-                        author={m.author}
-                        alt={m.title}
-                        className="h-full w-full rounded-md object-cover shadow-sm"
-                      />
-                      <TypeBadge type={m.type} position="top-0.5 right-0.5" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
-                    </Link>
+                    return (
+                      <div key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                        <Link to={to} className="relative block aspect-[2/3] w-10 flex-shrink-0">
+                          <BookCover
+                            url={m.coverUrl}
+                            title={m.title}
+                            author={m.author}
+                            alt={m.title}
+                            className="h-full w-full rounded-md object-cover shadow-sm"
+                          />
+                          <TypeBadge type={m.type} position="top-0.5 right-0.5" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
+                        </Link>
 
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={to}
-                        className="block truncate text-sm font-semibold text-[var(--text)] transition-colors hover:text-nonsprimary"
-                      >
-                        {m.title}
-                      </Link>
-                      <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                        {m.author && (
-                          <>
-                            {m.makerUuid ? (
-                              <Link to={`/p/${m.makerUuid}`} className="text-[var(--text)]/80 hover:text-nonsprimary hover:underline">
-                                {m.author}
-                              </Link>
-                            ) : (
-                              <span className="text-[var(--text)]/80">{m.author}</span>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={to}
+                            className="block truncate text-sm font-semibold text-[var(--text)] transition-colors hover:text-nonsprimary"
+                          >
+                            {m.title}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
+                            {m.author && (
+                              <>
+                                {m.makerUuid ? (
+                                  <Link to={`/p/${m.makerUuid}`} className="text-[var(--text)]/80 hover:text-nonsprimary hover:underline">
+                                    {m.author}
+                                  </Link>
+                                ) : (
+                                  <span className="text-[var(--text)]/80">{m.author}</span>
+                                )}
+                                {' · '}
+                              </>
                             )}
-                            {' · '}
-                          </>
-                        )}
-                        <span className="uppercase tracking-wide">
-                          {typeLabel}
-                          {m.year ? ` · ${m.year}` : ''}
-                        </span>
-                      </p>
-                    </div>
+                            <span className="uppercase tracking-wide">
+                              {typeLabel}
+                              {m.year ? ` · ${m.year}` : ''}
+                            </span>
+                          </p>
+                        </div>
 
-                    <div className="hidden flex-shrink-0 sm:block">
-                      <ShelfStatusBar
-                        item={shelfItem}
-                        currentStatus={myStatus}
-                        onStatusChange={(s) => handleSetStatus(m, s)}
-                        variant="button"
-                      />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+                        <div className="hidden flex-shrink-0 sm:block">
+                          <ShelfStatusBar
+                            item={shelfItem}
+                            currentStatus={myStatus}
+                            onStatusChange={(s) => handleSetStatus(m, s)}
+                            variant="button"
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </article>
 

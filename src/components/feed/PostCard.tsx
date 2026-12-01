@@ -10,6 +10,7 @@ import { useLoginModal } from '@/contexts/LoginModalContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { mediaPath, postPath } from '@/lib/paths'
 import PostCardShell from '@/components/feed/PostCardShell'
+import { EditPostEditor } from '@/components/feed/PostComposer'
 import ReviewContent from '@/components/review/ReviewContent'
 import BookCover from '@/components/media/BookCover'
 import TypeBadge from '@/components/badges/TypeBadge'
@@ -40,13 +41,19 @@ export default function PostCard({
   const { t } = useLanguage()
   const { user } = useAuth()
   const { openLogin } = useLoginModal()
+  const [current, setCurrent] = useState<Activity>(a)
+  const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [clamped, setClamped] = useState(false)
   const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [finishItem, setFinishItem] = useState<MediaItem | null>(null)
 
-  const postHref = postPath(a.postUuid || a.postId)
+  useEffect(() => {
+    setCurrent(a)
+  }, [a])
+
+  const postHref = postPath(current.postUuid || current.postId)
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}${postHref}`
@@ -60,8 +67,8 @@ export default function PostCard({
     }
   }
 
-  const body = a.text ?? ''
-  const mentions = a.mentions ?? []
+  const body = current.text ?? ''
+  const mentions = current.mentions ?? []
 
   // Only show "Show more" when the rendered text is actually truncated by line-clamp.
   useEffect(() => {
@@ -110,13 +117,14 @@ export default function PostCard({
 
   return (
     <PostCardShell
-      a={a}
+      a={current}
       commentCount={commentCount}
       openComments={initialOpenComments}
       onDeleted={onDeleted}
       onCountChange={onCountChange}
       onShare={() => void handleShare()}
       shareCopied={copied}
+      onEdit={() => setEditing(true)}
       postHref={postHref}
       headerContent={<span className="flex-shrink-0 text-[var(--text-muted)]">{t('verbPosted')}</span>}
       modals={
@@ -137,91 +145,104 @@ export default function PostCard({
         />
       }
     >
-      {/* Rich-text body */}
-      <div ref={bodyRef}>
-        <ReviewContent
-          content={body}
-          className={`text-[15px] leading-6 text-[var(--text)] ${expanded ? '' : 'line-clamp-8'}`}
+      {editing ? (
+        <EditPostEditor
+          post={current}
+          onSaved={(updated) => {
+            setCurrent(updated)
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
         />
-        {!expanded && clamped && (
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="mt-1.5 text-sm font-medium text-nonsprimary hover:underline"
-          >
-            {t('showMore')}
-          </button>
-        )}
-      </div>
-
-      {/* Mentions: linked books, films, and series */}
-      {mentions.length > 0 && (
-        <div className="mt-3.5 border-t border-[var(--divider)] pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-            {t('postMentions')}
-          </p>
-          <div className="flex flex-col divide-y divide-[var(--divider)]">
-            {mentions.map((m) => {
-              const to = mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })
-              const typeLabel = m.type === 'book' ? t('book') : m.type === 'series' ? t('series') : t('film')
-              const shelfItem = shelfItemFor(m)
-              const myStatus = myByMedia?.get(m.id)?.status ?? null
-
-              return (
-                <div key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <Link to={to} className="relative block aspect-[2/3] w-9 flex-shrink-0">
-                    <BookCover
-                      url={m.coverUrl}
-                      title={m.title}
-                      author={m.author}
-                      alt={m.title}
-                      className="h-full w-full rounded-md object-cover shadow-sm"
-                    />
-                    <TypeBadge type={m.type} position="top-0.5 right-0.5" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
-                  </Link>
-
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to={to}
-                      className="block truncate text-sm font-semibold text-[var(--text)] transition-colors hover:text-nonsprimary"
-                    >
-                      {m.title}
-                    </Link>
-                    <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                      {m.author && (
-                        <>
-                          {m.makerUuid ? (
-                            <Link to={`/p/${m.makerUuid}`} className="text-[var(--text)]/80 hover:text-nonsprimary hover:underline">
-                              {m.author}
-                            </Link>
-                          ) : (
-                            <span className="text-[var(--text)]/80">{m.author}</span>
-                          )}
-                          {' · '}
-                        </>
-                      )}
-                      <span className="uppercase tracking-wide">
-                        {typeLabel}
-                        {m.year ? ` · ${m.year}` : ''}
-                      </span>
-                    </p>
-                  </div>
-
-                  {onShelfChange && (
-                    <div className="hidden flex-shrink-0 sm:block">
-                      <ShelfStatusBar
-                        item={shelfItem}
-                        currentStatus={myStatus}
-                        onStatusChange={(s) => handleSetStatus(m, s)}
-                        variant="button"
-                      />
-                    </div>
-                  )}
-                </div>
-              )
-            })}
+      ) : (
+        <>
+          {/* Rich-text body */}
+          <div ref={bodyRef}>
+            <ReviewContent
+              content={body}
+              className={`text-[15px] leading-6 text-[var(--text)] ${expanded ? '' : 'line-clamp-8'}`}
+            />
+            {!expanded && clamped && (
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                className="mt-1.5 text-sm font-medium text-nonsprimary hover:underline"
+              >
+                {t('showMore')}
+              </button>
+            )}
           </div>
-        </div>
+
+          {/* Mentions: linked books, films, and series */}
+          {mentions.length > 0 && (
+            <div className="mt-3.5 border-t border-[var(--divider)] pt-3">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {t('postMentions')}
+              </p>
+              <div className="flex flex-col divide-y divide-[var(--divider)]">
+                {mentions.map((m) => {
+                  const to = mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })
+                  const typeLabel = m.type === 'book' ? t('book') : m.type === 'series' ? t('series') : t('film')
+                  const shelfItem = shelfItemFor(m)
+                  const myStatus = myByMedia?.get(m.id)?.status ?? null
+
+                  return (
+                    <div key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <Link to={to} className="relative block aspect-[2/3] w-9 flex-shrink-0">
+                        <BookCover
+                          url={m.coverUrl}
+                          title={m.title}
+                          author={m.author}
+                          alt={m.title}
+                          className="h-full w-full rounded-md object-cover shadow-sm"
+                        />
+                        <TypeBadge type={m.type} position="top-0.5 right-0.5" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
+                      </Link>
+
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to={to}
+                          className="block truncate text-sm font-semibold text-[var(--text)] transition-colors hover:text-nonsprimary"
+                        >
+                          {m.title}
+                        </Link>
+                        <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
+                          {m.author && (
+                            <>
+                              {m.makerUuid ? (
+                                <Link to={`/p/${m.makerUuid}`} className="text-[var(--text)]/80 hover:text-nonsprimary hover:underline">
+                                  {m.author}
+                                </Link>
+                              ) : (
+                                <span className="text-[var(--text)]/80">{m.author}</span>
+                              )}
+                              {' · '}
+                            </>
+                          )}
+                          <span className="uppercase tracking-wide">
+                            {typeLabel}
+                            {m.year ? ` · ${m.year}` : ''}
+                          </span>
+                        </p>
+                      </div>
+
+                      {onShelfChange && (
+                        <div className="hidden flex-shrink-0 sm:block">
+                          <ShelfStatusBar
+                            item={shelfItem}
+                            currentStatus={myStatus}
+                            onStatusChange={(s) => handleSetStatus(m, s)}
+                            variant="button"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </PostCardShell>
   )

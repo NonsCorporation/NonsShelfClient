@@ -110,7 +110,7 @@ export default function ChallengeDetailScreen() {
     return <Layout><div className="py-24 text-center text-[var(--text-muted)]">{t('itemNotFound')}</div></Layout>
   }
 
-  const isOwner = !!authUser && authUser.id === challenge.created_by
+  const isOwner = !!authUser && (authUser.id === challenge.created_by || (challenge.official && authUser.role === 'admin'))
   const goal = isGoalChallenge(challenge)
   const hasProgress = challenge.joined && typeof challenge.target === 'number' && challenge.target > 0
   const pct = hasProgress ? Math.min(100, Math.round(((challenge.progress ?? 0) / challenge.target!) * 100)) : 0

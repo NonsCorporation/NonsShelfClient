@@ -10,14 +10,14 @@ import { userPath } from '@/lib/paths'
 import BoringAvatar from '@/components/ui/BoringAvatar'
 import UserHoverCard from '@/components/ui/UserHoverCard'
 import UserBadges from '@/components/badges/UserBadges'
-import DropdownMenu from '@/components/ui/DropdownMenu'
+import DropdownMenu, { type MenuItem } from '@/components/ui/DropdownMenu'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import ReactionBanner from '@/components/feed/ReactionBanner'
 import LikeButton from '@/components/feed/LikeButton'
 import CommentPreview from '@/components/feed/CommentPreview'
 import CommentThread from '@/components/feed/CommentThread'
 import OfficialBadge from '@/components/official/OfficialBadge'
-import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
+import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoPencilOutline, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
 
 const FOOTER_BTN =
   'inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2 py-1 font-medium transition-colors hover:bg-[var(--surface-hover)]'
@@ -36,6 +36,7 @@ export default function PostCardShell({
   onCountChange,
   onShare,
   shareCopied = false,
+  onEdit,
   postHref,
   modals,
 }: {
@@ -49,10 +50,12 @@ export default function PostCardShell({
   openComments?: boolean
   onDeleted?: (postId: number) => void
   onCountChange?: (postId: number, n: number) => void
-  /** When provided, renders a share action on the right side of the footer. */
+  /** When provided, renders a share action in the footer and the 3-dot menu. */
   onShare?: () => void
-  /** Shows a brief copied-link confirmation state on the footer share button. */
+  /** Shows a brief copied-link confirmation state on the share action. */
   shareCopied?: boolean
+  /** When provided (and the viewer is the owner or an admin), adds an Edit item to the 3-dot menu. */
+  onEdit?: () => void
   /** Optional permalink for the post's timestamp (e.g. /post/<uuid>). */
   postHref?: string
   /** Extra modals owned by the specific card type (ShareModal, FinishModal, etc.). */
@@ -95,6 +98,31 @@ export default function PostCardShell({
   }
 
   const profileTo = userPath(a.user.handle || a.user.uuid || '')
+
+  const menuItems: MenuItem[] = []
+  if (onShare) {
+    menuItems.push({
+      label: shareCopied ? t('copied') : t('share'),
+      icon: shareCopied ? <IoCheckmark className="h-4 w-4 text-nonsprimary" /> : <IoShareOutline className="h-4 w-4" />,
+      onClick: onShare,
+    })
+  }
+  if (onEdit && canDelete) {
+    menuItems.push({
+      label: t('edit'),
+      icon: <IoPencilOutline className="h-4 w-4" />,
+      onClick: onEdit,
+    })
+  }
+  if (canDelete) {
+    menuItems.push({
+      label: t('removeFromFeed'),
+      icon: <IoTrashOutline className="h-4 w-4" />,
+      danger: true,
+      divider: menuItems.length > 0,
+      onClick: () => setConfirmingDelete(true),
+    })
+  }
 
   return (
     <article>
@@ -163,17 +191,10 @@ export default function PostCardShell({
             ) : (
               <span className="text-xs tabular-nums text-[var(--text-muted)]">{a.timeAgo}</span>
             )}
-            {canDelete && (
+            {menuItems.length > 0 && (
               <DropdownMenu
                 className="flex-shrink-0"
-                items={[
-                  {
-                    label: t('removeFromFeed'),
-                    icon: <IoTrashOutline className="h-4 w-4" />,
-                    danger: true,
-                    onClick: () => setConfirmingDelete(true),
-                  },
-                ]}
+                items={menuItems}
               />
             )}
           </div>
