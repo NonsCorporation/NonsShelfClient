@@ -57,6 +57,7 @@ import {
   IoCalendarOutline,
   IoBookmarksOutline,
   IoChatbubbleOutline,
+  IoLogInOutline,
 } from 'react-icons/io5'
 import { useLanguage } from '../contexts/LanguageContext'
 import { usePreferences } from '../contexts/PreferencesContext'
@@ -228,6 +229,8 @@ export default function MediaOnePage({
   // stays in the URL so a reload replays the highlight.
   const anchorRef = useRef<string | null>(params.get('review'))
   const [highlightReview, setHighlightReview] = useState<number | null>(null)
+  const jumpTo = (sectionId: string) =>
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const editionsRef = useRef<HTMLDivElement>(null)
   const scrollEditions = (dir: number) => editionsRef.current?.scrollBy({ left: dir * 340, behavior: 'smooth' })
   const [shareOpen, setShareOpen] = useState(false)
@@ -583,6 +586,7 @@ export default function MediaOnePage({
       next.delete('e')
       next.delete('lang')
       setEditionId(null)
+      setReadingEdition(null)
       setSelectedLang('')
       if (item.status) await libraryService.setEdition(item.id, 0)
     } else {
@@ -590,6 +594,7 @@ export default function MediaOnePage({
       if (e.language) next.set('lang', e.language)
       else next.delete('lang')
       setEditionId(e.id)
+      setReadingEdition({ cover: e.cover_url, title: e.title, pages: e.pages, language: e.language })
       setSelectedLang(e.language ?? '')
       if (item.status) await libraryService.setEdition(item.id, e.id)
     }
@@ -758,172 +763,272 @@ export default function MediaOnePage({
       <span className="text-xs text-[var(--text-muted)]">{t('noRatingsReviews')}</span>
     )
 
-  // Favorite/save toggle (heart) — pulled out of the action-button cluster so it
-  // sits on its own beside the rating. Signed-in only.
-  const favoriteToggle = (
-    <button
-      onClick={() => patch({ favorite: !item.favorite })}
-      title={item.favorite ? t('saved') : t('save')}
-      aria-label={item.favorite ? t('saved') : t('save')}
-      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all ${
-        item.favorite
-          ? 'border-nonsprimary bg-nonsprimary text-white'
-          : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-nonsprimary hover:text-nonsprimary'
-      }`}
-    >
-      {item.favorite ? <IoHeart className="h-4 w-4" /> : <IoHeartOutline className="h-4 w-4" />}
-    </button>
-  )
-
   return (
     <Layout>
+      {/* Desktop back button (mobile has its back button inside the hero band) */}
       <button
         onClick={() => navigate(-1)}
-        className="mb-6 inline-flex items-center gap-2 text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+        className="mb-6 hidden items-center gap-2 text-sm text-[var(--text-muted)] transition-colors hover:text-[var(--text)] md:inline-flex"
       >
         <IoArrowBack className="h-4 w-4" />
         {t('back')}
       </button>
 
-      {/* Compact mobile header: small cover on the left, title/byline/type/year
-          on the right. The full-size cover + the desktop title block below are
-          hidden on mobile so this doesn't duplicate on screen. */}
+      {/* ── Mobile-only Book-profile hero + curved sheet ── */}
       <div className="mb-6 md:hidden">
-        {/* Cover + title/meta/rating side by side */}
-        <div className="flex gap-4">
-          <div
-            className="relative flex-shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)]"
-            style={{ width: 124, height: 186, minWidth: 124, minHeight: 186 }}
-          >
-            <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
-            <TypeBadge type={item.type} position="top-2.5 right-2.5" />
-            {canInteract && (
-              <button
-                onClick={() => setEditing(true)}
-                title={isLibrarian(user?.role) ? t('edit') : 'Suggest an edit'}
-                className="absolute bottom-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/80 transition-colors hover:bg-black/65 hover:text-white"
-              >
-                <IoCreateOutline className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-              {item.year && <span>{item.year}</span>}
-              {!isBook && altLangs.length > 0 && (
-                <>
-                  {item.year && <span className="text-[var(--border-strong)]">·</span>}
-                  <LanguagePicker
-                    variant="inline"
-                    size="sm"
-                    value={mediaLang}
-                    onChange={changeMediaLang}
-                    options={altLangs.map((l) => l.code)}
-                    emptyLabel="Default"
-                  />
-                </>
-              )}
-            </div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight text-[var(--text)]">
-              {displayTitle}
-            </h1>
-            {hasByline && (
-              <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-                {makers && makers.length > 0 ? (
-                  makers.map((m, i) => (
-                    <span key={m.person.uuid}>
-                      {i > 0 ? ', ' : ''}
-                      <Link to={`/p/${m.person.uuid}`} className="font-medium text-[var(--text-muted)] hover:text-nonsprimary">
-                        {m.person.name}
-                      </Link>
-                    </span>
-                  ))
-                ) : item.makerUuid ? (
-                  <Link to={`/p/${item.makerUuid}`} className="font-medium text-[var(--text-muted)] hover:text-nonsprimary">
-                    {isBook ? item.author : item.director || item.author}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-[var(--text-muted)]">{isBook ? item.author : item.director || item.author}</span>
-                )}
-              </p>
-            )}
-            {/* Rating on the left, the personal save toggle pushed to the right. */}
-            <div className="mt-2.5 flex items-center gap-2">
-              {communityRating}
-              {canInteract && <span className="ml-auto">{favoriteToggle}</span>}
-            </div>
-            {/* Shelf status control lives in the column beside the cover so the
-                space next to it is used, rather than leaving a dead zone; the
-                bar variant is a single compact row that fits the narrow width. */}
-            {canInteract && (
-              <div className="mt-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-                <ShelfStatusBar
-                  item={item}
-                  currentStatus={status}
-                  onStatusChange={(s) => {
-                    if (s === 'done') { setFinishOpen(true); return }
-                    if (s === 'dnf') { setDnfOpen(true); return }
-                    patch({ status: s })
-                  }}
-                  onEditProgress={status === 'active' ? () => setProgressOpen(true) : undefined}
-                  onRemove={handleRemove}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-8 md:flex-row md:gap-10">
-        {/* ── Left: cover + actions ── */}
-        <div className="flex w-full flex-shrink-0 flex-col gap-3 md:w-64 md:sticky md:top-[88px] md:self-start">
-          <div className="relative hidden aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--border-subtle)] md:block">
-            <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
-            <TypeBadge type={item.type} position="top-2.5 right-2.5" />
-          </div>
-
-          {canInteract && (
-            <div className="hidden gap-2 md:flex">
-              <button
-                onClick={() => patch({ favorite: !item.favorite })}
-                className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-medium transition-all ${
-                  item.favorite
-                    ? 'bg-nonsprimary text-white'
-                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
-              >
-                {item.favorite ? <IoHeart className="h-4 w-4" /> : <IoHeartOutline className="h-4 w-4" />}
-                {item.favorite ? t('saved') : t('save')}
-              </button>
-              <button
-                onClick={() => setShareOpen(true)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
-              >
-                <IoShareOutline className="h-4 w-4" />
-              </button>
-              {status !== null && (
-                <button
-                  onClick={() => { setNoteEditText(userNote); setEditingNote(true); document.getElementById('private-note-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
-                  title={t('privateNote') || 'Private note'}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-nonsprimary hover:text-nonsprimary"
-                >
-                  <FiClipboard className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                onClick={() => setEditing(true)}
-                title={isLibrarian(user?.role) ? t('edit') : 'Suggest an edit'}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:border-nonsprimary hover:text-nonsprimary"
-              >
-                <IoCreateOutline className="h-4 w-4" />
-              </button>
+        <section className="relative -mx-4 -mt-6 bg-[color-mix(in_srgb,var(--container)_82%,var(--color-nonsprimary)_18%)] px-4 pb-11 pt-4">
+          {coverUrl && (
+            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                key={coverUrl}
+                src={coverUrl}
+                alt=""
+                onError={(e) => { e.currentTarget.style.display = 'none' }}
+                className="h-full w-full scale-125 object-cover opacity-25 blur-2xl saturate-125"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg)]/35 via-[var(--bg)]/45 to-[var(--bg)]/70" />
             </div>
           )}
 
-          {/* Status shelf control — signed in; otherwise a sign-in prompt. */}
+          <div className="relative">
+            <div className="relative z-20 mb-4 flex items-center justify-between gap-3">
+              <button
+                onClick={() => navigate(-1)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)]/35 px-3 py-1.5 text-xs font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-[var(--bg)]/55"
+              >
+                <IoArrowBack className="h-3.5 w-3.5" />
+                {t('back')}
+              </button>
+
+              {!isBook && altLangs.length > 0 && (
+                <LanguagePicker
+                  variant="inline"
+                  size="sm"
+                  align="right"
+                  value={mediaLang}
+                  onChange={changeMediaLang}
+                  options={altLangs.map((l) => l.code)}
+                  emptyLabel="Default"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center gap-5">
+              <div className="relative aspect-[2/3] w-[116px] flex-shrink-0 overflow-hidden rounded-xl bg-[var(--container-2)] shadow-2xl ring-1 ring-white/15 sm:w-[136px]">
+                <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
+                <TypeBadge type={item.type} position="top-2 right-2" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="mb-2">{communityRating}</div>
+
+                <h1 className="text-2xl font-bold leading-tight tracking-tight text-[var(--text)]">
+                  {displayTitle}
+                </h1>
+
+                {hasByline && (
+                  <p className="mt-1.5 text-sm text-[var(--text)]/80">
+                    {isBook ? t('by') : t('directedBy')}{' '}
+                    {makers && makers.length > 0 ? (
+                      makers.map((m, i) => (
+                        <span key={m.person.uuid}>
+                          {i > 0 ? ', ' : ''}
+                          <Link to={`/p/${m.person.uuid}`} className="font-medium text-[var(--text)] hover:text-nonsprimary hover:underline">
+                            {m.person.name}
+                          </Link>
+                        </span>
+                      ))
+                    ) : item.makerUuid ? (
+                      <Link to={`/p/${item.makerUuid}`} className="font-medium text-[var(--text)] hover:text-nonsprimary hover:underline">
+                        {isBook ? item.author : item.director || item.author}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-[var(--text)]">{isBook ? item.author : item.director || item.author}</span>
+                    )}
+                  </p>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon className="h-3.5 w-3.5" />
+                    {typeLabel}
+                  </span>
+                  {item.year && (
+                    <>
+                      <span className="text-[var(--border-strong)]">·</span>
+                      <span>{item.year}</span>
+                    </>
+                  )}
+                  {isBook && item.pages ? (
+                    <>
+                      <span className="text-[var(--border-strong)]">·</span>
+                      <span>{t('pagesCount', { count: item.pages })}</span>
+                    </>
+                  ) : !isBook && item.duration ? (
+                    <>
+                      <span className="text-[var(--border-strong)]">·</span>
+                      <span>{item.duration}</span>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Curved sheet rising over the mobile hero */}
+        <div className="relative z-10 -mx-4 -mt-6 rounded-t-[28px] bg-[var(--bg)] px-4 pt-5">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {canInteract ? (
+                <>
+                  <button
+                    onClick={() => patch({ favorite: !item.favorite })}
+                    title={item.favorite ? t('saved') : t('save')}
+                    aria-label={item.favorite ? t('saved') : t('save')}
+                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                      item.favorite
+                        ? 'bg-nonsprimary text-white'
+                        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {item.favorite ? <IoHeart className="h-[19px] w-[19px]" /> : <IoHeartOutline className="h-[19px] w-[19px]" />}
+                  </button>
+                  {status !== null && (
+                    <button
+                      onClick={() => {
+                        setNoteEditText(userNote)
+                        setEditingNote(true)
+                        document.getElementById('private-note-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      }}
+                      title={t('privateNote') || 'Private note'}
+                      aria-label={t('privateNote') || 'Private note'}
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                    >
+                      <FiClipboard className="h-[18px] w-[18px]" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="h-10 w-10" />
+              )}
+            </div>
+
+            <div className="flex flex-1 justify-center">
+              {canInteract ? (
+                <ShelfStatusBar
+                  item={item}
+                  currentStatus={status}
+                  onStatusChange={(s) => {
+                    if (s === 'done') { setFinishOpen(true); return }
+                    if (s === 'dnf') { setDnfOpen(true); return }
+                    patch({ status: s })
+                  }}
+                  onEditProgress={status === 'active' ? () => setProgressOpen(true) : undefined}
+                  onRemove={handleRemove}
+                  variant="button"
+                />
+              ) : showSignIn ? (
+                <button
+                  onClick={() => openLogin('shelf')}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-nonsprimary px-5 text-sm font-semibold text-white transition-colors hover:bg-nonsprimaryfocus"
+                >
+                  <IoLogInOutline className="h-4 w-4" />
+                  {t('signInToAdd')}
+                </button>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setShareOpen(true)}
+                title={t('share')}
+                aria-label={t('share')}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+              >
+                <IoShareOutline className="h-[19px] w-[19px]" />
+              </button>
+              {canInteract && (
+                <button
+                  onClick={() => setEditing(true)}
+                  title={isLibrarian(user?.role) ? t('edit') : 'Suggest an edit'}
+                  aria-label={isLibrarian(user?.role) ? t('edit') : 'Suggest an edit'}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                >
+                  <IoCreateOutline className="h-[19px] w-[19px]" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center gap-1.5">
+            <span className="text-xs text-[var(--text-muted)]">{t('yourReview')}</span>
+            <div
+              onClick={canInteract ? undefined : () => openLogin('shelf')}
+              className={canInteract ? undefined : 'cursor-pointer'}
+            >
+              <StarsSelector
+                initialValue={canInteract ? userRating : 0}
+                onChange={handleRatingChange}
+                onClear={handleRatingClear}
+                isEditable={canInteract}
+              />
+            </div>
+            {canInteract && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingReview(true)
+                  jumpTo('section-reviews')
+                }}
+                className="mt-0.5 text-xs font-medium text-nonsprimary hover:underline"
+              >
+                {userReview ? t('edit') : t('reviewPlaceholder', { type: isBook ? t('book').toLowerCase() : t('film').toLowerCase() })}
+              </button>
+            )}
+          </div>
+
+          {/* Small mobile table of contents */}
+          <nav aria-label="Contents" className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-1.5">
+            {[
+              { id: 'section-about', label: t('about') || 'About', show: true },
+              { id: 'section-cast', label: t('cast'), show: Boolean((credits && credits.cast.length > 0) || (!credits && !isBook && item.actors && item.actors.length > 0)) },
+              { id: 'section-episodes', label: t('episodes'), show: Boolean(isSeries && episodes && episodes.total > 0) },
+              { id: 'section-editions', label: t('editions') || 'Editions', show: Boolean(isBook && editions.length > 0) },
+              {
+                id: 'section-reviews',
+                label: reviewsPage.count > 0 ? `${t('ratingsReviewsTitle') || 'Reviews'} · ${reviewsPage.count}` : (t('ratingsReviewsTitle') || 'Reviews'),
+                show: true,
+              },
+            ]
+              .filter((entry) => entry.show)
+              .map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => jumpTo(entry.id)}
+                  className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  {entry.label}
+                </button>
+              ))}
+          </nav>
+        </div>
+      </div>
+
+      {/* ── Classic two-column desktop layout + mobile body below ── */}
+      <div className="flex flex-col gap-8 md:flex-row md:gap-10">
+        {/* ── Left: desktop sticky cover + shelf + actions + history ── */}
+        <div className="flex w-full flex-shrink-0 flex-col gap-3 md:sticky md:top-[88px] md:w-64 md:self-start">
+          <div className="relative hidden aspect-[2/3] overflow-hidden rounded-2xl bg-[var(--container-2)] shadow-2xl ring-1 ring-white/10 md:block">
+            <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
+            <TypeBadge type={item.type} position="top-2.5 right-2.5" />
+          </div>
+
           {canInteract ? (
-            <div className="flex flex-col gap-3">
-              <div className="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3 md:block">
+            <div className="flex flex-col gap-2.5">
+              <div className="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 md:block">
                 <ShelfStatusBar
                   item={item}
                   currentStatus={status}
@@ -936,12 +1041,46 @@ export default function MediaOnePage({
                   onRemove={handleRemove}
                 />
               </div>
+
+              <div className="hidden gap-2 md:flex">
+                <button
+                  onClick={() => patch({ favorite: !item.favorite })}
+                  className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-xl text-xs font-medium transition-all ${
+                    item.favorite
+                      ? 'bg-nonsprimary text-white'
+                      : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  {item.favorite ? <IoHeart className="h-4 w-4" /> : <IoHeartOutline className="h-4 w-4" />}
+                  {item.favorite ? t('saved') : t('save')}
+                </button>
+                <button
+                  onClick={() => setShareOpen(true)}
+                  title={t('share')}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  <IoShareOutline className="h-4 w-4" />
+                </button>
+                {status !== null && (
+                  <button
+                    onClick={() => { setNoteEditText(userNote); setEditingNote(true); document.getElementById('private-note-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
+                    title={t('privateNote') || 'Private note'}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-nonsprimary"
+                  >
+                    <FiClipboard className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setEditing(true)}
+                  title={isLibrarian(user?.role) ? t('edit') : 'Suggest an edit'}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-nonsprimary"
+                >
+                  <IoCreateOutline className="h-4 w-4" />
+                </button>
+              </div>
+
               {status !== null && (
                 <>
-                  {/* Toggle for the reads/dates/progress/history cluster below —
-                      collapsed by default on mobile to cut down scroll length;
-                      always expanded on desktop. Shows what's inside instead of
-                      a plain "History" label. */}
                   <button
                     type="button"
                     onClick={() => setDetailsOpen((v) => !v)}
@@ -955,29 +1094,20 @@ export default function MediaOnePage({
                     <IoChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-200 ${detailsOpen ? 'rotate-180' : ''}`} />
                   </button>
                   <div className={`flex-col gap-3 ${detailsOpen ? 'flex' : 'hidden'} md:flex`}>
-                    {/* "Your reads" — each read/reread/attempt as its own cycle with
-                        dates + outcome (renders only once there's a cycle). */}
                     <ReadsList item={item} refreshKey={progressRefresh} />
-                    {/* Editable dates for the *current* read cycle — once on the shelf.
-                        Keyed on the loaded dates so it re-initialises when signals arrive. */}
                     <ReadingDates key={`${item.startedAt ?? ''}|${item.finishedAt ?? ''}`} item={item} onSaved={loadItem} />
-                    {/* Per-book reading-progress log (renders only once there's history).
-                        Hidden once finished — "where am I now" doesn't apply anymore;
-                        the full history below still shows past progress updates. */}
                     {status !== 'done' && isBook && <ReadingProgress item={item} total={totalPages} refreshKey={progressRefresh} />}
-                    {/* Full interaction timeline — added/started/progress/finished/rated/
-                        reviewed, for every media type (renders only once there's history). */}
                     <MediaHistory item={item} refreshKey={progressRefresh} />
                   </div>
                 </>
               )}
             </div>
           ) : showSignIn ? (
-            signInPrompt
+            <div className="hidden md:block">{signInPrompt}</div>
           ) : null}
         </div>
 
-        {/* ── Right: info ── */}
+        {/* ── Right: desktop title + synopsis + details + reviews ── */}
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <div className="hidden md:block">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-[var(--text-muted)]">
@@ -1036,8 +1166,6 @@ export default function MediaOnePage({
                     </span>
                   ))
                 ) : item.makerUuid ? (
-                  // No per-role credits loaded, but the row carries its primary
-                  // maker's uuid (denormalized) — link the byline to their page.
                   <Link to={`/p/${item.makerUuid}`} className="font-medium text-[var(--text)] hover:text-nonsprimary">
                     {isBook ? item.author : item.director || item.author}
                   </Link>
@@ -1049,30 +1177,24 @@ export default function MediaOnePage({
             {reviewsPage.count > 0 && <div className="mt-3">{communityRating}</div>}
           </div>
 
-          <hr className="border-[var(--divider)]" />
-
-          <div>
-            <h3 className="mb-2 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('synopsis')}</h3>
-            <p className="text-sm leading-7 text-[var(--text-muted)]">
+          <div id="section-about" className="flex scroll-mt-20 flex-col gap-5">
+            <p className="max-w-2xl text-[15px] leading-7 text-[var(--text)]/85">
               {selectedEdition?.description || altTitleEntry?.overview || item.description || t('noDescription')}
             </p>
-          </div>
 
-          {genres.length > 0 && (
-            <div>
-              <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('genre')}</h3>
-              <div className="flex flex-wrap gap-2">
+            {genres.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
                 {genres.map((g) => (
                   <span
                     key={g}
-                    className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1 text-xs text-[var(--text)]"
+                    className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs text-[var(--text-muted)]"
                   >
                     {g}
                   </span>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Awards — librarian-curated recognitions (Oscars, Booker, …) for
               this media item; librarians get add/remove controls. */}
@@ -1141,7 +1263,7 @@ export default function MediaOnePage({
           {/* Cast & crew, linked to person pages. Falls back to the old plain
               actor strings only when credits haven't loaded. */}
           {credits && credits.cast.length > 0 && (
-            <div>
+            <div id="section-cast" className="scroll-mt-20">
               <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('cast')}</h3>
               <div className="flex flex-wrap gap-2">
                 {(castExpanded || credits.cast.length - 7 <= 1 ? credits.cast : credits.cast.slice(0, 7)).map((c) =>
@@ -1163,7 +1285,7 @@ export default function MediaOnePage({
           {crewSection(t('translators') || 'Translators', credits?.translators)}
 
           {!credits && !isBook && item.actors && item.actors.length > 0 && (
-            <div>
+            <div id="section-cast" className="scroll-mt-20">
               <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('cast')}</h3>
               <div className="flex flex-wrap gap-2">
                 {item.actors.map((actor) => (
@@ -1182,7 +1304,7 @@ export default function MediaOnePage({
               Collapsed by default — sits right below cast so it doesn't push
               ratings/reviews off-screen on first load. */}
           {isSeries && episodes && episodes.total > 0 && (
-            <div>
+            <div id="section-episodes" className="scroll-mt-20">
               <button
                 onClick={() => setEpisodesOpen((v) => !v)}
                 className="mb-2.5 flex w-full items-center justify-between gap-3 text-left"
@@ -1333,7 +1455,7 @@ export default function MediaOnePage({
             // searches the editions already loaded).
             const hasMore = !find && editions.length < editionsTotal
             return (
-              <div>
+              <div id="section-editions" className="scroll-mt-20">
                 <div className="mb-2.5 flex items-center justify-between gap-3">
                   <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
                     {t('editions') || 'Editions'} ({editionsTotal})
@@ -1437,19 +1559,18 @@ export default function MediaOnePage({
           {/* ── You might also like (AI) ── */}
           {mediaNumId && <RecommendationsPanel mediaId={mediaNumId} />}
 
-          {/* ── My review — always visible; interactive only when signed in.
-              Signed-out visitors see empty stars and a "sign in to rate" hint
-              instead of the editor, both opening the login modal. ── */}
-          <div className="flex flex-col gap-5">
+          {/* ── Reviews & ratings (inline in the main flow) ── */}
+          <div id="section-reviews" className="flex scroll-mt-20 flex-col gap-5">
               <div className="-mx-4 md:mx-0 rounded-none md:rounded-2xl border-y md:border border-[var(--border-subtle)] bg-[var(--surface)] p-0 md:p-5">
                 <div className="px-4 py-4 md:p-0">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('yourReview')}</h3>
                   </div>
 
+                  {/* Stars live at the top of the mobile sheet; desktop renders them here. */}
                   <div
                     onClick={canInteract ? undefined : () => openLogin('shelf')}
-                    className={canInteract ? undefined : 'inline-block cursor-pointer'}
+                    className={`hidden md:block ${canInteract ? '' : 'md:inline-block cursor-pointer'}`}
                   >
                     <StarsSelector initialValue={canInteract ? userRating : 0} onChange={handleRatingChange} onClear={handleRatingClear} isEditable={canInteract} />
                   </div>
@@ -1703,7 +1824,7 @@ export default function MediaOnePage({
                           <div
                             key={r.userId}
                             id={`review-${r.id}`}
-                            className={`-mx-2 rounded-lg px-2 py-3 transition-colors duration-700 first:pt-0 last:pb-0 ${
+                            className={`-mx-2 rounded-lg px-2 py-4 transition-colors duration-700 first:pt-0 last:pb-0 ${
                               highlightReview === r.id ? 'bg-nonsprimary/15 ring-1 ring-nonsprimary/40' : ''
                             }`}
                           >
@@ -1716,9 +1837,9 @@ export default function MediaOnePage({
                                 </span>
                               )}
                               {r.username ? (
-                                <Link to={userPath(r.username)} className="min-w-0 flex-1 truncate text-sm text-[var(--text)] hover:text-nonsprimary">{display}</Link>
+                                <Link to={userPath(r.username)} className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)] hover:text-nonsprimary">{display}</Link>
                               ) : (
-                                <span className="min-w-0 flex-1 truncate text-sm text-[var(--text)]">{display}</span>
+                                <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{display}</span>
                               )}
                               {r.value > 0 && <StarsSelector initialValue={r.value} isEditable={false} size="sm" />}
                               <span className="text-xs text-[var(--text-muted)]">{reviewDate(r.updatedAt)}</span>
@@ -1730,7 +1851,7 @@ export default function MediaOnePage({
                                 />
                               )}
                             </div>
-                            {r.review && <ReviewContent content={r.review} className="mt-2 pl-10 text-xs leading-6 text-[var(--text-muted)]" />}
+                            {r.review && <ReviewContent content={r.review} className="mt-2 pl-10 text-sm leading-6 text-[var(--text)]/85" />}
                             {/* Like/comment a review — signed-in only (the endpoints are
                                 auth-only). Likes here share their tally with the feed post
                                 that echoes this review; the comment thread is its own. */}
@@ -1784,7 +1905,6 @@ export default function MediaOnePage({
               </div>
               </div>
             </div>
-
         </div>
       </div>
 
@@ -1879,14 +1999,14 @@ function FriendRatingRow({ f, mediaType, t }: {
 }) {
   const hasRating = f.rating > 0 || !!f.review
   return (
-    <div className="py-3 first:pt-0 last:pb-0">
+    <div className="py-4 first:pt-0 last:pb-0">
       <div className="flex items-center gap-3">
         {f.avatarUrl ? (
           <img src={f.avatarUrl} alt={f.name} loading="lazy" className="h-7 w-7 flex-shrink-0 rounded-full object-cover" />
         ) : (
           <BoringAvatar size={28} name={`user-${f.userId}`} />
         )}
-        <span className="min-w-0 flex-1 truncate text-sm text-[var(--text)]">{f.name}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{f.name}</span>
         {hasRating ? (
           <StarsSelector initialValue={f.rating} isEditable={false} size="sm" />
         ) : f.status ? (
@@ -1899,7 +2019,7 @@ function FriendRatingRow({ f, mediaType, t }: {
         ) : null}
       </div>
       {f.review && (
-        <ReviewContent content={f.review} className="mt-2 pl-10 text-xs leading-6 text-[var(--text-muted)]" />
+        <ReviewContent content={f.review} className="mt-2 pl-10 text-sm leading-6 text-[var(--text)]/85" />
       )}
       {hasRating && f.status && (
         <p className="mt-1 pl-10 text-[11px] text-[var(--text-muted)]">{statusLabel(mediaType, f.status, t)}</p>
