@@ -439,7 +439,7 @@ export default function DiscoverPage() {
 
       {loading ? (
         <div className="animate-pulse">
-          <div className="mb-10 h-80 rounded-3xl bg-[var(--surface)]" />
+          <div className="mb-8 h-52 rounded-2xl bg-[var(--surface)]" />
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="aspect-[2/3] rounded-xl bg-[var(--surface)]" />
@@ -544,33 +544,33 @@ function HeroCarousel({
 
   return (
     <section
-      className="relative mb-12 overflow-hidden rounded-3xl border border-[var(--border-subtle)]"
+      className="relative mb-8 overflow-hidden rounded-2xl border border-[var(--border-subtle)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       {/* Blurred backdrop that melts into the page. */}
       <div className="absolute inset-0">
         {item.coverUrl && (
-          <img key={item.id} src={item.coverUrl} alt="" className="h-full w-full scale-125 object-cover opacity-40 blur-2xl transition-opacity duration-700" />
+          <img key={item.id} src={item.coverUrl} alt="" className="h-full w-full scale-125 object-cover opacity-35 blur-2xl transition-opacity duration-700" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/85 to-[var(--bg)]/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/85 to-[var(--bg)]/45" />
         <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg)] via-[var(--bg)]/60 to-transparent" />
       </div>
 
-      <div className="relative flex items-center gap-5 p-5 sm:gap-8 sm:p-8">
+      <div className="relative flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
         <Link
           to={mediaPath(item)}
-          className="group relative aspect-[2/3] w-28 flex-shrink-0 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--container-2)] shadow-2xl transition-transform hover:scale-[1.02] sm:w-52"
+          className="group relative aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] shadow-xl transition-transform hover:scale-[1.02] sm:w-32"
         >
           <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} loading="eager" />
           <TypeBadge type={item.type} />
         </Link>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="text-2xl font-black leading-[1.05] tracking-tight text-[var(--text)] sm:text-4xl">
+          <h2 className="line-clamp-2 text-lg font-bold leading-tight tracking-tight text-[var(--text)] sm:text-2xl">
             <Link to={mediaPath(item)} className="hover:underline">{item.title}</Link>
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)] sm:text-sm">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-muted)] sm:text-sm">
             <span className="font-medium text-[var(--text)]">{typeWord(t, item.type)}</span>
             {item.year && (<><span className="text-[var(--border-strong)]">·</span><span>{item.year}</span></>)}
             {creditOf(item) && (<><span className="text-[var(--border-strong)]">·</span><span className="truncate">{creditOf(item)}</span></>)}
@@ -581,72 +581,72 @@ function HeroCarousel({
             )}
           </div>
 
-          {item.genre && item.genre.length > 0 && (
-            <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
-              {item.genre.slice(0, 3).map((g) => (
-                <span key={g} className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/70 px-2.5 py-1 text-[11px] text-[var(--text-muted)] backdrop-blur-sm">{g}</span>
-              ))}
-            </div>
-          )}
-
           {item.description && (
-            <p className="mt-3 hidden max-w-2xl text-sm leading-6 text-[var(--text-muted)] sm:line-clamp-3">{item.description}</p>
+            <p className="mt-2 hidden max-w-2xl text-xs leading-5 text-[var(--text-muted)] sm:line-clamp-2 sm:text-sm">{item.description}</p>
           )}
 
-          <div className="mt-4 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-            {canAdd ? (
-              <div className="flex h-11 max-w-full items-center">
-                <ShelfStatusBar
-                  item={shelfItemOf(item)}
-                  currentStatus={statusOf(item)}
-                  onStatusChange={(status) => onStatusChange(item, status)}
-                  variant="button"
-                />
-              </div>
-            ) : (
-              <button
-                onClick={() => openLogin('shelf')}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-nonsprimary px-5 text-sm font-semibold text-white hover:bg-nonsprimaryfocus"
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {canAdd ? (
+                <div className="flex h-9 max-w-full items-center">
+                  <ShelfStatusBar
+                    item={shelfItemOf(item)}
+                    currentStatus={statusOf(item)}
+                    onStatusChange={(status) => onStatusChange(item, status)}
+                    variant="button"
+                  />
+                </div>
+              ) : (
+                <button
+                  onClick={() => openLogin('shelf')}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-nonsprimary px-3.5 text-xs font-semibold text-white hover:bg-nonsprimaryfocus sm:text-sm"
+                >
+                  <IoLogInOutline className="h-4 w-4" />{t('signInToAdd')}
+                </button>
+              )}
+              <Link
+                to={mediaPath(item)}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/60 px-3.5 text-xs font-semibold text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--border)] sm:text-sm"
               >
-                <IoLogInOutline className="h-4 w-4" />{t('signInToAdd')}
-              </button>
+                {t('viewDetails')}
+                <IoArrowForward className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {/* Compact inline carousel controls */}
+            {count > 1 && (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {items.map((it, i) => (
+                    <button
+                      key={it.id}
+                      onClick={() => setIdx(i)}
+                      aria-label={`Slide ${i + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${i === active ? 'w-5 bg-nonsprimary' : 'w-1.5 bg-[var(--border-strong)] hover:bg-[var(--text-muted)]'}`}
+                    />
+                  ))}
+                </div>
+                <div className="hidden items-center gap-1 sm:flex">
+                  <button
+                    onClick={() => go(active - 1)}
+                    aria-label="Previous"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg)]/60 text-[var(--text-muted)] backdrop-blur-sm transition-colors hover:bg-[var(--bg)] hover:text-[var(--text)]"
+                  >
+                    <IoChevronBack className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => go(active + 1)}
+                    aria-label="Next"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg)]/60 text-[var(--text-muted)] backdrop-blur-sm transition-colors hover:bg-[var(--bg)] hover:text-[var(--text)]"
+                  >
+                    <IoChevronForward className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
             )}
-            <Link
-              to={mediaPath(item)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/60 px-5 text-sm font-semibold text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--border)]"
-            >
-              {t('viewDetails')}
-              <IoArrowForward className="h-4 w-4" />
-            </Link>
           </div>
         </div>
-
-        {/* Prev / next arrows (desktop). */}
-        {count > 1 && (
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 justify-between px-3 sm:flex">
-            <button onClick={() => go(active - 1)} className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg)]/70 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-[var(--bg)]">
-              <IoChevronBack className="h-4 w-4" />
-            </button>
-            <button onClick={() => go(active + 1)} className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg)]/70 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-[var(--bg)]">
-              <IoChevronForward className="h-4 w-4" />
-            </button>
-          </div>
-        )}
       </div>
-
-      {/* Dots. */}
-      {count > 1 && (
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
-          {items.map((it, i) => (
-            <button
-              key={it.id}
-              onClick={() => setIdx(i)}
-              aria-label={`Slide ${i + 1}`}
-              className={`h-1.5 rounded-full transition-all ${i === active ? 'w-6 bg-nonsprimary' : 'w-1.5 bg-[var(--border-strong)] hover:bg-[var(--text-muted)]'}`}
-            />
-          ))}
-        </div>
-      )}
     </section>
   )
 }
