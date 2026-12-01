@@ -9,7 +9,9 @@ import { IoChevronUp } from 'react-icons/io5'
 // post (postId) or a media-page review (reviewId) — the review case shares its
 // tally with the feed post that echoes it, so the count matches on both surfaces.
 // Fetches its own status/count on mount (feed pages are small).
-type Props = { postId: number; reviewId?: undefined } | { reviewId: number; postId?: undefined }
+type Props =
+  | { postId: number; reviewId?: undefined; className?: string }
+  | { reviewId: number; postId?: undefined; className?: string }
 
 export default function LikeButton(props: Props) {
   const isReview = props.reviewId != null
@@ -51,10 +53,11 @@ export default function LikeButton(props: Props) {
 
   return (
     <button
+      type="button"
       onClick={toggle}
       // Fixed height and a reserved slot for the count: liking adds a number, and
       // that must not make the row taller or push the comment button sideways.
-      className={`inline-flex h-5 items-center gap-1.5 font-medium transition-colors ${
+      className={`${props.className ?? 'inline-flex h-5 items-center gap-1.5 font-medium transition-colors'} ${
         liked ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
       }`}
     >

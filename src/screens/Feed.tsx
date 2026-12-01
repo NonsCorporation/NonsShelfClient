@@ -456,7 +456,7 @@ export default function FeedPage() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-6">
             {Array.from({ length: 4 }).map((_, i) => (
               <ActivityCardSkeleton key={i} />
             ))}
@@ -485,7 +485,7 @@ export default function FeedPage() {
           {stream.map((row) => row.kind === 'block' && <div key={`block-${row.id}`} className="empty:hidden">{renderDiscoverBlock(row.id)}</div>)}
           </div>
         ) : (
-          <div className={`animate-fade-up flex flex-col gap-4 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
+          <div className={`animate-fade-up flex flex-col gap-6 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
             {!hasCards && (
               <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t('noResults')}</p>
             )}

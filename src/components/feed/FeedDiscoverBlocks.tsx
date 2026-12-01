@@ -36,10 +36,10 @@ export function RailPanel({
   children: ReactNode
 }) {
   return (
-    // Same shell as a feed post: edge to edge with only top/bottom lines on a
-    // phone, a soft rounded block from sm up.
-    <section className="-mx-4 border-y border-[var(--border-subtle)] bg-[var(--container)] px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border-0 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    // Containerless section: header floats on --bg just like feed post authors,
+    // so posters and cards inside the rail sit directly on the canvas with no nested boxes.
+    <section className="py-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-0.5">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
             {icon}
@@ -62,13 +62,10 @@ export function RailPanel({
   )
 }
 
-// Horizontal scroller, bled to the panel edge so posters can run off-screen.
-// scroll-px keeps the panel's gutter when a tile snaps (without it the first
-// tile sits flush against the edge), and the trailing spacer gives the last
-// tile the same room, since browsers drop a scroller's end padding.
+// Horizontal scroller: bleeds edge-to-edge on phones, flush with the column on sm+.
 export function Rail({ children }: { children: ReactNode }) {
   return (
-    <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 after:w-1 after:flex-shrink-0 after:content-['']">
+    <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 after:w-1 after:flex-shrink-0 after:content-[''] sm:mx-0 sm:scroll-px-0 sm:px-0">
       {children}
     </div>
   )
@@ -318,7 +315,7 @@ export function FriendPicksRail({ picks, t }: { picks: FriendPick[]; t: Translat
             <Link
               key={p.mediaId}
               to={mediaPath({ type: p.mediaType, uuid: p.mediaUuid, id: String(p.mediaId) })}
-              className="flex w-64 flex-shrink-0 snap-start items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-2.5 transition-colors hover:border-[var(--border)]"
+              className="flex w-64 flex-shrink-0 snap-start items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 transition-colors hover:border-[var(--border)]"
             >
               <div className="relative aspect-[2/3] w-14 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)]">
                 <BookCover url={p.coverUrl} title={p.title} author={p.credit} />
@@ -355,13 +352,13 @@ export function FriendPicksRail({ picks, t }: { picks: FriendPick[]; t: Translat
 // feed below doesn't jump when it arrives.
 export function RailSkeleton() {
   return (
-    <div className="animate-pulse -mx-4 border-y border-[var(--border-subtle)] bg-[var(--container)] px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border-0 sm:p-4">
-      <div className="mb-4 h-4 w-32 rounded bg-[var(--container-2)]" />
+    <div className="animate-pulse py-1">
+      <div className="mb-3 h-4 w-32 rounded bg-[var(--surface-active)]" />
       <div className="flex gap-3 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="w-32 flex-shrink-0 sm:w-36">
-            <div className="aspect-[2/3] rounded-xl bg-[var(--container-2)]" />
-            <div className="mt-2 h-3 w-24 rounded bg-[var(--container-2)]" />
+          <div key={i} className="w-28 flex-shrink-0 sm:w-32">
+            <div className="aspect-[2/3] rounded-lg bg-[var(--surface-active)]" />
+            <div className="mt-2 h-3 w-24 rounded bg-[var(--surface-active)]" />
           </div>
         ))}
       </div>

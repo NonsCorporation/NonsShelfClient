@@ -7,27 +7,31 @@ import { useLanguage } from '@/contexts/LanguageContext'
 // the app-wide auth gate (RequireAuth) — so entering the app shows content-
 // shaped placeholders instead of a bare "Loading…".
 
-// Mirrors ActivityCard: avatar + name/verb lines + timestamp in the header,
-// then a cover beside a few detail lines.
+// Mirrors ActivityCard: floating author row above a single content card.
 export function ActivityCardSkeleton() {
   return (
-    <article className="-mx-4 animate-pulse rounded-none border-x-0 border-y border-[var(--border-subtle)] bg-[var(--container)] px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border-0 sm:p-4">
-      <div className="mb-3 flex items-center gap-2.5">
-        <div className="h-9 w-9 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="h-3.5 w-2/3 rounded bg-[var(--surface-active)]" />
-          <div className="h-3 w-1/3 rounded bg-[var(--surface-active)]" />
-        </div>
-        <div className="h-3 w-8 flex-shrink-0 rounded bg-[var(--surface-active)]" />
+    <article className="animate-pulse">
+      <div className="mb-2 flex items-center gap-2 px-0.5">
+        <div className="h-8 w-8 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
+        <div className="h-3.5 w-40 rounded bg-[var(--surface-active)]" />
+        <div className="ml-auto h-3 w-8 flex-shrink-0 rounded bg-[var(--surface-active)]" />
       </div>
-      <div className="flex gap-4">
-        <div className="aspect-[2/3] w-[88px] flex-shrink-0 rounded-md bg-[var(--surface-active)]" />
-        <div className="min-w-0 flex-1 space-y-2.5 py-1">
-          <div className="h-5 w-3/4 rounded bg-[var(--surface-active)]" />
-          <div className="h-3.5 w-1/2 rounded bg-[var(--surface-active)]" />
-          <div className="h-3 w-full rounded bg-[var(--surface-active)]" />
-          <div className="h-3 w-5/6 rounded bg-[var(--surface-active)]" />
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5 sm:p-4">
+        <div className="flex gap-4">
+          <div className="aspect-[2/3] w-[84px] flex-shrink-0 rounded-lg bg-[var(--surface-active)] sm:w-[96px]" />
+          <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+            <div className="space-y-2">
+              <div className="h-4 w-3/4 rounded bg-[var(--surface-active)]" />
+              <div className="h-3.5 w-1/2 rounded bg-[var(--surface-active)]" />
+              <div className="h-3 w-1/4 rounded bg-[var(--surface-active)]" />
+            </div>
+            <div className="mt-3 h-7 w-28 rounded-lg bg-[var(--surface-active)]" />
+          </div>
         </div>
+      </div>
+      <div className="mt-2 flex items-center gap-4 px-0.5">
+        <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
+        <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
       </div>
     </article>
   )
@@ -45,7 +49,7 @@ export function FeedSkeletonBody() {
       </div>
       <section>
         <h2 className="mb-2 text-base font-semibold text-[var(--text)]">{t('friendsActivity')}</h2>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           {Array.from({ length: 4 }).map((_, i) => (
             <ActivityCardSkeleton key={i} />
           ))}

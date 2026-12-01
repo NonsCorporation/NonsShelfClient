@@ -1,0 +1,221 @@
+import { useState, type ReactNode } from 'react'
+import { Link } from '@/lib/router'
+import type { Activity } from '@/services/activityService'
+import { deletePost } from '@/services/commentService'
+import { useAuth } from '@/contexts/AuthContext'
+import { useLoginModal } from '@/contexts/LoginModalContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { usePreferences } from '@/contexts/PreferencesContext'
+import { userPath } from '@/lib/paths'
+import BoringAvatar from '@/components/ui/BoringAvatar'
+import UserHoverCard from '@/components/ui/UserHoverCard'
+import UserBadges from '@/components/badges/UserBadges'
+import DropdownMenu from '@/components/ui/DropdownMenu'
+import ConfirmModal from '@/components/ui/ConfirmModal'
+import ReactionBanner from '@/components/feed/ReactionBanner'
+import LikeButton from '@/components/feed/LikeButton'
+import CommentPreview from '@/components/feed/CommentPreview'
+import CommentThread from '@/components/feed/CommentThread'
+import { IoChatbubbleOutline, IoChevronUp, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
+
+const FOOTER_BTN =
+  'inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2 py-1 font-medium transition-colors hover:bg-[var(--surface-hover)]'
+
+// Shared chrome for all feed post cards (media, challenge, bingo):
+// reaction banner, author header, unified footer (like · comment · share),
+// top-comment preview, animated comment thread, and delete confirmation.
+export default function PostCardShell({
+  a,
+  headerContent,
+  aboveCard,
+  children,
+  commentCount = 0,
+  openComments: initialOpenComments,
+  onDeleted,
+  onCountChange,
+  onShare,
+  modals,
+}: {
+  a: Activity
+  /** Rendered inline right after the author's name and badge. */
+  headerContent: ReactNode
+  /** Optional content floating between the author row and the card (e.g. review text). */
+  aboveCard?: ReactNode
+  children: ReactNode
+  commentCount?: number
+  openComments?: boolean
+  onDeleted?: (postId: number) => void
+  onCountChange?: (postId: number, n: number) => void
+  /** When provided, renders a share action on the right side of the footer. */
+  onShare?: () => void
+  /** Extra modals owned by the specific card type (ShareModal, FinishModal, etc.). */
+  modals?: ReactNode
+}) {
+  const { t } = useLanguage()
+  const { user } = useAuth()
+  const { openLogin } = useLoginModal()
+  const { showActivityReactions } = usePreferences()
+
+  // Only gates the banner when *I* am the reactor (my own like/repost/comment on
+  // someone else's post) — other people's reactions are unaffected by my setting.
+  const showReactionBanner =
+    a.userReactionPayload && (a.userReactionPayload.actorId !== user?.id || showActivityReactions)
+
+  const [showComments, setShowComments] = useState(initialOpenComments ?? false)
+  // Once opened, CommentThread stays mounted (just visually collapsed) so
+  // toggling it closed and back open animates smoothly instead of re-fetching.
+  const [commentsMounted, setCommentsMounted] = useState(initialOpenComments ?? false)
+  const toggleComments = () => {
+    setShowComments((v) => !v)
+    setCommentsMounted(true)
+  }
+
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  // The post owner (or an admin) may remove it from the feed; the server enforces.
+  const canDelete = !!user && (user.id === a.userId || user.role === 'admin')
+
+  const confirmDelete = async () => {
+    setDeleting(true)
+    try {
+      await deletePost(a.postId)
+      setConfirmingDelete(false)
+      onDeleted?.(a.postId)
+    } catch {
+      setDeleting(false)
+    }
+  }
+
+  const profileTo = userPath(a.user.handle || a.user.uuid || '')
+
+  return (
+    <article>
+      {/* Floating author row on the page canvas, above the post card */}
+      <div className="mb-2 px-0.5">
+        {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
+
+        <div className="flex items-center gap-2">
+          <UserHoverCard username={a.user.handle}>
+            <Link
+              to={profileTo}
+              className="flex-shrink-0 overflow-hidden rounded-full"
+              style={{ width: 32, height: 32 }}
+              title={a.user.name}
+            >
+              {a.user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
+              ) : (
+                <BoringAvatar size={32} name={`user-${a.userId}`} />
+              )}
+            </Link>
+          </UserHoverCard>
+
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-5 text-[var(--text)]">
+            <UserHoverCard username={a.user.handle}>
+              <Link to={profileTo} className="flex-shrink-0 font-semibold hover:underline">
+                {a.user.name}
+              </Link>
+            </UserHoverCard>
+            <UserBadges role={a.user.role} horizon={a.user.horizon} />
+            {headerContent}
+          </div>
+
+          <div className="flex flex-shrink-0 items-center gap-1">
+            <span className="text-xs tabular-nums text-[var(--text-muted)]">{a.timeAgo}</span>
+            {canDelete && (
+              <DropdownMenu
+                className="flex-shrink-0"
+                items={[
+                  {
+                    label: t('removeFromFeed'),
+                    icon: <IoTrashOutline className="h-4 w-4" />,
+                    danger: true,
+                    onClick: () => setConfirmingDelete(true),
+                  },
+                ]}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Optional commentary floating between author and attachment card */}
+      {aboveCard && <div className="mb-2.5 px-0.5">{aboveCard}</div>}
+
+      {/* Single card surface for the attached media / challenge / bingo */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5 sm:p-4">
+        {children}
+      </div>
+
+      {/* Footer & comments directly beneath the card */}
+      <div className="mt-1.5 px-0.5">
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center gap-1">
+            {user ? (
+              <LikeButton postId={a.postId} className={`-ml-2 ${FOOTER_BTN}`} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => openLogin()}
+                className={`-ml-2 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
+              >
+                <IoChevronUp className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={user ? toggleComments : () => openLogin()}
+              className={`${FOOTER_BTN} ${
+                showComments ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              <IoChatbubbleOutline className="h-4 w-4" />
+              <span className="min-w-[0.6rem] text-left tabular-nums">{commentCount > 0 ? commentCount : ''}</span>
+            </button>
+          </div>
+
+          {onShare && (
+            <button
+              type="button"
+              onClick={onShare}
+              title={t('share')}
+              aria-label={t('share')}
+              className={`-mr-2 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
+            >
+              <IoShareOutline className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {commentCount > 0 && (
+          <CommentPreview postId={a.postId} commentCount={commentCount} onViewAll={toggleComments} collapsed={showComments} />
+        )}
+
+        {/* Grid-rows accordion trick: animates from 0fr to 1fr so the thread
+            expands/collapses smoothly without knowing its content height. */}
+        <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${showComments ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+          <div className={`overflow-hidden transition-opacity duration-200 ${showComments ? 'opacity-100 delay-100' : 'opacity-0'}`}>
+            {commentsMounted && <CommentThread postId={a.postId} onCountChange={(n) => onCountChange?.(a.postId, n)} />}
+          </div>
+        </div>
+      </div>
+
+      {confirmingDelete && (
+        <ConfirmModal
+          title={t('removeFromFeed')}
+          message={t('removeFromFeedConfirm')}
+          confirmText={deleting ? t('deleting') : t('delete')}
+          cancelText={t('cancel')}
+          variant="danger"
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
+
+      {modals}
+    </article>
+  )
+}

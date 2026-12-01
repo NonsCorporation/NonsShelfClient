@@ -925,7 +925,7 @@ export default function ProfilePage() {
             </p>
           )
         ) : (
-          <div className={`flex flex-col gap-4 transition-opacity ${postsLoading ? 'opacity-60' : ''}`}>
+          <div className={`flex flex-col gap-6 transition-opacity ${postsLoading ? 'opacity-60' : ''}`}>
             {posts.map((a) => {
               const onDeleted = (postId: number) => {
                 setPosts((prev) => prev.filter((x) => x.postId !== postId))

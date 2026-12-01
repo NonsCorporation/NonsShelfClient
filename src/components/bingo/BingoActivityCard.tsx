@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@/lib/router'
 import { searchParamsFor } from '@/lib/searchParams'
 import type { Activity, BingoFeedRun } from '@/services/activityService'
-import { deletePost } from '@/services/commentService'
-import { useAuth } from '@/contexts/AuthContext'
-import { useLoginModal } from '@/contexts/LoginModalContext'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { usePreferences } from '@/contexts/PreferencesContext'
-import { userPath } from '@/lib/paths'
 import {
   bingoPath,
   bingoShareUrl,
@@ -22,24 +17,12 @@ import { bingoApi } from '@/services/bingoService'
 import { boardImage } from '@/lib/bingoImage'
 import { useCoverInfos } from '@/lib/bingoCovers'
 import { hashHue } from '@/lib/hashHue'
-import BoringAvatar from '@/components/ui/BoringAvatar'
-import UserHoverCard from '@/components/ui/UserHoverCard'
-import DropdownMenu from '@/components/ui/DropdownMenu'
-import ConfirmModal from '@/components/ui/ConfirmModal'
-import UserBadges from '@/components/badges/UserBadges'
-import CommentThread from '@/components/feed/CommentThread'
-import CommentPreview from '@/components/feed/CommentPreview'
-import LikeButton from '@/components/feed/LikeButton'
-import ReactionBanner from '@/components/feed/ReactionBanner'
+import PostCardShell from '@/components/feed/PostCardShell'
 import BingoShareModal, { BingoShareCard } from './BingoShareModal'
 import {
   IoBookOutline,
-  IoChatbubbleOutline,
   IoCheckmark,
-  IoChevronUp,
   IoFilmOutline,
-  IoShareOutline,
-  IoTrashOutline,
   IoTvOutline,
 } from 'react-icons/io5'
 
@@ -65,18 +48,6 @@ export default function BingoActivityCard({
   openComments?: boolean
 }) {
   const { t } = useLanguage()
-  const { user } = useAuth()
-  const { openLogin } = useLoginModal()
-  const { showActivityReactions } = usePreferences()
-  const showReactionBanner = a.userReactionPayload && (a.userReactionPayload.actorId !== user?.id || showActivityReactions)
-  const [showComments, setShowComments] = useState(initialOpenComments ?? false)
-  const [commentsMounted, setCommentsMounted] = useState(initialOpenComments ?? false)
-  const toggleComments = () => {
-    setShowComments((v) => !v)
-    setCommentsMounted(true)
-  }
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
 
   const run = a.bingo
@@ -86,7 +57,6 @@ export default function BingoActivityCard({
   if (!run) return null
 
   const to = player ? bingoPath(run.boardId, player, run.runId) : bingoPath(run.boardId)
-  const canDelete = !!user && (user.id === a.userId || user.role === 'admin')
   const mask = squares?.mask ?? run.mask
   const winning = new Set(completedLines(mask, run.rows, run.cols).flat())
 
@@ -112,133 +82,40 @@ export default function BingoActivityCard({
       by: a.user.name,
     })
 
-  const confirmDelete = async () => {
-    setDeleting(true)
-    try {
-      await deletePost(a.postId)
-      setConfirmingDelete(false)
-      onDeleted?.(a.postId)
-    } catch {
-      setDeleting(false)
-    }
-  }
-
   return (
-    <article className="-mx-4 rounded-none border-x-0 border-y border-[var(--border-subtle)] bg-[var(--container)] px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border-0 sm:p-4">
-      {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
-
-      <div className="mb-3 flex items-center gap-2.5">
-        <UserHoverCard username={a.user.handle}>
-          <Link
-            to={userPath(a.user.handle || a.user.uuid || '')}
-            className="flex-shrink-0 overflow-hidden rounded-full"
-            style={{ width: 36, height: 36 }}
-            title={a.user.name}
-          >
-            {a.user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-9 w-9 rounded-full object-cover" />
-            ) : (
-              <BoringAvatar size={36} name={`user-${a.userId}`} />
-            )}
-          </Link>
-        </UserHoverCard>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-6 text-[var(--text)]">
-          <UserHoverCard username={a.user.handle}>
-            <Link to={userPath(a.user.handle || a.user.uuid || '')} className="flex-shrink-0 font-semibold hover:underline">
-              {a.user.name}
-            </Link>
-          </UserHoverCard>
-          <UserBadges role={a.user.role} horizon={a.user.horizon} />
+    <PostCardShell
+      a={a}
+      commentCount={commentCount}
+      openComments={initialOpenComments}
+      onDeleted={onDeleted}
+      onCountChange={onCountChange}
+      onShare={() => setShareOpen(true)}
+      headerContent={
+        <>
           <span className="flex-shrink-0 text-[var(--text-muted)]">{t('verbFinishedBingo')}</span>
           <Link to={to} className="min-w-0 font-semibold hover:text-nonsprimary">
             {run.title}
           </Link>
-        </div>
-        <span className="flex-shrink-0 text-xs text-[var(--text-muted)]">{a.timeAgo}</span>
-        <DropdownMenu
-          className="flex-shrink-0"
-          items={[
-            {
-              label: t('share'),
-              icon: <IoShareOutline className="h-4 w-4" />,
-              onClick: () => setShareOpen(true),
-            },
-            ...(canDelete
-              ? [
-                  {
-                    label: t('removeFromFeed'),
-                    icon: <IoTrashOutline className="h-4 w-4" />,
-                    danger: true,
-                    onClick: () => setConfirmingDelete(true),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </div>
-
+        </>
+      }
+      modals={
+        shareOpen && (
+          <BingoShareModal
+            board={shareBoard}
+            mask={mask}
+            answers={squares?.answers ?? null}
+            winning={winning}
+            link={shareLink().url}
+            embedded={shareLink().embedded}
+            onClose={() => setShareOpen(false)}
+          />
+        )
+      }
+    >
       <Link to={to} className="block">
         <FeedBingoCard run={run} squares={squares} loading={loading} />
       </Link>
-
-      <div className="mt-4 flex items-center gap-4 border-t border-[var(--divider)] pt-3 text-sm">
-        {user ? (
-          <LikeButton postId={a.postId} />
-        ) : (
-          <button
-            onClick={() => openLogin()}
-            className="inline-flex h-5 items-center gap-1.5 font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
-          >
-            <IoChevronUp className="h-4 w-4" />
-          </button>
-        )}
-        <button
-          onClick={user ? toggleComments : () => openLogin()}
-          className={`inline-flex h-5 items-center gap-1.5 font-medium transition-colors ${
-            showComments ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-          }`}
-        >
-          <IoChatbubbleOutline className="h-4 w-4" />
-          <span className="min-w-[0.6rem] text-left tabular-nums">{commentCount > 0 ? commentCount : ''}</span>
-        </button>
-      </div>
-
-      {commentCount > 0 && (
-        <CommentPreview postId={a.postId} commentCount={commentCount} onViewAll={toggleComments} collapsed={showComments} />
-      )}
-
-      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${showComments ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className={`overflow-hidden transition-opacity duration-200 ${showComments ? 'opacity-100 delay-100' : 'opacity-0'}`}>
-          {commentsMounted && <CommentThread postId={a.postId} onCountChange={(n) => onCountChange?.(a.postId, n)} />}
-        </div>
-      </div>
-
-      {confirmingDelete && (
-        <ConfirmModal
-          title={t('removeFromFeed')}
-          message={t('removeFromFeedConfirm')}
-          confirmText={deleting ? t('deleting') : t('delete')}
-          cancelText={t('cancel')}
-          variant="danger"
-          busy={deleting}
-          onConfirm={confirmDelete}
-          onCancel={() => setConfirmingDelete(false)}
-        />
-      )}
-
-      {shareOpen && (
-        <BingoShareModal
-          board={shareBoard}
-          mask={mask}
-          answers={squares?.answers ?? null}
-          winning={winning}
-          link={shareLink().url}
-          embedded={shareLink().embedded}
-          onClose={() => setShareOpen(false)}
-        />
-      )}
-    </article>
+    </PostCardShell>
   )
 }
 
