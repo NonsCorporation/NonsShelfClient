@@ -109,25 +109,23 @@ export default function Header() {
     <>
       {/* ── Top header (desktop only) ── */}
       <header
-        className={`sticky top-0 z-40 hidden bg-[color-mix(in_srgb,var(--nav-bg)_35%,transparent)] backdrop-blur-xl transition-transform duration-300 will-change-transform lg:block ${
+        className={`sticky top-0 z-40 hidden bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent transition-transform duration-300 will-change-transform lg:block ${
           hidden ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
-        <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-8">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:px-8">
           {/* Brand */}
-          <Link to="/" className="group flex flex-shrink-0 items-center gap-2.5">
-            <ShelfLogo className="h-6 w-6 text-[var(--text)]" />
-            <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-tight text-[var(--text)] sm:block">
+          <Link to="/" className="group flex flex-shrink-0 items-center gap-2">
+            <ShelfLogo className="h-5 w-5 text-[var(--text)]" />
+            <span className="whitespace-nowrap text-[15px] font-bold tracking-tight text-[var(--text)]">
               SomeShelf
             </span>
           </Link>
 
-          {/* Primary nav — desktop only, grouped in its own pill, centered in the header.
-              Centering is left-1/2 + -translate-x-1/2 (based on the pill's own width), so
-              when the search button inside it expands into an input, the whole pill grows
-              symmetrically and stays centered automatically — no extra logic needed. */}
-          <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] p-1 lg:flex">
-            <nav className="relative flex items-center gap-1">
+          {/* Centered rounded nav pill — solid tactile surface, text-only links,
+              crisp inverted active state, and inline expandable search. */}
+          <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--container)] p-1 shadow-sm">
+            <nav className="flex items-center gap-0.5">
               {nav.map((item) => {
                 const active = item.match(path)
                 const Icon = item.icon
@@ -135,52 +133,45 @@ export default function Header() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm"
+                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] transition-colors ${
+                      active
+                        ? 'bg-[var(--container-2)] font-semibold text-[var(--text)]'
+                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text)]'
+                    }`}
                   >
-                    <span
-                      className={`absolute inset-0 origin-center rounded-full bg-[var(--surface-active)] ring-1 ring-inset ring-[var(--border-subtle)] transition-all duration-200 ease-out ${
-                        active ? 'scale-100 opacity-100' : 'scale-[0.8] opacity-0'
-                      }`}
-                    />
-                    <Icon className={`relative h-[17px] w-[17px] transition-colors duration-200 ${active ? 'text-[var(--text)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text)]'}`} />
-                    <span className={`relative transition-colors duration-200 ${active ? 'text-[var(--text)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text)]'}`}>
-                      {item.label}
-                    </span>
+                    <Icon className="h-[15px] w-[15px]" />
+                    <span>{item.label}</span>
                   </Link>
                 )
               })}
             </nav>
 
-            <div className="h-4 w-px flex-shrink-0 bg-[var(--border-subtle)]" />
+            <div className="mx-0.5 h-4 w-px flex-shrink-0 bg-[var(--border-subtle)]" />
 
-            {/* Search — icon-only until clicked, then expands into an input.
-                Suspense boundary because it reads useSearchParams(), which
-                Next requires when statically prerendering routes with no
-                dynamic segments (e.g. /search itself). */}
-            <Suspense fallback={<div className="h-9 w-9" />}>
+            <Suspense fallback={<div className="h-8 w-8" />}>
               <HeaderSearch />
             </Suspense>
           </div>
 
           {/* Right cluster */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5">
             {isLibrarian(user?.role) && (
               <Link
                 to="/pet"
                 aria-label={t('pet')}
                 title={t('pet')}
-                className={`hidden h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] lg:flex ${path === '/pet' ? 'bg-[var(--surface-active)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path === '/pet' ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoPawOutline className="h-[19px] w-[19px]" />
+                <IoPawOutline className="h-[18px] w-[18px]" />
               </Link>
             )}
             {isAuthenticated && (
               <Link
                 to="/messages"
                 aria-label={t('chatTitle')}
-                className="relative hidden h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] lg:flex"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoChatbubblesOutline className="h-[19px] w-[19px]" />
+                <IoChatbubblesOutline className="h-[18px] w-[18px]" />
                 {chatUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {chatUnread > 99 ? '99+' : chatUnread}
@@ -192,9 +183,9 @@ export default function Header() {
               <Link
                 to="/notifications"
                 aria-label="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoNotificationsOutline className="h-[19px] w-[19px]" />
+                <IoNotificationsOutline className="h-[18px] w-[18px]" />
                 {totalUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {totalUnread > 99 ? '99+' : totalUnread}
@@ -205,15 +196,15 @@ export default function Header() {
 
             {/* Account — desktop only; mobile uses the bottom-nav profile sheet */}
             {isAuthenticated && display ? (
-              <div ref={accountRef} className="relative hidden lg:block">
+              <div ref={accountRef} className="relative ml-0.5">
                 <button
                   onClick={() => setAccountOpen((v) => !v)}
                   aria-label={t('viewProfile')}
-                  className="flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-[var(--surface)]"
+                  className="flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-[var(--container)]"
                 >
                   <Avatar display={display} />
                   <IoChevronDown
-                    className={`hidden h-3.5 w-3.5 text-[var(--text-muted)] transition-transform sm:block ${
+                    className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform ${
                       accountOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -306,10 +297,10 @@ export default function Header() {
             ) : !loading ? (
               <button
                 onClick={() => openLogin()}
-                className="hidden items-center gap-2 rounded-full bg-nonsprimary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 lg:flex"
+                className="ml-0.5 flex items-center gap-1.5 rounded-full bg-nonsprimary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-nonsprimaryfocus"
               >
-                <IoLogInOutline className="h-[18px] w-[18px]" />
-                <span className="hidden sm:block">{t('login') || 'Sign in'}</span>
+                <IoLogInOutline className="h-[17px] w-[17px]" />
+                <span>{t('login') || 'Sign in'}</span>
               </button>
             ) : null}
           </div>
@@ -691,24 +682,35 @@ function HeaderSearch() {
         <button
           onClick={expand}
           aria-label={t('globalSearch')}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
         >
-          <IoSearch className="h-[18px] w-[18px]" />
+          <IoSearch className="h-[16px] w-[16px]" />
         </button>
       )}
 
       {expanded && (
-        <div className="animate-fade-up relative">
-          <IoSearch className="pointer-events-none absolute left-3.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[var(--text-muted)]" />
+        <div className="relative flex items-center">
+          <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             ref={inputRef}
             value={value}
+            onFocus={() => setOpen(true)}
             onChange={(e) => { setValue(e.target.value); setOpen(true) }}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
             placeholder={searchPlaceholder}
             aria-label={t('globalSearch')}
-            className="h-10 w-64 rounded-full border border-[var(--border-subtle)] bg-[var(--input)] pl-11 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)] md:w-72"
+            className="h-8 w-56 rounded-full bg-[var(--surface)] pl-9 pr-7 text-[13px] text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none md:w-64"
           />
+          {value && (
+            <button
+              type="button"
+              onClick={() => { setValue(''); setResults([]); inputRef.current?.focus() }}
+              aria-label={t('clear') || 'Clear'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-muted)] hover:text-[var(--text)]"
+            >
+              <IoClose className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
 

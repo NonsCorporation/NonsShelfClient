@@ -362,29 +362,11 @@ export default function FeedPage() {
     <Layout>
       <MobileHeaderRow t={t} />
 
-      {/* One slim line: greeting, your numbers, settings. The page is the feed. */}
-      <div className="mb-4 hidden items-center justify-between gap-3 lg:flex">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="flex-shrink-0 text-xl font-bold tracking-tight text-[var(--text)]">
-            {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
-          </h1>
-          {/* Invites people to send their wishes for the site. */}
-          <HomeBubble />
-        </div>
-        <button
-          onClick={() => setSettingsOpen(true)}
-          aria-label={t('settingsTitle')}
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-        >
-          <IoSettingsOutline className="h-[18px] w-[18px]" />
-        </button>
-      </div>
-
       {/* Desktop: friends' activity on the left from the very top, your own
           things (in progress, challenge, talked about) in a sticky column on
           the right. Phones: your things first as a swipe row, then the feed. */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
-      <aside className="min-w-0 lg:sticky lg:top-6 lg:order-2 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto no-scrollbar">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
       {/* Currently watching / reading */}
       {!loading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
         <InProgressSection
@@ -428,31 +410,46 @@ export default function FeedPage() {
 
       {/* Friends activity */}
       <section ref={activityRef} className="mt-1 min-w-0 scroll-mt-4 lg:order-1 lg:mt-0">
-        {/* Title on the left, the friends who were active lately on the same
-            line to the right as small avatars (tap to open a profile). */}
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="flex flex-shrink-0 items-center gap-2 text-base font-semibold text-[var(--text)]">
-            <IoPeopleOutline className="h-[18px] w-[18px] text-[var(--text-muted)]" />
-            {t('friendsActivity')}
-          </h2>
-          {!loading && activityTotal > 0 && recentFriends.length > 0 && (
-            <div className="no-scrollbar -my-1 flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 pl-1 pr-0.5">
-              {recentFriends.map((f) => (
-                <Link
-                  key={f.handle}
-                  to={`/u/${f.handle}`}
-                  title={f.name}
-                  aria-label={f.name}
-                  className="group/friend flex-shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--primary-ring)] ring-offset-1 ring-offset-[var(--bg)] transition-shadow hover:ring-nonsprimary"
-                  style={{ width: 30, height: 30 }}
-                >
-                  {f.avatarUrl
-                    ? <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
-                    : <BoringAvatar size={30} name={f.handle} />}
-                </Link>
-              ))}
+        {/* Single quiet top line: understated greeting on the left, soft overlapping
+            friend avatars + ghost settings icon on the right. */}
+        <div className="mb-5 flex items-center justify-between gap-3 px-0.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="text-sm font-medium text-[var(--text-muted)]">
+              {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
+            </h1>
+            <div className="hidden lg:block">
+              <HomeBubble />
             </div>
-          )}
+          </div>
+
+          <div className="flex flex-shrink-0 items-center gap-2.5">
+            {!loading && activityTotal > 0 && recentFriends.length > 0 && (
+              <div className="flex items-center -space-x-1.5">
+                {recentFriends.slice(0, 6).map((f) => (
+                  <Link
+                    key={f.handle}
+                    to={`/u/${f.handle}`}
+                    title={f.name}
+                    aria-label={f.name}
+                    className="relative flex-shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--bg)] transition-transform hover:z-10 hover:scale-105"
+                    style={{ width: 26, height: 26 }}
+                  >
+                    {f.avatarUrl
+                      ? <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
+                      : <BoringAvatar size={26} name={f.handle} />}
+                  </Link>
+                ))}
+              </div>
+            )}
+            <button
+              onClick={() => setSettingsOpen(true)}
+              aria-label={t('settingsTitle')}
+              title={t('settingsTitle')}
+              className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] lg:flex"
+            >
+              <IoSettingsOutline className="h-[17px] w-[17px]" />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -491,14 +488,11 @@ export default function FeedPage() {
             )}
             {stream.map((row) => {
               if (row.kind === 'divider') {
-                // Quiet day divider for scannability.
+                // Whisper-quiet day label — no pill box or heavy rule.
                 return (
-                  <div key={`day-${row.bucket}`} className="flex items-center gap-3">
-                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
-                      {t(BUCKET_LABEL[row.bucket])}
-                    </span>
-                    <span className="h-px flex-1 bg-[var(--border-subtle)]" />
-                  </div>
+                  <p key={`day-${row.bucket}`} className="px-0.5 pt-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]/60">
+                    {t(BUCKET_LABEL[row.bucket])}
+                  </p>
                 )
               }
               if (row.kind === 'block') {
