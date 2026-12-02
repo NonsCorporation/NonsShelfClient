@@ -1,12 +1,19 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
-import { IoRibbonOutline } from 'react-icons/io5'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  IoCheckmarkCircle,
+  IoGridOutline,
+  IoListOutline,
+  IoNewspaperOutline,
+  IoTrophyOutline,
+} from 'react-icons/io5'
 import Layout from '@/components/layout/Layout'
 import ListCard from '@/components/discover/ListCard'
 import OfficialBadge from '@/components/official/OfficialBadge'
 import { BoardPreview } from '@/components/bingo/BingoGrid'
 import { KindTag } from '@/components/bingo/BingoParts'
+import PostCard from '@/components/feed/PostCard'
 import { Link } from '@/lib/router'
 import { bingoPath, doneCount, progressMask, useBingos, type Bingo } from '@/lib/bingo'
 import { challengeTitle, goalLabel, isGoalChallenge } from '@/lib/challenge'
@@ -14,28 +21,52 @@ import { challengeService } from '@/services/challengeService'
 import { bingoApi } from '@/services/bingoService'
 import { listService } from '@/services/listService'
 import { getOfficialPosts, type Activity } from '@/services/activityService'
-import PostCard from '@/components/feed/PostCard'
+import { getCommentCounts } from '@/services/commentService'
+import { libraryService } from '@/services/libraryService'
+import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
-import type { Challenge, CuratedListDiscoverEntry } from '@/types'
+import type { Challenge, CuratedListDiscoverEntry, MediaItem } from '@/types'
 
-// /official — everything SomeShelf itself curates, in one place: official
-// posts, challenges, bingos and lists. Official items carry no author, so
-// nothing here names (or links to) whoever happened to publish them.
+type Tab = 'all' | 'posts' | 'challenges' | 'bingos' | 'lists'
+
+// /official — SomeShelf's curated hub: official posts, challenges, bingos and
+// lists in one place. Official items carry no personal author identity.
 export default function Official() {
   const { t } = useLanguage()
+  const { user } = useAuth()
+  const [tab, setTab] = useState<Tab>('all')
   const [posts, setPosts] = useState<Activity[] | null>(null)
+  const [commentCounts, setCommentCounts] = useState<Record<number, number>>({})
   const [challenges, setChallenges] = useState<Challenge[] | null>(null)
   const [boards, setBoards] = useState<Bingo[] | null>(null)
   const [lists, setLists] = useState<CuratedListDiscoverEntry[] | null>(null)
+  const [myLibrary, setMyLibrary] = useState<MediaItem[]>([])
 
   useEffect(() => {
     let alive = true
     getOfficialPosts()
-      .then((p) => alive && setPosts(p))
+      .then((p) => {
+        if (!alive) return
+        setPosts(p)
+        const ids = p.map((item) => item.postId).filter((id) => id > 0)
+        if (ids.length > 0) {
+          getCommentCounts(ids)
+            .then((counts) => alive && setCommentCounts(counts))
+            .catch(() => {})
+        }
+      })
       .catch(() => alive && setPosts([]))
     challengeService
       .listChallenges()
-      .then((all) => alive && setChallenges(all.filter((c) => c.official).sort((a, b) => Number(isGoalChallenge(b)) - Number(isGoalChallenge(a)))))
+      .then(
+        (all) =>
+          alive &&
+          setChallenges(
+            all
+              .filter((c) => c.official)
+              .sort((a, b) => Number(isGoalChallenge(b)) - Number(isGoalChallenge(a))),
+          ),
+      )
       .catch(() => alive && setChallenges([]))
     bingoApi
       .official()
@@ -50,61 +81,278 @@ export default function Official() {
     }
   }, [])
 
+  // Load viewer's library so works mentioned in official posts reflect shelf state.
+  useEffect(() => {
+    if (!user) {
+      setMyLibrary([])
+      return
+    }
+    let alive = true
+    libraryService
+      .getItems()
+      .then((items) => alive && setMyLibrary(items))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [user])
+
+  const myByMedia = useMemo(() => {
+    const m = new Map<number, MediaItem>()
+    for (const item of myLibrary) m.set(Number(item.id), item)
+    return m
+  }, [myLibrary])
+
+  const handleShelfChange = (updated: MediaItem) => {
+    setMyLibrary((prev) => {
+      const exists = prev.some((it) => it.id === updated.id)
+      return exists ? prev.map((it) => (it.id === updated.id ? updated : it)) : [updated, ...prev]
+    })
+  }
+
+  const tabs: { id: Tab; label: string; count?: number | null; icon?: ReactNode }[] = [
+    { id: 'all', label: t('all') },
+    { id: 'posts', label: t('officialPosts'), count: posts?.length ?? null, icon: <IoNewspaperOutline className="h-3.5 w-3.5" /> },
+    { id: 'challenges', label: t('officialChallenges'), count: challenges?.length ?? null, icon: <IoTrophyOutline className="h-3.5 w-3.5" /> },
+    { id: 'bingos', label: t('officialBingos'), count: boards?.length ?? null, icon: <IoGridOutline className="h-3.5 w-3.5" /> },
+    { id: 'lists', label: t('officialLists'), count: lists?.length ?? null, icon: <IoListOutline className="h-3.5 w-3.5" /> },
+  ]
+
+  const showPosts = tab === 'posts' || (tab === 'all' && (posts === null || posts.length > 0))
+  const showChallenges = tab === 'challenges' || (tab === 'all' && (challenges === null || challenges.length > 0))
+  const showBingos = tab === 'bingos' || (tab === 'all' && (boards === null || boards.length > 0))
+  const showLists = tab === 'lists' || (tab === 'all' && (lists === null || lists.length > 0))
+
+  const allLoadedEmpty =
+    tab === 'all' &&
+    posts !== null &&
+    challenges !== null &&
+    boards !== null &&
+    lists !== null &&
+    posts.length === 0 &&
+    challenges.length === 0 &&
+    boards.length === 0 &&
+    lists.length === 0
+
   return (
     <Layout>
       <div className="mx-auto max-w-5xl">
-        <header className="mb-8">
-          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--text)]">
-            <IoRibbonOutline className="h-5 w-5 text-nonsprimary" />
-            {t('officialTitle')}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">{t('officialSubtitle')}</p>
+        {/* Branded header — SomeShelf's own curated channel */}
+        <header className="mb-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 ring-[var(--primary-soft)] sm:h-16 sm:w-16">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/shelf.svg" alt="SomeShelf" className="h-full w-full object-cover" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">SomeShelf</h1>
+                <OfficialBadge className="!px-2.5 !py-0.5 !text-[11px]" />
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
+                {t('officialSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          {/* Filter bar */}
+          <nav
+            aria-label={t('officialTitle')}
+            className="mt-6 flex items-center gap-1.5 overflow-x-auto border-b border-[var(--divider)] pb-3"
+          >
+            {tabs.map((item) => {
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[var(--container-2)] text-[var(--text)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {typeof item.count === 'number' && item.count > 0 && (
+                    <span className="ml-0.5 text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
         </header>
 
-        {posts && posts.length > 0 && (
-          <Section title={t('officialPosts')} items={posts} empty={t('officialEmpty')}>
+        {allLoadedEmpty && (
+          <p className="rounded-2xl border border-dashed border-[var(--border)] py-12 text-center text-sm text-[var(--text-muted)]">
+            {t('officialEmpty')}
+          </p>
+        )}
+
+        {showPosts && (
+          <Section
+            title={t('officialPosts')}
+            count={posts?.length}
+            items={posts}
+            empty={t('officialEmpty')}
+            skeleton={<PostsSkeleton />}
+            action={
+              tab === 'all' && posts && posts.length > 3 ? (
+                <button
+                  type="button"
+                  onClick={() => setTab('posts')}
+                  className="text-xs font-medium text-nonsprimary hover:underline"
+                >
+                  {t('viewAll')}
+                </button>
+              ) : undefined
+            }
+          >
             <div className="max-w-2xl space-y-6">
-              {posts.map((p) => (
+              {(tab === 'all' ? posts?.slice(0, 3) : posts)?.map((p) => (
                 <PostCard
                   key={p.id}
                   a={p}
-                  onDeleted={(postId) => setPosts((prev) => prev?.filter((x) => x.postId !== postId) ?? null)}
+                  commentCount={commentCounts[p.postId] ?? 0}
+                  myByMedia={myByMedia}
+                  onShelfChange={handleShelfChange}
+                  onCountChange={(postId, n) =>
+                    setCommentCounts((prev) => ({ ...prev, [postId]: n }))
+                  }
+                  onDeleted={(postId) =>
+                    setPosts((prev) => prev?.filter((x) => x.postId !== postId) ?? null)
+                  }
                 />
               ))}
             </div>
           </Section>
         )}
 
-        <Section title={t('officialChallenges')} items={challenges} empty={t('officialEmpty')}>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{challenges?.map((c) => <ChallengeTile key={c.id} challenge={c} />)}</div>
-        </Section>
+        {showChallenges && (
+          <Section
+            title={t('officialChallenges')}
+            count={challenges?.length}
+            items={challenges}
+            empty={t('officialEmpty')}
+            skeleton={<GridSkeleton cols="grid-cols-1 md:grid-cols-2" count={2} height="h-32" />}
+          >
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              {challenges?.map((c) => (
+                <ChallengeTile key={c.id} challenge={c} />
+              ))}
+            </div>
+          </Section>
+        )}
 
-        <Section title={t('officialBingos')} items={boards} empty={t('officialEmpty')}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{boards?.map((b) => <BingoTile key={b.id} board={b} />)}</div>
-        </Section>
+        {showBingos && (
+          <Section
+            title={t('officialBingos')}
+            count={boards?.length}
+            items={boards}
+            empty={t('officialEmpty')}
+            skeleton={<GridSkeleton cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" count={4} height="h-56" />}
+          >
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+              {boards?.map((b) => (
+                <BingoTile key={b.id} board={b} />
+              ))}
+            </div>
+          </Section>
+        )}
 
-        <Section title={t('officialLists')} items={lists} empty={t('officialEmpty')}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{lists?.map((l) => <ListCard key={l.id} list={l} />)}</div>
-        </Section>
+        {showLists && (
+          <Section
+            title={t('officialLists')}
+            count={lists?.length}
+            items={lists}
+            empty={t('officialEmpty')}
+            skeleton={<GridSkeleton cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" count={4} height="h-52" />}
+          >
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+              {lists?.map((l) => (
+                <ListCard key={l.id} list={l} />
+              ))}
+            </div>
+          </Section>
+        )}
       </div>
     </Layout>
   )
 }
 
-function Section({ title, items, empty, children }: { title: string; items: unknown[] | null; empty: string; children: ReactNode }) {
+function Section({
+  title,
+  count,
+  items,
+  empty,
+  skeleton,
+  action,
+  children,
+}: {
+  title: string
+  count?: number
+  items: unknown[] | null
+  empty: string
+  skeleton: ReactNode
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="mb-10">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{title}</h2>
-      {items === null ? (
-        <div className="flex justify-center py-10">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-nonsprimary border-t-transparent" />
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            {title}
+          </h2>
+          {typeof count === 'number' && count > 0 && (
+            <span className="rounded-full bg-[var(--container-2)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+              {count}
+            </span>
+          )}
         </div>
+        {action}
+      </div>
+      {items === null ? (
+        skeleton
       ) : items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--border)] py-8 text-center text-sm text-[var(--text-muted)]">{empty}</p>
+        <p className="rounded-2xl border border-dashed border-[var(--border)] py-8 text-center text-sm text-[var(--text-muted)]">
+          {empty}
+        </p>
       ) : (
         children
       )}
     </section>
+  )
+}
+
+function PostsSkeleton() {
+  return (
+    <div className="max-w-2xl animate-pulse space-y-5">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 rounded-full bg-[var(--container-2)]" />
+          <div className="h-3.5 w-32 rounded bg-[var(--container-2)]" />
+        </div>
+        <div className="h-28 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)]" />
+      </div>
+    </div>
+  )
+}
+
+function GridSkeleton({ cols, count, height }: { cols: string; count: number; height: string }) {
+  return (
+    <div className={`grid animate-pulse gap-3.5 ${cols}`}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className={`${height} rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)]`}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -115,34 +363,55 @@ function ChallengeTile({ challenge }: { challenge: Challenge }) {
   return (
     <Link
       to={`/challenge/${challenge.uuid}`}
-      className="flex flex-col gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 transition-transform hover:-translate-y-0.5"
+      className="group flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 transition-colors hover:border-[var(--border)]"
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 truncate text-base font-semibold text-[var(--text)]">{challengeTitle(t, challenge)}</p>
-        <OfficialBadge className="flex-shrink-0" />
-      </div>
-      {challenge.description && <p className="line-clamp-2 text-sm text-[var(--text-muted)]">{challenge.description}</p>}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-        {!isGoalChallenge(challenge) && (
-          <span className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5">
-            {t('goal')}: {goalLabel(t, challenge)}
-          </span>
-        )}
-        <span className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5">{t('nParticipants', { n: challenge.participants })}</span>
-      </div>
-      {hasProgress && (
-        <div>
-          <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span>
-              {challenge.progress ?? 0} / {challenge.target}
+      <div className="space-y-1.5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 truncate text-base font-semibold text-[var(--text)] transition-colors group-hover:text-nonsprimary">
+            {challengeTitle(t, challenge)}
+          </p>
+          {challenge.joined ? (
+            <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
+              <IoCheckmarkCircle className="h-3 w-3" />
+              {t('joined')}
             </span>
-            <span className="font-semibold text-nonsprimary">{pct}%</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--container-2)]">
-            <div className="h-full rounded-full bg-nonsprimary transition-all" style={{ width: `${pct}%` }} />
-          </div>
+          ) : (
+            <OfficialBadge className="flex-shrink-0" />
+          )}
         </div>
-      )}
+        {challenge.description && (
+          <p className="line-clamp-2 text-sm leading-relaxed text-[var(--text-muted)]">
+            {challenge.description}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          {!isGoalChallenge(challenge) && (
+            <span className="rounded-full bg-[var(--container-2)] px-2.5 py-0.5">
+              {t('goal')}: {goalLabel(t, challenge)}
+            </span>
+          )}
+          <span className="rounded-full bg-[var(--container-2)] px-2.5 py-0.5 tabular-nums">
+            {t('nParticipants', { n: challenge.participants })}
+          </span>
+        </div>
+
+        {hasProgress && (
+          <div>
+            <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span className="tabular-nums">
+                {challenge.progress ?? 0} / {challenge.target}
+              </span>
+              <span className="font-semibold tabular-nums text-nonsprimary">{pct}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--container-2)]">
+              <div className="h-full rounded-full bg-nonsprimary transition-all" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        )}
+      </div>
     </Link>
   )
 }
@@ -150,7 +419,6 @@ function ChallengeTile({ challenge }: { challenge: Challenge }) {
 function BingoTile({ board }: { board: Bingo }) {
   const { t } = useLanguage()
   const { runs } = useBingos()
-  // The viewer's own latest play-through, when it was played on this exact version of the board.
   const run = runs[board.id]?.at(-1)
   const current = run && run.revision === board.revision ? run : undefined
   const mask = progressMask(board, current?.marks, current?.answers)
@@ -159,18 +427,30 @@ function BingoTile({ board }: { board: Bingo }) {
   return (
     <Link
       to={bingoPath(board.id)}
-      className="group flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 text-left transition-transform hover:-translate-y-1"
+      className="group flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 text-left transition-colors hover:border-[var(--border)]"
     >
-      <BoardPreview rows={board.rows} cols={board.cols} cells={board.cells} freeCenter={board.freeCenter} kind={board.kind} mask={mask} answers={current?.answers} />
+      <BoardPreview
+        rows={board.rows}
+        cols={board.cols}
+        cells={board.cells}
+        freeCenter={board.freeCenter}
+        kind={board.kind}
+        mask={mask}
+        answers={current?.answers}
+      />
       <div className="min-w-0">
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           <KindTag kind={board.kind} />
           <OfficialBadge />
         </div>
-        <p className="truncate text-sm font-semibold text-[var(--text)] group-hover:text-nonsprimary">{board.title}</p>
+        <p className="truncate text-sm font-semibold text-[var(--text)] transition-colors group-hover:text-nonsprimary">
+          {board.title}
+        </p>
         {current && (
-          <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-            {board.kind === 'prompt' ? t('bingoFilledCount', { count: done, total }) : t('bingoProgress', { count: done, total })}
+          <p className="mt-1 text-[11px] tabular-nums text-[var(--text-muted)]">
+            {board.kind === 'prompt'
+              ? t('bingoFilledCount', { count: done, total })
+              : t('bingoProgress', { count: done, total })}
           </p>
         )}
       </div>
