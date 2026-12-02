@@ -1246,24 +1246,24 @@ export default function LibraryScreen() {
       <div className="min-w-0 flex-1">
 
       {/* Header */}
-      <div className="mb-4">
-        <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight text-[var(--text)]">
+      <div className="mb-2.5 sm:mb-4">
+        <h1 className="flex flex-wrap items-center gap-1.5 text-lg font-bold tracking-tight text-[var(--text)] sm:gap-2 sm:text-xl">
           {readOnly && ownerName ? t('libraryOf', { name: ownerName }) : shelfTitle}
           {activeCollection && (
-            <span className="inline-flex items-center gap-1.5 text-base font-medium text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--text-muted)] sm:gap-1.5 sm:text-base">
               {t('inCollection')}
-              <IoFolderOutline className="h-4 w-4" />
+              <IoFolderOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               {activeCollection.name}
             </span>
           )}
           {TypeFilterIcon && <TypeFilterIcon className="h-4 w-4 text-[var(--text-muted)]" />}
-          <span className="text-base font-medium text-[var(--text-muted)]">({shelfCount})</span>
+          <span className="text-sm font-medium text-[var(--text-muted)] sm:text-base">({shelfCount})</span>
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">{t('librarySubtitle')}</p>
+        <p className="mt-0.5 text-xs text-[var(--text-muted)] sm:mt-1 sm:text-sm">{t('librarySubtitle')}</p>
       </div>
 
       {/* Shelf tabs — mobile only */}
-      <div className="mb-2 flex flex-wrap items-center gap-1.5 lg:hidden">
+      <div className="no-scrollbar -mx-4 mb-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:-mx-8 md:px-8 lg:hidden">
         {shelfNav.map((s) => {
           const active = shelf === s.key
           const Icon = s.icon
@@ -1271,7 +1271,7 @@ export default function LibraryScreen() {
             <button
               key={s.key}
               onClick={() => { setCollectionParam(null); setShelfParam(s.key) }}
-              className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 text-sm"
+              className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 text-xs"
             >
               <span
                 className={`absolute inset-0 origin-center rounded-full border border-[var(--border)] bg-[var(--container-2)] transition-all duration-200 ease-out ${
@@ -1279,9 +1279,9 @@ export default function LibraryScreen() {
                 }`}
               />
               {s.dot ? (
-                <span className="relative h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: s.dot }} />
+                <span className="relative h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: s.dot }} />
               ) : (
-                <Icon className={`relative h-3.5 w-3.5 flex-shrink-0 transition-colors duration-200 ${active ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`} />
+                <Icon className={`relative h-3 w-3 flex-shrink-0 transition-colors duration-200 ${active ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`} />
               )}
               <span className={`relative transition-colors duration-200 ${active ? 'font-medium text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>{s.label}</span>
             </button>
@@ -1291,7 +1291,7 @@ export default function LibraryScreen() {
 
       {/* Collection chips — mobile only. Own (editable) or another user's (view/filter only). */}
       {(visibleCollections.length > 0 || (!readOnly && creatingUnder === 'root')) && (
-        <div className="mb-4 lg:hidden">
+        <div className="mb-2 lg:hidden">
           {colSearchOpen && (
             <input
               ref={colSearchInputRef}
@@ -1302,7 +1302,7 @@ export default function LibraryScreen() {
               className="mb-1.5 h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] px-2.5 text-xs text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
             />
           )}
-          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1">
+          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:-mx-8 md:px-8">
             {(visibleCollections.length + lists.length > 1) && (
               <button
                 onClick={() => {
@@ -1392,8 +1392,8 @@ export default function LibraryScreen() {
 
       {/* List chips — mobile only */}
       {!readOnly && (lists.length > 0 || creatingList) && (
-        <div className="mb-4 lg:hidden">
-          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1">
+        <div className="mb-2.5 lg:hidden">
+          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:-mx-8 md:px-8">
             <Link
               to={listsPageHref}
               title={t('listsOpenAll')}
@@ -1446,8 +1446,16 @@ export default function LibraryScreen() {
         </div>
       )}
 
-      {/* Stats strip */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+      {/* Stats strip — compact unified bar on mobile, card grid on sm+ */}
+      <div className="mb-3 grid grid-cols-5 divide-x divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] py-2 sm:hidden">
+        {statCards.map((s) => (
+          <div key={s.label} className="flex min-w-0 flex-col items-center px-1 text-center">
+            <p className="text-sm font-bold leading-tight text-[var(--text)]">{s.value}</p>
+            <p className="mt-0.5 max-w-full truncate text-[9px] uppercase tracking-tight text-[var(--text-muted)]">{s.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mb-6 hidden grid-cols-3 gap-3 sm:grid md:grid-cols-5">
         {statCards.map((s) => (
           <div
             key={s.label}
@@ -1460,7 +1468,7 @@ export default function LibraryScreen() {
       </div>
 
       {/* Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="mb-3.5 flex flex-wrap items-center gap-1.5 sm:mb-6 sm:gap-2">
         {/* Local library search */}
         <div className="relative w-full sm:w-56">
           <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -1468,17 +1476,17 @@ export default function LibraryScreen() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchLibrary')}
-            className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
+            className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)] sm:h-10"
           />
         </div>
 
         {/* Type chips */}
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-1">
+        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-0.5 sm:p-1">
           {(['all', 'book', 'movie', 'series'] as const).map((f) => (
             <button
               key={f}
               onClick={() => setTypeFilterParam(f)}
-              className="relative rounded-lg px-3 py-1.5 text-xs font-medium"
+              className="relative rounded-lg px-2.5 py-1 text-xs font-medium sm:px-3 sm:py-1.5"
             >
               <span
                 className={`absolute inset-0 origin-center rounded-lg bg-[var(--surface-active)] transition-all duration-200 ease-out ${
@@ -1496,7 +1504,7 @@ export default function LibraryScreen() {
         <button
           onClick={toggleRatedParam}
           title={t('hasRating')}
-          className={`flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+          className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
             hasRating
               ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
               : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -1508,7 +1516,7 @@ export default function LibraryScreen() {
         <button
           onClick={toggleReviewedParam}
           title={t('hasReview')}
-          className={`flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+          className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
             hasReview
               ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
               : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -1526,7 +1534,7 @@ export default function LibraryScreen() {
               setShowSortMenu((v) => !v)
               setShowFilterMenu(false)
             }}
-            className="flex h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:gap-2 sm:px-3 sm:text-sm"
           >
             <span className="hidden sm:inline">{sortLabels[sort]}</span>
             <span className="sm:hidden">{t('sortBy')}</span>
@@ -1574,7 +1582,7 @@ export default function LibraryScreen() {
         <button
           onClick={toggleDir}
           title={sortDir === 'desc' ? 'Sort ascending' : 'Sort descending'}
-          className={`flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors ${
+          className={`flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors sm:h-10 sm:w-10 ${
             sortDir === 'asc'
               ? 'bg-[var(--surface-active)] text-[var(--text)]'
               : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
@@ -1592,13 +1600,13 @@ export default function LibraryScreen() {
               setShowSortMenu(false)
             }}
             title={t('filters')}
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors ${
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors sm:h-10 sm:w-10 ${
               showFilterMenu || hasAdvanced
                 ? 'bg-[var(--surface-active)] text-[var(--text)]'
                 : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
             }`}
           >
-            <IoOptionsOutline className="h-5 w-5" />
+            <IoOptionsOutline className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
           {showFilterMenu && (() => {
             const filterFields = (
@@ -1735,7 +1743,7 @@ export default function LibraryScreen() {
           <button
             onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
             title={t('batchSelect')}
-            className={`flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition-colors ${
+            className={`flex h-9 items-center gap-2 rounded-xl border px-2.5 text-sm transition-colors sm:h-10 sm:px-3 ${
               selectMode
                 ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
                 : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
@@ -1747,7 +1755,7 @@ export default function LibraryScreen() {
         )}
 
         {/* View toggle */}
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-1">
+        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-0.5 sm:p-1">
           <button onClick={() => setView('grid')} title={t('gridView')} className="relative rounded-lg p-1.5">
             <span
               className={`absolute inset-0 origin-center rounded-lg bg-[var(--surface-active)] transition-all duration-200 ease-out ${
@@ -1772,7 +1780,7 @@ export default function LibraryScreen() {
             <button
               onClick={() => setShowScan(true)}
               title={t('scanBarcode')}
-              className="flex h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
             >
               <IoBarcodeOutline className="h-4 w-4" />
               <span className="hidden sm:inline">{t('scanBarcode')}</span>
@@ -1780,7 +1788,7 @@ export default function LibraryScreen() {
             <button
               onClick={() => setShowImport(true)}
               title={t('importLibrary') || 'Import'}
-              className="flex h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
             >
               <IoCloudUploadOutline className="h-4 w-4" />
               <span className="hidden sm:inline">{t('import') || 'Import'}</span>
@@ -1788,7 +1796,7 @@ export default function LibraryScreen() {
             <button
               onClick={() => setShowExport(true)}
               title={t('exportLibrary')}
-              className="flex h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
             >
               <IoDownloadOutline className="h-4 w-4" />
               <span className="hidden sm:inline">{t('exportLabel')}</span>
@@ -1845,7 +1853,7 @@ export default function LibraryScreen() {
 
       {/* Content */}
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="aspect-[2/3] animate-pulse rounded-2xl bg-[var(--surface)]" />
           ))}
@@ -1860,7 +1868,7 @@ export default function LibraryScreen() {
         </div>
       ) : view === 'grid' ? (
         <>
-          <div className="grid animate-fade-up grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid animate-fade-up grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {paged.map((it) => (
               <MediaCard
                 key={it.id}
