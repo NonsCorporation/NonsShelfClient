@@ -202,16 +202,16 @@ export default function Header() {
                 </button>
 
                 {accountOpen && (
-                  <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_94%,transparent)] shadow-2xl backdrop-blur-xl">
+                  <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_94%,transparent)] shadow-2xl backdrop-blur-xl">
                     <Link
                       to={userPath(display.profileId)}
                       onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--surface)]"
+                      className="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-[var(--surface)]"
                     >
-                      <Avatar display={display} big />
+                      <Avatar display={display} />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--text)]">{display.name}</span>
-                        <span className="block truncate text-xs text-[var(--text-muted)]">@{display.handle}</span>
+                        <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--text)]">{display.name}</span>
+                        <span className="block truncate text-[11px] text-[var(--text-muted)]">@{display.handle}</span>
                       </span>
                     </Link>
 
@@ -220,56 +220,50 @@ export default function Header() {
                     <Link
                       to={`${userPath(display.profileId)}/edit`}
                       onClick={() => setAccountOpen(false)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
-                      <IoPencilOutline className="h-[18px] w-[18px]" />
+                      <IoPencilOutline className="h-4 w-4" />
                       {t('editProfile')}
                     </Link>
                     {user?.role === 'admin' && (
                       <Link
                         to="/admin"
                         onClick={() => setAccountOpen(false)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                       >
-                        <IoShieldCheckmarkOutline className="h-[18px] w-[18px]" />
+                        <IoShieldCheckmarkOutline className="h-4 w-4" />
                         {t('adminPanel')}
                       </Link>
                     )}
 
                     <div className="h-px bg-[var(--border-subtle)]" />
 
-                    <div className="p-2">
-                      <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                    <div className="px-2.5 py-2">
+                      <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
                         {t('language')}
                       </p>
-                      <div className="px-2 pb-2">
-                        <LanguageSelect value={language} onChange={setLanguage} />
-                      </div>
+                      <LanguageSelect value={language} onChange={setLanguage} />
                     </div>
 
                     <div className="h-px bg-[var(--border-subtle)]" />
 
                     {HORIZON_ON && (
-                      <>
-                        <Link
-                          to="/horizon"
-                          onClick={() => setAccountOpen(false)}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
-                        >
-                          <GlowingHorizon />
-                          {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
-                        </Link>
-
-                        <div className="h-px bg-[var(--border-subtle)]" />
-                      </>
+                      <Link
+                        to="/horizon"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      >
+                        <GlowingHorizon />
+                        {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
+                      </Link>
                     )}
 
                     <Link
                       to="/about"
                       onClick={() => setAccountOpen(false)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
-                      <IoInformationCircleOutline className="h-[18px] w-[18px]" />
+                      <IoInformationCircleOutline className="h-4 w-4" />
                       {t('about') || 'About'}
                     </Link>
 
@@ -277,9 +271,9 @@ export default function Header() {
 
                     <button
                       onClick={() => { setAccountOpen(false); askLogout() }}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
-                      <IoLogOutOutline className="h-[18px] w-[18px]" />
+                      <IoLogOutOutline className="h-4 w-4" />
                       {t('logout') || 'Log out'}
                     </button>
                   </div>
@@ -356,30 +350,30 @@ export default function Header() {
 
             {/* Compact popover */}
             {profileOpen && (
-              <div className="animate-fade-up absolute bottom-full right-0 mb-3 w-56 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_96%,transparent)] shadow-2xl backdrop-blur-xl">
+              <div className="animate-fade-up absolute bottom-full right-0 mb-2.5 w-52 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_96%,transparent)] shadow-2xl backdrop-blur-xl">
                 {isAuthenticated && display ? (
                   <Link
                     to={userPath(display.profileId)}
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--surface)]"
+                    className="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-[var(--surface)]"
                   >
-                    <Avatar display={display} big />
+                    <Avatar display={display} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-[var(--text)]">{display.name}</span>
-                      <span className="block truncate text-xs text-[var(--text-muted)]">@{display.handle}</span>
+                      <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--text)]">{display.name}</span>
+                      <span className="block truncate text-[11px] text-[var(--text-muted)]">@{display.handle}</span>
                     </span>
                   </Link>
                 ) : (
                   <button
                     onClick={() => { openLogin(); setProfileOpen(false) }}
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface)]"
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface)]"
                   >
-                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--surface)] ring-1 ring-inset ring-[var(--border-subtle)]">
-                      <IoPersonOutline className="h-[18px] w-[18px] text-[var(--text-muted)]" />
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--surface)] ring-1 ring-inset ring-[var(--border-subtle)]">
+                      <IoPersonOutline className="h-4 w-4 text-[var(--text-muted)]" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-[var(--text)]">{t('login') || 'Sign in'}</span>
-                      <span className="block truncate text-xs text-[var(--text-muted)]">{t('loginSubtitle') || 'Sign in to your account.'}</span>
+                      <span className="block text-[13px] font-semibold leading-tight text-[var(--text)]">{t('login') || 'Sign in'}</span>
+                      <span className="block truncate text-[11px] text-[var(--text-muted)]">{t('loginSubtitle') || 'Sign in to your account.'}</span>
                     </span>
                   </button>
                 )}
@@ -391,9 +385,9 @@ export default function Header() {
                       <Link
                         to={`${userPath(display.profileId)}/edit`}
                         onClick={() => setProfileOpen(false)}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                       >
-                        <IoPencilOutline className="h-[18px] w-[18px]" />
+                        <IoPencilOutline className="h-4 w-4" />
                         {t('editProfile')}
                       </Link>
                     )}
@@ -401,19 +395,19 @@ export default function Header() {
                       <Link
                         to="/admin"
                         onClick={() => setProfileOpen(false)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                       >
-                        <IoShieldCheckmarkOutline className="h-[18px] w-[18px]" />
+                        <IoShieldCheckmarkOutline className="h-4 w-4" />
                         {t('adminPanel')}
                       </Link>
                     )}
                     <Link
                       to="/messages"
                       onClick={() => setProfileOpen(false)}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
-                        <IoChatbubbleOutline className="h-[18px] w-[18px]" />
+                        <IoChatbubbleOutline className="h-4 w-4" />
                         {chatUnread > 0 && (
                           <span className="absolute right-0 top-0 flex h-3.5 min-w-[14px] -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-nonsprimary px-1 text-[9px] font-bold leading-none text-white">
                             {chatUnread > 99 ? '99+' : chatUnread}
@@ -425,10 +419,10 @@ export default function Header() {
                     <Link
                       to="/notifications"
                       onClick={() => setProfileOpen(false)}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
-                        <IoNotificationsOutline className="h-[18px] w-[18px]" />
+                        <IoNotificationsOutline className="h-4 w-4" />
                         {totalUnread > 0 && (
                           <span className="absolute right-0 top-0 flex h-3.5 min-w-[14px] -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-nonsprimary px-1 text-[9px] font-bold leading-none text-white">
                             {totalUnread > 99 ? '99+' : totalUnread}
@@ -442,48 +436,41 @@ export default function Header() {
 
                 <div className="h-px bg-[var(--border-subtle)]" />
 
-                <div className="p-3">
+                <div className="px-2.5 py-2">
                   <LanguageSelect value={language} onChange={setLanguage} />
                 </div>
 
-                {/* renders librarian link for authorized accounts */}
-                {isLibrarian(user?.role) && (
-                  <>
-                    <div className="h-px bg-[var(--border-subtle)]" />
-                    <Link
-                      to="/librarians"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
-                    >
-                      <IoBookOutline className="h-[18px] w-[18px]" />
-                      {t('librarians') || 'Librarians'}
-                    </Link>
-                  </>
-                )}
-
                 <div className="h-px bg-[var(--border-subtle)]" />
 
-                {HORIZON_ON && (
-                  <>
-                    <Link
-                      to="/horizon"
-                      onClick={() => setProfileOpen(false)}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/horizon' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
-                    >
-                      <GlowingHorizon />
-                      {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
-                    </Link>
+                {/* renders librarian link for authorized accounts */}
+                {isLibrarian(user?.role) && (
+                  <Link
+                    to="/librarians"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                  >
+                    <IoBookOutline className="h-4 w-4" />
+                    {t('librarians') || 'Librarians'}
+                  </Link>
+                )}
 
-                    <div className="h-px bg-[var(--border-subtle)]" />
-                  </>
+                {HORIZON_ON && (
+                  <Link
+                    to="/horizon"
+                    onClick={() => setProfileOpen(false)}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/horizon' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                  >
+                    <GlowingHorizon />
+                    {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
+                  </Link>
                 )}
 
                 <Link
                   to="/about"
                   onClick={() => setProfileOpen(false)}
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/about' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/about' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                 >
-                  <IoInformationCircleOutline className="h-[18px] w-[18px]" />
+                  <IoInformationCircleOutline className="h-4 w-4" />
                   {t('about') || 'About'}
                 </Link>
 
@@ -492,9 +479,9 @@ export default function Header() {
                     <div className="h-px bg-[var(--border-subtle)]" />
                     <button
                       onClick={() => { setProfileOpen(false); askLogout() }}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
-                      <IoLogOutOutline className="h-[18px] w-[18px]" />
+                      <IoLogOutOutline className="h-4 w-4" />
                       {t('logout') || 'Log out'}
                     </button>
                   </>
