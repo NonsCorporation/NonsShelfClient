@@ -341,6 +341,13 @@ export default function ActivityCard({
                 )}
               </div>
             )}
+
+            {/* Media synopsis snippet (3 lines) */}
+            {a.mediaDescription && (
+              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[var(--text-muted)]">
+                {a.mediaDescription}
+              </p>
+            )}
           </div>
 
           {/* Quick shelf action */}
