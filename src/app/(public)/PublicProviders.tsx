@@ -10,6 +10,7 @@ import { LoginModalProvider } from '@/contexts/LoginModalContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import { ChatProvider } from '@/contexts/ChatContext'
 import Header from '@/components/layout/Header'
+import EpisodeUrlModal from '@/components/media/EpisodeUrlModal'
 
 // Providers for the public /b and /m pages. Same context tree as the app, but
 // WITHOUT the mount gate and RequireAuth: these pages render their public
@@ -32,6 +33,7 @@ export default function PublicProviders({ children }: { children: ReactNode }) {
                 <NotificationProvider>
                   <ChatProvider>
                     <Header />
+                    <EpisodeUrlModal />
                     {children}
                   </ChatProvider>
                 </NotificationProvider>

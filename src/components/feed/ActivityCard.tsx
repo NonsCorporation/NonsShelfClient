@@ -16,6 +16,26 @@ import ShareModal from '@/components/feed/ShareModal'
 import ReviewContent from '@/components/review/ReviewContent'
 import BookCover from '@/components/media/BookCover'
 import PostCardShell from '@/components/feed/PostCardShell'
+import EpisodeModal, { type EpisodeModalTarget } from '@/components/media/EpisodeModal'
+
+const EPISODE_TAG_RE = /\bS(\d+)E(\d+)\b/gi
+
+type ParsedEpisodeTag = { tag: string; season: number; number: number }
+
+function parseEpisodeTags(text?: string): ParsedEpisodeTag[] {
+  if (!text) return []
+  const out: ParsedEpisodeTag[] = []
+  const seen = new Set<string>()
+  for (const m of text.matchAll(EPISODE_TAG_RE)) {
+    const season = Number(m[1])
+    const number = Number(m[2])
+    const tag = `S${season}E${number}`
+    if (!Number.isFinite(season) || !Number.isFinite(number) || number <= 0 || seen.has(tag)) continue
+    seen.add(tag)
+    out.push({ tag, season, number })
+  }
+  return out
+}
 
 // The shelf status a post's own event type unambiguously implies — used for
 // the share card's status pill. 'added'/'rated'/'reviewed' don't reliably
@@ -98,6 +118,7 @@ export default function ActivityCard({
   const { openLogin } = useLoginModal()
   const [shareOpen, setShareOpen] = useState(false)
   const [finishOpen, setFinishOpen] = useState(false)
+  const [episodeTarget, setEpisodeTarget] = useState<EpisodeModalTarget | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [reviewClamped, setReviewClamped] = useState(false)
   const reviewRef = useRef<HTMLDivElement>(null)
@@ -173,7 +194,14 @@ export default function ActivityCard({
   const to = mediaPath({ type: a.mediaType, uuid: a.mediaUuid, id: String(a.mediaId) })
   const typeLabel = a.mediaType === 'book' ? t('book') : a.mediaType === 'series' ? t('series') : t('film')
   const showStars = typeof a.rating === 'number' && a.rating > 0
-  const hasReview = Boolean(a.text && a.text.trim().length > 0)
+  const episodeTags = a.type === 'progress' && a.mediaType === 'series' ? parseEpisodeTags(a.text) : []
+  const isEpisodeListOnly =
+    episodeTags.length > 0 &&
+    (a.text ?? '')
+      .replace(EPISODE_TAG_RE, '')
+      .replace(/[,;\s·]+/g, '')
+      .trim().length === 0
+  const hasReview = Boolean(a.text && a.text.trim().length > 0 && !isEpisodeListOnly)
 
   useEffect(() => {
     if (!hasReview || reviewOpen) {
@@ -227,7 +255,28 @@ export default function ActivityCard({
       onShare={openShare}
       headerContent={<span className="flex-shrink-0 text-[var(--text-muted)]">{t(VERB_KEY[a.type])}</span>}
       aboveCard={
-        hasReview ? (
+        isEpisodeListOnly ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {episodeTags.map((ep) => (
+              <button
+                key={ep.tag}
+                type="button"
+                onClick={() =>
+                  setEpisodeTarget({
+                    kind: 'number',
+                    mediaKey: a.mediaUuid || a.mediaId,
+                    season: ep.season,
+                    number: ep.number,
+                    fallbackSeriesTitle: a.mediaTitle,
+                  })
+                }
+                className="inline-flex items-center rounded-md bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold tabular-nums text-nonsprimary transition-colors hover:bg-nonsprimary hover:text-white"
+              >
+                {ep.tag}
+              </button>
+            ))}
+          </div>
+        ) : hasReview ? (
           <div ref={reviewRef}>
             {showStars && (
               <div className="mb-1.5 flex items-center">
@@ -252,6 +301,7 @@ export default function ActivityCard({
       }
       modals={
         <>
+          <EpisodeModal target={episodeTarget} onClose={() => setEpisodeTarget(null)} />
           <ShareModal
             isOpen={shareOpen}
             item={shareItem}

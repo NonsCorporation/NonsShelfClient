@@ -12,6 +12,7 @@ import { LoginModalProvider } from '@/contexts/LoginModalContext'
 import RequireAuth from '@/components/auth/RequireAuth'
 import OnboardingGate from '@/components/auth/OnboardingGate'
 import Header from '@/components/layout/Header'
+import EpisodeUrlModal from '@/components/media/EpisodeUrlModal'
 
 // SSR-safe provider tree for the (app) route group. All contexts initialize
 // deterministically on the server and sync localStorage/session after mount,
@@ -28,6 +29,7 @@ export default function Providers({ children }: { children: ReactNode }) {
                 <ChatProvider>
                   <LoginModalProvider>
                     <Header />
+                    <EpisodeUrlModal />
                     <RequireAuth>
                       <OnboardingGate />
                       {children}
