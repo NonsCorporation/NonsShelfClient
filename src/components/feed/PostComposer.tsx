@@ -7,6 +7,8 @@ import { IoBookOutline, IoClose, IoCreateOutline, IoSearch } from 'react-icons/i
 import { postExtensions } from '@/components/review/reviewExtensions'
 import { activityService, updatePost, type Activity } from '@/services/activityService'
 import { catalogService, type CatalogItem } from '@/services/catalogService'
+import { libraryService } from '@/services/libraryService'
+import type { MediaItem, MediaType } from '@/types'
 import { loadLinkPreview, type LinkPreview } from '@/lib/linkPreview'
 import { mediaPath } from '@/lib/paths'
 import { useAuth } from '@/contexts/AuthContext'
@@ -69,16 +71,50 @@ function ToolbarButton({
   )
 }
 
+type PickableMedia = {
+  id: string
+  uuid?: string
+  type: MediaType
+  title: string
+  author?: string
+  director?: string
+  year?: number
+  coverUrl?: string
+}
+
+function MentionRow({ item, onPick }: { item: PickableMedia; onPick: (item: PickableMedia) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(item)}
+      className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+    >
+      <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
+        <BookCover url={item.coverUrl} title={item.title} author={item.author} className="h-full w-full rounded object-cover" />
+        <TypeBadge type={item.type} position="top-0 right-0" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-[var(--text)]">{item.title}</span>
+        <span className="block truncate text-xs text-[var(--text-muted)]">
+          {[item.author || item.director, item.year].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+    </button>
+  )
+}
+
 function MentionPicker({
   onPick,
   onClose,
 }: {
-  onPick: (item: CatalogItem) => void
+  onPick: (item: PickableMedia) => void
   onClose: () => void
 }) {
   const { t } = useLanguage()
+  const { user } = useAuth()
   const [q, setQ] = useState('')
-  const [results, setResults] = useState<CatalogItem[]>([])
+  const [myLibrary, setMyLibrary] = useState<MediaItem[]>([])
+  const [globalResults, setGlobalResults] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -86,10 +122,26 @@ function MentionPicker({
     inputRef.current?.focus()
   }, [])
 
+  // Load the viewer's library once so library matches appear first and instantly.
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    libraryService
+      .getItems()
+      .then((items) => {
+        if (!cancelled) setMyLibrary(items)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
   useEffect(() => {
     const trimmed = q.trim()
     if (!trimmed) {
-      setResults([])
+      setGlobalResults([])
+      setLoading(false)
       return
     }
     let cancelled = false
@@ -98,10 +150,10 @@ function MentionPicker({
       catalogService
         .getCatalog(trimmed)
         .then((rows) => {
-          if (!cancelled) setResults(rows.slice(0, 6))
+          if (!cancelled) setGlobalResults(rows.slice(0, 8))
         })
         .catch(() => {
-          if (!cancelled) setResults([])
+          if (!cancelled) setGlobalResults([])
         })
         .finally(() => {
           if (!cancelled) setLoading(false)
@@ -112,6 +164,36 @@ function MentionPicker({
       clearTimeout(timer)
     }
   }, [q])
+
+  const trimmed = q.trim()
+
+  const libraryMatches = useMemo(() => {
+    if (!trimmed) return myLibrary.slice(0, 5)
+    const needle = trimmed.toLowerCase()
+    const matched = myLibrary.filter((it) => {
+      const hay = `${it.title} ${it.author ?? ''}`.toLowerCase()
+      return hay.includes(needle)
+    })
+    matched.sort((a, b) => {
+      const aStarts = a.title.toLowerCase().startsWith(needle) ? 0 : 1
+      const bStarts = b.title.toLowerCase().startsWith(needle) ? 0 : 1
+      return aStarts - bStarts
+    })
+    return matched.slice(0, 5)
+  }, [myLibrary, trimmed])
+
+  // Exclude items already shown in the "From your library" section.
+  const dedupedGlobal = useMemo(() => {
+    if (!trimmed) return []
+    const libIds = new Set(libraryMatches.map((it) => String(it.id)))
+    const libUuids = new Set(libraryMatches.map((it) => it.uuid).filter(Boolean))
+    return globalResults
+      .filter((it) => !libIds.has(String(it.id)) && (!it.uuid || !libUuids.has(it.uuid)))
+      .slice(0, 6)
+  }, [globalResults, libraryMatches, trimmed])
+
+  const hasLibrary = libraryMatches.length > 0
+  const hasGlobal = trimmed.length > 0 && (loading || dedupedGlobal.length > 0)
 
   return (
     <div className="border-t border-[var(--border-subtle)] bg-[var(--surface)] p-2.5">
@@ -137,28 +219,37 @@ function MentionPicker({
         </button>
       </div>
 
-      {loading && <p className="mt-2 text-xs text-[var(--text-muted)]">{t('loading')}</p>}
+      {(hasLibrary || hasGlobal) && (
+        <div className="mt-2 max-h-64 overflow-y-auto">
+          {hasLibrary && (
+            <div>
+              <p className="mb-1 px-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {t('mentionFromLibrary')}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {libraryMatches.map((it) => (
+                  <MentionRow key={`lib-${it.id}`} item={it} onPick={onPick} />
+                ))}
+              </div>
+            </div>
+          )}
 
-      {!loading && results.length > 0 && (
-        <div className="mt-2 flex max-h-52 flex-col gap-1 overflow-y-auto">
-          {results.map((it) => (
-            <button
-              key={it.id}
-              type="button"
-              onClick={() => onPick(it)}
-              className="flex items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
-            >
-              <span className="relative block aspect-[2/3] w-7 flex-shrink-0">
-                <BookCover url={it.coverUrl} title={it.title} author={it.author} className="h-full w-full rounded object-cover" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-[var(--text)]">{it.title}</span>
-                <span className="block truncate text-xs text-[var(--text-muted)]">
-                  {[it.author || it.director, it.year].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-            </button>
-          ))}
+          {hasGlobal && (
+            <div className={hasLibrary ? 'mt-2 border-t border-[var(--divider)] pt-2' : ''}>
+              <p className="mb-1 px-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {t('mentionGlobalSearch')}
+              </p>
+              {loading ? (
+                <p className="px-1.5 py-1 text-xs text-[var(--text-muted)]">{t('loading')}</p>
+              ) : (
+                <div className="flex flex-col gap-0.5">
+                  {dedupedGlobal.map((it) => (
+                    <MentionRow key={`cat-${it.id}`} item={it} onPick={onPick} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -354,7 +445,7 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
     }
   }
 
-  const insertMediaMention = (it: CatalogItem) => {
+  const insertMediaMention = (it: PickableMedia) => {
     if (!editor) return
     const href = mediaPath(it)
     const safeTitle = it.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -605,7 +696,7 @@ export function EditPostEditor({
     }
   }
 
-  const insertMediaMention = (it: CatalogItem) => {
+  const insertMediaMention = (it: PickableMedia) => {
     if (!editor) return
     const href = mediaPath(it)
     const safeTitle = it.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

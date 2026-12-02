@@ -366,6 +366,8 @@ export const en = {
   posting: 'Posting…',
   postError: 'Could not publish post. Please try again.',
   postMentions: 'Mentions',
+  mentionFromLibrary: 'From your library',
+  mentionGlobalSearch: 'Global search',
   postDraft: 'Draft',
   postDiscussion: 'Discussion',
   postNotFound: 'Post not found',

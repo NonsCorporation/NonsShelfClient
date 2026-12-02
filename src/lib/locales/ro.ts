@@ -366,6 +366,8 @@ export const ro = {
   posting: 'Se postează…',
   postError: 'Nu s-a putut publica postarea. Încearcă din nou.',
   postMentions: 'Mențiuni',
+  mentionFromLibrary: 'Din biblioteca ta',
+  mentionGlobalSearch: 'Căutare globală',
   postDraft: 'Ciornă',
   postDiscussion: 'Discuție',
   postNotFound: 'Postarea nu a fost găsită',

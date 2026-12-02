@@ -366,6 +366,8 @@ export const ru = {
   posting: 'Публикация…',
   postError: 'Не удалось опубликовать пост. Попробуйте ещё раз.',
   postMentions: 'Упоминания',
+  mentionFromLibrary: 'Из вашей библиотеки',
+  mentionGlobalSearch: 'Глобальный поиск',
   postDraft: 'Черновик',
   postDiscussion: 'Обсуждение',
   postNotFound: 'Пост не найден',
