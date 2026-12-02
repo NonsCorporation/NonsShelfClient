@@ -40,6 +40,7 @@ import ExportModal from '@/components/import-export/ExportModal'
 import MediaDetailModal from '@/components/media/MediaDetailModal'
 import FinishModal from '@/components/reading/FinishModal'
 import CollectionSettingsModal from '@/components/media/CollectionSettingsModal'
+import AddToCollectionModal from '@/components/media/AddToCollectionModal'
 import DatePicker from '@/components/ui/DatePicker'
 import PersonSelectFilter from '@/components/person/PersonSelectFilter'
 import Pagination from '@/components/ui/Pagination'
@@ -260,6 +261,7 @@ export default function LibraryScreen() {
 
   // Sidebar collection management state.
   const [settingsCol, setSettingsCol] = useState<Collection | null>(null)
+  const [showAddToCol, setShowAddToCol] = useState(false)
   // 'root' = creating a new top-level collection; a number = creating a
   // subcollection nested under that collection's id; null = not creating.
   const [creatingUnder, setCreatingUnder] = useState<number | 'root' | null>(null)
@@ -1889,71 +1891,114 @@ export default function LibraryScreen() {
           onDone={handleSettingsDone}
         />
       )}
+      {showAddToCol && activeCollection && (
+        <AddToCollectionModal
+          collection={activeCollection}
+          onClose={() => setShowAddToCol(false)}
+          onChanged={() => setReloadKey((k) => k + 1)}
+        />
+      )}
 
       {/* Content */}
-      {loading ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] animate-pulse rounded-2xl bg-[var(--surface)]" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--border)] py-20 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface)]">
-            <IoLibraryOutline className="h-7 w-7 text-[var(--text-muted)]" />
-          </div>
-          <p className="text-base font-medium text-[var(--text)]">{t('noResults')}</p>
-          <p className="text-sm text-[var(--text-muted)]">{t('noResultsHint')}</p>
-        </div>
-      ) : view === 'grid' ? (
-        <>
-          <div className="grid animate-fade-up grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-            {paged.map((it) => (
-              <MediaCard
-                key={it.id}
-                item={it}
-                view="grid"
-                onOpenDetail={selectMode ? undefined : setDetailItem}
-                onFilterStatus={selectMode ? undefined : (s) => {
-                  const next = new URLSearchParams(params)
-                  next.set('shelf', s)
-                  next.delete('page')
-                  setParams(next, { replace: true })
-                }}
-                onFilterType={selectMode ? undefined : setTypeFilterParam}
-                progress={progressMap.get(it.id)}
-                selectable={selectMode}
-                selected={selectedIds.has(it.id)}
-                onToggleSelect={toggleSelect}
-              />
-            ))}
-          </div>
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} t={t} />
-        </>
-      ) : (
-        <>
-          <div className="flex animate-fade-up flex-col gap-2">
-            {paged.map((it) => (
-              <MediaCard
-                key={it.id}
-                item={it}
-                view="list"
-                showReview
-                onOpenDetail={selectMode ? undefined : setDetailItem}
-                compareName={readOnly ? ownerName : undefined}
-                myEntry={readOnly ? myByMediaId.get(it.id) : undefined}
-                onMyStatusChange={readOnly ? handleMyStatusChange : undefined}
-                onMyRemove={readOnly ? handleMyRemove : undefined}
-                progress={progressMap.get(it.id)}
-                selectable={selectMode}
-                selected={selectedIds.has(it.id)}
-                onToggleSelect={toggleSelect}
-              />
-            ))}
-          </div>
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} t={t} />
-        </>
-      )}
+      {(() => {
+        const showCollectionAddCard = !!activeCollection && !readOnly && !selectMode
+        if (loading) {
+          return (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="aspect-[2/3] animate-pulse rounded-2xl bg-[var(--surface)]" />
+              ))}
+            </div>
+          )
+        }
+        if (filtered.length === 0 && !showCollectionAddCard) {
+          return (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--border)] py-20 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface)]">
+                <IoLibraryOutline className="h-7 w-7 text-[var(--text-muted)]" />
+              </div>
+              <p className="text-base font-medium text-[var(--text)]">{t('noResults')}</p>
+              <p className="text-sm text-[var(--text-muted)]">{t('noResultsHint')}</p>
+            </div>
+          )
+        }
+        if (view === 'grid') {
+          return (
+            <>
+              <div className="grid animate-fade-up grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+                {paged.map((it) => (
+                  <MediaCard
+                    key={it.id}
+                    item={it}
+                    view="grid"
+                    onOpenDetail={selectMode ? undefined : setDetailItem}
+                    onFilterStatus={selectMode ? undefined : (s) => {
+                      const next = new URLSearchParams(params)
+                      next.set('shelf', s)
+                      next.delete('page')
+                      setParams(next, { replace: true })
+                    }}
+                    onFilterType={selectMode ? undefined : setTypeFilterParam}
+                    progress={progressMap.get(it.id)}
+                    selectable={selectMode}
+                    selected={selectedIds.has(it.id)}
+                    onToggleSelect={toggleSelect}
+                  />
+                ))}
+                {showCollectionAddCard && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddToCol(true)}
+                    className="group flex min-h-[180px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface)]/30 p-4 text-center transition-colors hover:border-nonsprimary hover:bg-[var(--surface-hover)]"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--container-2)] text-[var(--text-muted)] transition-colors group-hover:bg-nonsprimary group-hover:text-white">
+                      <IoAdd className="h-4 w-4" />
+                    </span>
+                    <span className="text-xs font-medium text-[var(--text-muted)] transition-colors group-hover:text-[var(--text)]">
+                      {t('addToCollection') || 'Add to collection'}
+                    </span>
+                  </button>
+                )}
+              </div>
+              <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} t={t} />
+            </>
+          )
+        }
+        return (
+          <>
+            <div className="flex animate-fade-up flex-col gap-2">
+              {paged.map((it) => (
+                <MediaCard
+                  key={it.id}
+                  item={it}
+                  view="list"
+                  showReview
+                  onOpenDetail={selectMode ? undefined : setDetailItem}
+                  compareName={readOnly ? ownerName : undefined}
+                  myEntry={readOnly ? myByMediaId.get(it.id) : undefined}
+                  onMyStatusChange={readOnly ? handleMyStatusChange : undefined}
+                  onMyRemove={readOnly ? handleMyRemove : undefined}
+                  progress={progressMap.get(it.id)}
+                  selectable={selectMode}
+                  selected={selectedIds.has(it.id)}
+                  onToggleSelect={toggleSelect}
+                />
+              ))}
+              {showCollectionAddCard && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddToCol(true)}
+                  className="group flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface)]/30 px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-nonsprimary hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                >
+                  <IoAdd className="h-4 w-4" />
+                  <span>{t('addToCollection') || 'Add to collection'}</span>
+                </button>
+              )}
+            </div>
+            <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} t={t} />
+          </>
+        )
+      })()}
 
       {/* Batch action bar — floating, appears while selecting. Offset above the
           mobile bottom-nav pill (same as the sort/filter sheets). */}

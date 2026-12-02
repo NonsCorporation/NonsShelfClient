@@ -193,6 +193,8 @@ export const ru = {
   createCollection: 'Создать',
   noCollections: 'Нет коллекций',
   myCollections: 'Мои коллекции',
+  addToCollection: 'Добавить в коллекцию',
+  addToCollectionSearchPlaceholder: 'Поиск книг, фильмов или сериалов…',
   didNotFinish: 'Брошено',
   continueHint: 'Продолжите с того места, где остановились',
   hide: 'Скрыть',

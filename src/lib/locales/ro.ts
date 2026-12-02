@@ -193,6 +193,8 @@ export const ro = {
   createCollection: 'Creează',
   noCollections: 'Nicio colecție încă',
   myCollections: 'Colecțiile mele',
+  addToCollection: 'Adaugă în colecție',
+  addToCollectionSearchPlaceholder: 'Caută cărți, filme sau seriale…',
   didNotFinish: 'Abandonat',
   continueHint: 'Continuă de unde ai rămas',
   hide: 'Ascunde',

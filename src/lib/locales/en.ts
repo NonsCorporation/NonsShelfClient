@@ -193,6 +193,8 @@ export const en = {
   createCollection: 'Create',
   noCollections: 'No collections yet',
   myCollections: 'My collections',
+  addToCollection: 'Add to collection',
+  addToCollectionSearchPlaceholder: 'Search books, films, or series…',
   didNotFinish: 'Did not finish',
   continueHint: 'Pick up where you left off',
   hide: 'Hide',
