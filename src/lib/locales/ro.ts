@@ -367,6 +367,7 @@ export const ro = {
   postError: 'Nu s-a putut publica postarea. Încearcă din nou.',
   postMentions: 'Mențiuni',
   forYou: 'Pentru tine',
+  becauseYouLiked: 'Pentru că ți-a plăcut',
   tuneRecommendations: 'Reglează',
   whyThis: 'De ce asta',
   mentionFromLibrary: 'Din biblioteca ta',

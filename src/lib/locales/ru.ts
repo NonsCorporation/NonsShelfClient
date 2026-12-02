@@ -367,6 +367,7 @@ export const ru = {
   postError: 'Не удалось опубликовать пост. Попробуйте ещё раз.',
   postMentions: 'Упоминания',
   forYou: 'Для вас',
+  becauseYouLiked: 'Потому что вам понравилось',
   tuneRecommendations: 'Настроить',
   whyThis: 'Почему это',
   mentionFromLibrary: 'Из вашей библиотеки',

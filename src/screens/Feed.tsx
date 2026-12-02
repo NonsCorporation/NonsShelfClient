@@ -7,6 +7,7 @@ import MobileHeaderRow from '../components/layout/MobileHeaderRow'
 import ActivityCard from '@/components/feed/ActivityCard'
 import PostCard from '@/components/feed/PostCard'
 import PostComposer from '@/components/feed/PostComposer'
+import BecauseYouLikedRail from '@/components/feed/BecauseYouLikedRail'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
 import HomeBubble from '@/components/feed/HomeBubble'
@@ -373,6 +374,8 @@ export default function FeedPage() {
       {!loading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
         <InProgressSection
           items={inProgress}
+          allItems={items}
+          userId={user?.id}
           readingChallenge={readingChallenge}
           trending={trending}
           visibleBlocks={feedBlocks}
@@ -608,6 +611,8 @@ type Translate = (key: string, vars?: Record<string, string | number>) => string
 // challenge, and what people are talking about, side by side.
 function InProgressSection({
   items,
+  allItems,
+  userId,
   readingChallenge,
   trending,
   visibleBlocks,
@@ -617,6 +622,8 @@ function InProgressSection({
   t,
 }: {
   items: MediaItem[]
+  allItems: MediaItem[]
+  userId?: number
   readingChallenge: Challenge | null
   trending: CatalogItem[]
   visibleBlocks: Record<FeedBlock, boolean>
@@ -703,6 +710,8 @@ function InProgressSection({
           {visibleBlocks.challenge && <ChallengeBlock challenge={readingChallenge} t={t} />}
         </div>
       )}
+
+      <BecauseYouLikedRail library={allItems} userId={userId} />
 
       {visibleBlocks.trending && trending.length > 0 && <TalkedAboutBlock items={trending} t={t} />}
     </section>
