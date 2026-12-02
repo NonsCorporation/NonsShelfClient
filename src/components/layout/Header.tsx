@@ -3,23 +3,25 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from '@/lib/router'
 import {
-  IoHomeOutline,
-  IoLibraryOutline,
-  IoCompassOutline,
-  IoCalendarOutline,
-  IoSearch,
   IoClose,
   IoChevronDown,
   IoLogOutOutline,
   IoLogInOutline,
   IoPersonOutline,
-  IoNotificationsOutline,
   IoInformationCircleOutline,
   IoPencilOutline,
-  IoChatbubblesOutline,
   IoPawOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
+import {
+  TbBell,
+  TbBook2,
+  TbCalendarStats,
+  TbCompass,
+  TbMessageCircle,
+  TbSearch,
+  TbSmartHome,
+} from 'react-icons/tb'
+import { LuLibrary } from 'react-icons/lu'
 import type { IconType } from 'react-icons'
-import { HiOutlineLibrary } from 'react-icons/hi'
 import { useLanguage } from '../../contexts/LanguageContext'
 import LanguageSelect from '@/components/ui/LanguageSelect'
 import { useAuth } from '../../contexts/AuthContext'
@@ -69,13 +71,13 @@ export default function Header() {
 
   const nav: NavItem[] = useMemo(() => {
     const items: NavItem[] = [
-      { to: '/', label: t('home'), icon: IoHomeOutline, match: (p) => p === '/' },
-      { to: '/library', label: t('library'), icon: IoLibraryOutline, match: (p) => p === '/library' },
-      { to: '/discover', label: t('discover'), icon: IoCompassOutline, match: (p) => p === '/discover' },
-      { to: '/statistics', label: t('statistics'), icon: IoCalendarOutline, match: (p) => p === '/statistics' },
+      { to: '/', label: t('home'), icon: TbSmartHome, match: (p) => p === '/' },
+      { to: '/library', label: t('library'), icon: LuLibrary, match: (p) => p === '/library' },
+      { to: '/discover', label: t('discover'), icon: TbCompass, match: (p) => p === '/discover' },
+      { to: '/statistics', label: t('statistics'), icon: TbCalendarStats, match: (p) => p === '/statistics' },
     ]
     if (isLibrarian(user?.role)) {
-      items.push({ to: '/librarians', label: t('librarians'), icon: HiOutlineLibrary, match: (p) => p.startsWith('/librarian') })
+      items.push({ to: '/librarians', label: t('librarians'), icon: TbBook2, match: (p) => p.startsWith('/librarian') })
     }
     return items
   }, [t, user?.role])
@@ -171,7 +173,7 @@ export default function Header() {
                 aria-label={t('chatTitle')}
                 className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoChatbubblesOutline className="h-[18px] w-[18px]" />
+                <TbMessageCircle className="h-[18px] w-[18px]" />
                 {chatUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {chatUnread > 99 ? '99+' : chatUnread}
@@ -185,7 +187,7 @@ export default function Header() {
                 aria-label="Notifications"
                 className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoNotificationsOutline className="h-[18px] w-[18px]" />
+                <TbBell className="h-[18px] w-[18px]" />
                 {totalUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {totalUnread > 99 ? '99+' : totalUnread}
@@ -315,10 +317,10 @@ export default function Header() {
       <div className="pointer-events-none fixed bottom-6 left-0 right-0 z-50 flex justify-center lg:hidden">
         <nav className="pointer-events-auto relative flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--nav-bg)_85%,transparent)] px-2.5 py-2.5 shadow-2xl backdrop-blur-xl">
           {[
-            { to: '/', icon: IoHomeOutline, label: t('home') || 'Home', active: path === '/' },
-            { to: '/discover', icon: IoCompassOutline, label: t('discover') || 'Discover', active: path === '/discover' },
-            { to: '/library', icon: IoLibraryOutline, label: t('library') || 'Library', active: path === '/library' },
-            { to: '/statistics', icon: IoCalendarOutline, label: t('statistics') || 'Statistics', active: path === '/statistics' },
+            { to: '/', icon: TbSmartHome, label: t('home') || 'Home', active: path === '/' },
+            { to: '/discover', icon: TbCompass, label: t('discover') || 'Discover', active: path === '/discover' },
+            { to: '/library', icon: LuLibrary, label: t('library') || 'Library', active: path === '/library' },
+            { to: '/statistics', icon: TbCalendarStats, label: t('statistics') || 'Statistics', active: path === '/statistics' },
           ].map(({ to, icon: Icon, label, active }, i) => (
             <Link
               key={to}
@@ -432,7 +434,7 @@ export default function Header() {
                       className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
-                        <IoChatbubblesOutline className="h-[18px] w-[18px]" />
+                        <TbMessageCircle className="h-[18px] w-[18px]" />
                         {chatUnread > 0 && (
                           <span className="absolute right-0 top-0 flex h-3.5 min-w-[14px] -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-nonsprimary px-1 text-[9px] font-bold leading-none text-white">
                             {chatUnread > 99 ? '99+' : chatUnread}
@@ -447,7 +449,7 @@ export default function Header() {
                       className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
-                        <IoNotificationsOutline className="h-[18px] w-[18px]" />
+                        <TbBell className="h-[18px] w-[18px]" />
                         {totalUnread > 0 && (
                           <span className="absolute right-0 top-0 flex h-3.5 min-w-[14px] -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-nonsprimary px-1 text-[9px] font-bold leading-none text-white">
                             {totalUnread > 99 ? '99+' : totalUnread}
@@ -474,7 +476,7 @@ export default function Header() {
                       onClick={() => setProfileOpen(false)}
                       className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
-                      <HiOutlineLibrary className="h-[18px] w-[18px]" />
+                      <TbBook2 className="h-[18px] w-[18px]" />
                       {t('librarians') || 'Librarians'}
                     </Link>
                   </>
@@ -684,13 +686,13 @@ function HeaderSearch() {
           aria-label={t('globalSearch')}
           className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
         >
-          <IoSearch className="h-[16px] w-[16px]" />
+          <TbSearch className="h-[16px] w-[16px]" />
         </button>
       )}
 
       {expanded && (
         <div className="relative flex items-center">
-          <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+          <TbSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             ref={inputRef}
             value={value}
