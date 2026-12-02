@@ -165,6 +165,7 @@ type Friendship = {
   username: string
   name: string
   avatar_url?: string // may be a nons-relative path (/img/avatars/…)
+  role?: string // "writer" (librarian) or "admin"
   horizon?: boolean // the other user has Horizon
 }
 
@@ -255,6 +256,7 @@ export async function getFriendUsers(me: FeedSelf): Promise<Map<number, Activity
       color: colorFor(f.username),
       uuid: f.uuid || undefined,
       avatarUrl: nonsAvatar(f.avatar_url),
+      role: f.role || undefined,
       horizon: isHorizon(f.horizon),
     })
   }
