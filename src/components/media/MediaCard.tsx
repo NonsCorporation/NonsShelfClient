@@ -1,5 +1,4 @@
 import { useState, type MouseEvent } from 'react'
-import Image from 'next/image'
 import { Link, useNavigate } from '@/lib/router'
 import {
   IoBookOutline,
@@ -19,7 +18,7 @@ import { mediaPath } from '@/lib/paths'
 import TypeBadge from '@/components/badges/TypeBadge'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import ReviewContent from '@/components/review/ReviewContent'
-import { GeneratedCover } from '@/components/media/BookCover'
+import BookCover from '@/components/media/BookCover'
 
 // gets latest dated event
 function latestEvent(item: MediaItem): { key: 'histFinished' | 'histStarted' | 'histAdded'; date: string } | null {
@@ -65,16 +64,17 @@ type MediaCardProps = {
   onToggleSelect?: (item: MediaItem) => void
 }
 
-// renders media cover image or placeholder
+// renders media cover image or generated fallback cover
 function Cover({ item, className, fill }: { item: MediaItem; className?: string; fill?: boolean }) {
-  if (item.coverUrl) {
-    return fill ? (
-      <Image src={item.coverUrl} alt={item.title} fill className={`object-cover ${className ?? ''}`} sizes="(max-width: 640px) 50vw, 200px" />
-    ) : (
-      <Image src={item.coverUrl} alt={item.title} width={56} height={80} className={className} />
-    )
-  }
-  return <GeneratedCover title={item.title} author={item.author} className={fill ? `h-full w-full ${className ?? ''}` : className} />
+  return (
+    <BookCover
+      url={item.coverUrl}
+      title={item.title}
+      author={item.author}
+      alt={item.title}
+      className={fill ? `h-full w-full object-cover ${className ?? ''}` : `object-cover ${className ?? ''}`}
+    />
+  )
 }
 
 export default function MediaCard({
