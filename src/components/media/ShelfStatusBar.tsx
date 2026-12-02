@@ -118,6 +118,15 @@ export default function ShelfStatusBar({ item, currentStatus, onStatusChange, on
     return baseLabel
   })()
 
+  // How far through the item the viewer is (0-100), when it can be told — shown on
+  // the progress button of the phone layout.
+  const progressPct: number | null =
+    isBook && (item.pages ?? 0) > 0 && latestPage > 0
+      ? Math.min(100, Math.round((latestPage / (item.pages as number)) * 100))
+      : item.type === 'series' && episodeStats && episodeStats.total > 0
+        ? Math.min(100, Math.round((episodeStats.watched / episodeStats.total) * 100))
+        : null
+
   // tracks which user collections contain this item
   const [itemCollectionIds, setItemCollectionIds] = useState<number[]>(item.collectionIds ?? [])
   const [colLoading, setColLoading] = useState(false)
@@ -330,6 +339,25 @@ export default function ShelfStatusBar({ item, currentStatus, onStatusChange, on
         })}
       </div>
 
+      {/* Tracking: its own section under the statuses (same look as Collections
+          and Lists), for something being read/watched. Closes this picker and
+          opens the progress editor. */}
+      {onEditProgress && currentStatus === 'active' && item.type !== 'movie' && (
+        <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            {t('tracking') || 'Tracking'}
+          </p>
+          <button
+            onClick={() => { setAnchor(null); onEditProgress() }}
+            className="flex items-center gap-1.5 rounded-full border border-[var(--text-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-opacity hover:opacity-70"
+          >
+            <IoTrendingUpOutline className="h-3 w-3" />
+            {t('updateProgress') || 'Update progress'}
+            {progressPct !== null && <span className="tabular-nums text-[var(--text-muted)]">{progressPct}%</span>}
+          </button>
+        </div>
+      )}
+
       {/* renders the collection list */}
       <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
@@ -498,20 +526,35 @@ export default function ShelfStatusBar({ item, currentStatus, onStatusChange, on
   return (
     <>
       {variant === 'button' ? (
-        // renders a prominent pill for standalone use
-        <div ref={btnRef} className="inline-flex max-w-full">
-          <button
-            data-shelf-popover={popoverId}
-            onClick={onShelf ? handleToggle : () => onStatusChange('wishlist')}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
-          >
-            {onShelf && <IoChevronDown className={`h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${anchor ? 'rotate-180' : ''}`} />}
-            {!onShelf && <IoAdd className="h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)]" />}
-            <span className="truncate">{currentLabel}</span>
-            {onShelf && (
-              <span className="h-2 w-2 flex-shrink-0 rounded-full border-[1.5px]" style={{ borderColor: incognito ? 'var(--text-muted)' : accent }} />
-            )}
-          </button>
+        // renders a prominent pill for standalone use, with — for something being
+        // read/watched — a progress button beside it (the phone layout's
+        // counterpart of the sidebar's "update progress" icon).
+        <div className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+          <div ref={btnRef} className="inline-flex min-w-0 max-w-full">
+            <button
+              data-shelf-popover={popoverId}
+              onClick={onShelf ? handleToggle : () => onStatusChange('wishlist')}
+              className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)]"
+            >
+              {onShelf && <IoChevronDown className={`h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${anchor ? 'rotate-180' : ''}`} />}
+              {!onShelf && <IoAdd className="h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)]" />}
+              <span className="truncate">{currentLabel}</span>
+              {onShelf && (
+                <span className="h-2 w-2 flex-shrink-0 rounded-full border-[1.5px]" style={{ borderColor: incognito ? 'var(--text-muted)' : accent }} />
+              )}
+            </button>
+          </div>
+          {onEditProgress && item.type !== 'movie' && (
+            <button
+              onClick={onEditProgress}
+              title={t('updateProgress') || 'Update progress'}
+              aria-label={t('updateProgress') || 'Update progress'}
+              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-nonsprimary/50 bg-[color-mix(in_srgb,var(--color-nonsprimary)_22%,transparent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-nonsprimary)_32%,transparent)]"
+            >
+              <IoTrendingUpOutline className="h-3.5 w-3.5" />
+              {progressPct !== null && <span className="tabular-nums">{progressPct}%</span>}
+            </button>
+          )}
         </div>
       ) : (
         <div className="flex items-center gap-1">

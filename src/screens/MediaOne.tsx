@@ -229,8 +229,11 @@ export default function MediaOnePage({
   // stays in the URL so a reload replays the highlight.
   const anchorRef = useRef<string | null>(params.get('review'))
   const [highlightReview, setHighlightReview] = useState<number | null>(null)
-  const jumpTo = (sectionId: string) =>
+  const jumpTo = (sectionId: string) => {
+    // Jumping to the episodes opens the list too — a collapsed one looks empty.
+    if (sectionId === 'section-episodes') setEpisodesOpen(true)
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const editionsRef = useRef<HTMLDivElement>(null)
   const scrollEditions = (dir: number) => editionsRef.current?.scrollBy({ left: dir * 340, behavior: 'smooth' })
   const [shareOpen, setShareOpen] = useState(false)
@@ -513,6 +516,10 @@ export default function MediaOnePage({
     })
     await authedFetch(`/api/episodes/${episodeId}/watch`, { method: watched ? 'PUT' : 'DELETE' })
   }
+
+  // The first episode (season by season) the user hasn't watched — what the
+  // "next up" row offers to tick off in one tap.
+  const nextEpisode = episodes?.seasons.flatMap((sn) => sn.episodes).find((ep) => !episodes.watched[ep.id])
 
   // Mutations go by the numeric catalog id — the route param may be the uuid
   // (from /b/<uuid> and /m/<uuid> URLs), which only the read path resolves.
@@ -1278,35 +1285,66 @@ export default function MediaOnePage({
               ratings/reviews off-screen on first load. */}
           {isSeries && episodes && episodes.total > 0 && (
             <div id="section-episodes" className="scroll-mt-20">
-              <button
-                onClick={() => setEpisodesOpen((v) => !v)}
-                className="mb-2.5 flex w-full items-center justify-between gap-3 text-left"
-              >
-                <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                  <IoChevronDown className={`h-3.5 w-3.5 transition-transform ${episodesOpen ? '' : '-rotate-90'}`} />
-                  {t('episodes')} ({episodes.total})
-                </span>
-                <span className="text-xs text-[var(--text-muted)]">
-                  {t('watchedOfTotal', { watched: episodes.watched_count, total: episodes.total })}
-                </span>
-              </button>
+              {/* One clear card: the title, how far you are, and a way in. The
+                  list below opens from here (and from the "Episodes" chip). */}
+              <div className="mb-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]">
+                <button
+                  onClick={() => setEpisodesOpen((v) => !v)}
+                  aria-expanded={episodesOpen}
+                  className="flex w-full items-center gap-3 p-4 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--text)]">
+                        {t('episodes')} <span className="font-normal text-[var(--text-muted)]">({episodes.total})</span>
+                      </span>
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {t('watchedOfTotal', { watched: episodes.watched_count, total: episodes.total })}
+                        {' · '}
+                        <span className="font-semibold text-nonsprimary">
+                          {episodes.total > 0 ? Math.round((episodes.watched_count / episodes.total) * 100) : 0}%
+                        </span>
+                      </span>
+                    </span>
+                    <span className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--container-2)]">
+                      <span
+                        className="block h-full rounded-full bg-nonsprimary transition-all"
+                        style={{ width: `${Math.max(episodes.total > 0 ? Math.round((episodes.watched_count / episodes.total) * 100) : 0, 2)}%` }}
+                      />
+                    </span>
+                  </span>
+                  <IoChevronDown className={`h-5 w-5 flex-shrink-0 text-[var(--text-muted)] transition-transform ${episodesOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-              {/* Overall watch-progress bar — the series analogue of a book's
-                  reading-progress bar (parallel "how far am I" affordance). */}
-              {(() => {
-                const pct = episodes.total > 0 ? Math.round((episodes.watched_count / episodes.total) * 100) : 0
-                return (
-                  <div className="mb-3">
-                    <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px]">
-                      <span className="font-medium uppercase tracking-widest text-[var(--text-muted)]">{t('watchProgress')}</span>
-                      <span className="font-semibold text-nonsprimary">{pct}%</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--container-2)]">
-                      <div className="h-full rounded-full bg-nonsprimary transition-all" style={{ width: `${Math.max(pct, 2)}%` }} />
-                    </div>
+                {/* Next up: tick the next episode without opening the list. */}
+                {canInteract && (
+                  <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
+                    {nextEpisode ? (
+                      <>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">{t('epNextUp')}</span>
+                          <span className="block truncate text-sm text-[var(--text)]">
+                            <span className="text-[var(--text-muted)]">S{nextEpisode.season} · E{nextEpisode.number} </span>
+                            {nextEpisode.title || `${t('season')} ${nextEpisode.season}`}
+                          </span>
+                        </span>
+                        <button
+                          onClick={() => toggleWatched(nextEpisode.id, true)}
+                          className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 rounded-xl bg-nonsprimary px-4 text-sm font-medium text-white transition-colors hover:bg-nonsprimaryfocus"
+                        >
+                          <IoCheckmarkCircleOutline className="h-5 w-5" />
+                          {t('markWatched')}
+                        </button>
+                      </>
+                    ) : (
+                      <span className="flex items-center gap-2 text-sm text-nonsprimary">
+                        <IoCheckmarkCircle className="h-5 w-5" />
+                        {t('epAllWatched')}
+                      </span>
+                    )}
                   </div>
-                )
-              })()}
+                )}
+              </div>
 
               {episodesOpen && (
               <div className="flex flex-col gap-5">
@@ -1355,7 +1393,8 @@ export default function MediaOnePage({
                               <button
                                 onClick={() => toggleWatched(ep.id, !watched)}
                                 title={watched ? t('watched') : t('markWatched')}
-                                className={`flex-shrink-0 transition-colors ${
+                                aria-label={watched ? t('watched') : t('markWatched')}
+                                className={`-m-2.5 flex-shrink-0 p-2.5 transition-colors ${
                                   watched ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                                 }`}
                               >
