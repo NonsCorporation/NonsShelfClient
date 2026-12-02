@@ -7,6 +7,7 @@ import Layout from '../components/layout/Layout'
 import GlowingHorizon from '../components/badges/GlowingHorizon'
 import BubblesAdmin from '../components/admin/BubblesAdmin'
 import UsersAdmin from '../components/admin/UsersAdmin'
+import WalrusAdmin from '../components/admin/WalrusAdmin'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getBillingTimeline,
@@ -52,7 +53,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export default function Admin() {
   const { user, loading } = useAuth()
-  const [tab, setTab] = useState<'horizon' | 'users' | 'bubbles'>('horizon')
+  const [tab, setTab] = useState<'horizon' | 'users' | 'bubbles' | 'walrus'>('horizon')
   const [query, setQuery] = useState('')
   const [who, setWho] = useState('') // the user currently shown
   const [timeline, setTimeline] = useState<BillingTimeline | null>(null)
@@ -137,7 +138,7 @@ export default function Admin() {
 
         {/* Sections */}
         <div role="tablist" className="mt-5 flex gap-1 rounded-xl bg-[var(--surface)] p-1">
-          {(['horizon', 'users', 'bubbles'] as const).map((k) => (
+          {(['horizon', 'users', 'bubbles', 'walrus'] as const).map((k) => (
             <button
               key={k}
               type="button"
@@ -148,13 +149,14 @@ export default function Admin() {
                 tab === k ? 'bg-[var(--container)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              {k === 'horizon' ? 'Horizon' : k === 'users' ? 'Users' : 'Bubbles'}
+              {k === 'horizon' ? 'Horizon' : k === 'users' ? 'Users' : k === 'bubbles' ? 'Bubbles' : 'WALRUS'}
             </button>
           ))}
         </div>
 
         {tab === 'users' && <UsersAdmin />}
         {tab === 'bubbles' && <BubblesAdmin />}
+        {tab === 'walrus' && <WalrusAdmin />}
 
         {tab === 'horizon' && (
           <>
