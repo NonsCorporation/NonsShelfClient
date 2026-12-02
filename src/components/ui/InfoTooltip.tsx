@@ -11,7 +11,7 @@ import { useFloatingPosition } from '@/hooks/useFloatingPosition'
 // unreliable on small/mobile viewports where more of the UI scrolls.
 export default function InfoTooltip({ text }: { text: string }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const coords = useFloatingPosition(ref, open, false)
 
@@ -28,7 +28,7 @@ export default function InfoTooltip({ text }: { text: string }) {
   }, [open])
 
   return (
-    <div ref={ref} className="relative inline-flex">
+    <span ref={ref} className="relative inline-flex">
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setOpen((v) => !v) }}
@@ -47,6 +47,6 @@ export default function InfoTooltip({ text }: { text: string }) {
         </div>,
         document.body,
       )}
-    </div>
+    </span>
   )
 }
