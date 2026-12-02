@@ -10,7 +10,7 @@ import {
   IoPersonOutline,
   IoInformationCircleOutline,
   IoPencilOutline,
-  IoPawOutline, IoShieldCheckmarkOutline } from 'react-icons/io5'
+  IoShieldCheckmarkOutline } from 'react-icons/io5'
 import {
   TbBell,
   TbBook2,
@@ -157,16 +157,6 @@ export default function Header() {
 
           {/* Right cluster */}
           <div className="ml-auto flex items-center gap-1.5">
-            {isLibrarian(user?.role) && (
-              <Link
-                to="/pet"
-                aria-label={t('pet')}
-                title={t('pet')}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path === '/pet' ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
-              >
-                <IoPawOutline className="h-[18px] w-[18px]" />
-              </Link>
-            )}
             {isAuthenticated && (
               <Link
                 to="/messages"
@@ -416,16 +406,6 @@ export default function Header() {
                       >
                         <IoShieldCheckmarkOutline className="h-[18px] w-[18px]" />
                         {t('adminPanel')}
-                      </Link>
-                    )}
-                    {isLibrarian(user?.role) && (
-                      <Link
-                        to="/pet"
-                        onClick={() => setProfileOpen(false)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/pet' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
-                      >
-                        <IoPawOutline className="h-[18px] w-[18px]" />
-                        {t('pet')}
                       </Link>
                     )}
                     <Link

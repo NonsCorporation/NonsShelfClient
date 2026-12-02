@@ -25,7 +25,6 @@ export default function robots(): MetadataRoute.Robots {
           '/librarian',
           '/librarians',
           '/suggestions',
-          '/pet',
           '/calendar',
           '/u/*/edit',
           '/u/*/library',
