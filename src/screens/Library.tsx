@@ -348,6 +348,8 @@ export default function LibraryScreen() {
   // keystroke immediately via `query`.
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const id = setTimeout(() => setDebouncedQuery(query.trim()), 300)
     return () => clearTimeout(id)
@@ -1247,23 +1249,68 @@ export default function LibraryScreen() {
 
       {/* Header */}
       <div className="mb-2.5 sm:mb-4">
-        <h1 className="flex flex-wrap items-center gap-1.5 text-lg font-bold tracking-tight text-[var(--text)] sm:gap-2 sm:text-xl">
-          {readOnly && ownerName ? t('libraryOf', { name: ownerName }) : shelfTitle}
-          {activeCollection && (
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--text-muted)] sm:gap-1.5 sm:text-base">
-              {t('inCollection')}
-              <IoFolderOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              {activeCollection.name}
-            </span>
-          )}
-          {TypeFilterIcon && <TypeFilterIcon className="h-4 w-4 text-[var(--text-muted)]" />}
-          <span className="text-sm font-medium text-[var(--text-muted)] sm:text-base">({shelfCount})</span>
-        </h1>
-        <p className="mt-0.5 text-xs text-[var(--text-muted)] sm:mt-1 sm:text-sm">{t('librarySubtitle')}</p>
+        <div className="flex items-center justify-between gap-2">
+          <h1
+            className={`min-w-0 flex-wrap items-center gap-1.5 text-lg font-bold tracking-tight text-[var(--text)] sm:flex sm:gap-2 sm:text-xl ${
+              mobileSearchOpen ? 'hidden' : 'flex'
+            }`}
+          >
+            {readOnly && ownerName ? t('libraryOf', { name: ownerName }) : shelfTitle}
+            {activeCollection && (
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--text-muted)] sm:gap-1.5 sm:text-base">
+                {t('inCollection')}
+                <IoFolderOutline className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                {activeCollection.name}
+              </span>
+            )}
+            {TypeFilterIcon && <TypeFilterIcon className="h-4 w-4 text-[var(--text-muted)]" />}
+            <span className="text-sm font-medium text-[var(--text-muted)] sm:text-base">({shelfCount})</span>
+          </h1>
+          {/* Mobile search — inline with the title, expands full-width when focused */}
+          <div
+            className={`relative transition-all duration-200 sm:hidden ${
+              mobileSearchOpen ? 'w-full' : 'w-44 max-w-[54%] shrink-0'
+            }`}
+          >
+            <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              ref={mobileSearchInputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setMobileSearchOpen(true)}
+              onBlur={() => setMobileSearchOpen(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  mobileSearchInputRef.current?.blur()
+                  setMobileSearchOpen(false)
+                }
+              }}
+              placeholder={t('searchLibrary')}
+              className={`h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)] ${
+                mobileSearchOpen || query ? 'pr-8' : 'pr-3'
+              }`}
+            />
+            {(mobileSearchOpen || query) && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQuery('')
+                  mobileSearchInputRef.current?.blur()
+                  setMobileSearchOpen(false)
+                }}
+                aria-label={t('close') || 'Close'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+              >
+                <IoClose className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Shelf tabs — mobile only */}
-      <div className="no-scrollbar -mx-4 mb-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:-mx-8 md:px-8 lg:hidden">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5 lg:hidden">
         {shelfNav.map((s) => {
           const active = shelf === s.key
           const Icon = s.icon
@@ -1290,7 +1337,7 @@ export default function LibraryScreen() {
       </div>
 
       {/* Collection chips — mobile only. Own (editable) or another user's (view/filter only). */}
-      {(visibleCollections.length > 0 || (!readOnly && creatingUnder === 'root')) && (
+      {(!readOnly || visibleCollections.length > 0) && (
         <div className="mb-2 lg:hidden">
           {colSearchOpen && (
             <input
@@ -1391,7 +1438,7 @@ export default function LibraryScreen() {
       )}
 
       {/* List chips — mobile only */}
-      {!readOnly && (lists.length > 0 || creatingList) && (
+      {!readOnly && (
         <div className="mb-2.5 lg:hidden">
           <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 md:-mx-8 md:px-8">
             <Link
@@ -1439,22 +1486,14 @@ export default function LibraryScreen() {
                 className="flex shrink-0 items-center gap-1 rounded-full border border-dashed border-[var(--border-subtle)] px-3 py-1 text-xs text-[var(--text-muted)]"
               >
                 <IoAdd className="h-3 w-3" />
-                New
+                {t('listsNewList') || 'New list'}
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Stats strip — compact unified bar on mobile, card grid on sm+ */}
-      <div className="mb-3 grid grid-cols-5 divide-x divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] py-2 sm:hidden">
-        {statCards.map((s) => (
-          <div key={s.label} className="flex min-w-0 flex-col items-center px-1 text-center">
-            <p className="text-sm font-bold leading-tight text-[var(--text)]">{s.value}</p>
-            <p className="mt-0.5 max-w-full truncate text-[9px] uppercase tracking-tight text-[var(--text-muted)]">{s.label}</p>
-          </div>
-        ))}
-      </div>
+      {/* Stats strip — desktop only */}
       <div className="mb-6 hidden grid-cols-3 gap-3 sm:grid md:grid-cols-5">
         {statCards.map((s) => (
           <div
@@ -1469,14 +1508,14 @@ export default function LibraryScreen() {
 
       {/* Toolbar */}
       <div className="mb-3.5 flex flex-wrap items-center gap-1.5 sm:mb-6 sm:gap-2">
-        {/* Local library search */}
-        <div className="relative w-full sm:w-56">
+        {/* Local library search — desktop (on mobile it sits inline in the header) */}
+        <div className="relative hidden sm:block sm:w-56">
           <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchLibrary')}
-            className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)] sm:h-10"
+            className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
           />
         </div>
 
