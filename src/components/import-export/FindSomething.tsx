@@ -33,15 +33,15 @@ const MOODS: Mood[] = [
 ]
 
 // defines timeline stops for era selection
-type Era = { key: string; label: string; sub: string; test: (y: number) => boolean }
+type Era = { key: string; label: string; sub: string; yearMin?: number; yearMax?: number; test: (y: number) => boolean }
 const ERAS: Era[] = [
   { key: 'any', label: 'Any era', sub: '∞', test: () => true },
-  { key: 'classic', label: 'Classic', sub: 'before 1980', test: (y) => y > 0 && y < 1980 },
-  { key: '80s', label: '80s', sub: '1980–89', test: (y) => y >= 1980 && y <= 1989 },
-  { key: '90s', label: '90s', sub: '1990–99', test: (y) => y >= 1990 && y <= 1999 },
-  { key: '00s', label: '2000s', sub: '2000–09', test: (y) => y >= 2000 && y <= 2009 },
-  { key: '10s', label: '2010s', sub: '2010–19', test: (y) => y >= 2010 && y <= 2019 },
-  { key: 'now', label: 'Right now', sub: '2020+', test: (y) => y >= 2020 },
+  { key: 'classic', label: 'Classic', sub: 'before 1980', yearMax: 1979, test: (y) => y > 0 && y < 1980 },
+  { key: '80s', label: '80s', sub: '1980–89', yearMin: 1980, yearMax: 1989, test: (y) => y >= 1980 && y <= 1989 },
+  { key: '90s', label: '90s', sub: '1990–99', yearMin: 1990, yearMax: 1999, test: (y) => y >= 1990 && y <= 1999 },
+  { key: '00s', label: '2000s', sub: '2000–09', yearMin: 2000, yearMax: 2009, test: (y) => y >= 2000 && y <= 2009 },
+  { key: '10s', label: '2010s', sub: '2010–19', yearMin: 2010, yearMax: 2019, test: (y) => y >= 2010 && y <= 2019 },
+  { key: 'now', label: 'Right now', sub: '2020+', yearMin: 2020, test: (y) => y >= 2020 },
 ]
 
 const TYPE_OPTS: { key: 'any' | MediaType; label: string; icon: IconType }[] = [
@@ -183,7 +183,9 @@ export default function FindSomething({ t }: { t: Translate }) {
   const [open, setOpen] = useState(!!persisted)
   const [pool, setPool] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [dealing, setDealing] = useState(false)
   const loadedRef = useRef(false)
+  const dealSeqRef = useRef(0)
 
   const [sel, setSel] = useState<Selection>(persisted?.sel ?? freshSelection)
   const [view, setView] = useState<'wizard' | 'cards'>(persisted?.view ?? 'wizard')
@@ -272,14 +274,48 @@ export default function FindSomething({ t }: { t: Translate }) {
   const openModal = () => { setOpen(true); setView('wizard'); setStep(0) }
   const close = () => setOpen(false)
 
-  const deal = (selection: Selection) => {
+  const deal = async (selection: Selection) => {
+    const seq = ++dealSeqRef.current
+    setDealing(true)
+    setFlipped(new Set())
+    setRevealOrder([])
+    setView('cards')
+
+    // Build WALRUS constraint payload from the wizard selection:
+    // genres = explicit genres + mood keywords (matched against WALRUS's lowercased genres set).
+    const genreSet = new Set<string>()
+    for (const g of selection.genres) genreSet.add(norm(g))
+    for (const key of selection.moods) {
+      const m = MOODS.find((x) => x.key === key)
+      if (m) for (const kw of m.keywords) genreSet.add(norm(kw))
+    }
+    const eraDef = ERAS.find((e) => e.key === selection.era) ?? ERAS[0]
+
+    const res = await discoverService.draw({
+      type: selection.type === 'any' ? undefined : selection.type,
+      genres: [...genreSet],
+      yearMin: eraDef.yearMin,
+      yearMax: eraDef.yearMax,
+      exclude: [...lastDrawRef.current],
+      limit: HAND_SIZE,
+    })
+
+    if (seq !== dealSeqRef.current) return
+
+    if (res.walrus && res.items.length > 0) {
+      lastDrawRef.current = new Set(res.items.map((i) => i.id))
+      setDraw(res.items)
+      setWidened(res.widened)
+      setDealing(false)
+      return
+    }
+
+    // Fallback to local pool when WALRUS is unavailable.
     const { items, widened: w } = drawHand(pool, selection, lastDrawRef.current)
     lastDrawRef.current = new Set(items.map((i) => i.id))
     setDraw(items)
     setWidened(w)
-    setFlipped(new Set())
-    setRevealOrder([])
-    setView('cards')
+    setDealing(false)
   }
 
   // moves to the next stage or deals the hand if finished
@@ -337,7 +373,7 @@ export default function FindSomething({ t }: { t: Translate }) {
             {/* renders central interactive stage */}
             <div className="relative flex-1 overflow-y-auto">
               <div className="flex min-h-full flex-col items-center justify-center px-6 py-4 text-center sm:py-10">
-                {loading ? (
+                {loading || dealing ? (
                   <LoadingDeck />
                 ) : view === 'wizard' ? (
                   pool.length === 0 ? (

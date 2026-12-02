@@ -144,4 +144,38 @@ export const discoverService = {
       return []
     }
   },
+
+  async draw(params: {
+    type?: MediaType
+    genres?: string[]
+    yearMin?: number
+    yearMax?: number
+    exclude?: string[]
+    limit?: number
+  }): Promise<{ items: CatalogItem[]; widened: boolean; walrus: boolean }> {
+    try {
+      const res = await authedFetch('/api/discover/draw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: params.type ?? '',
+          genres: params.genres ?? [],
+          year_min: params.yearMin ?? 0,
+          year_max: params.yearMax ?? 0,
+          exclude: params.exclude ?? [],
+          limit: params.limit ?? 4,
+        }),
+        cache: 'no-store',
+      })
+      if (!res.ok) return { items: [], widened: false, walrus: false }
+      const d = (await res.json()) as { items?: BackendMedia[]; widened?: boolean; walrus?: boolean }
+      return {
+        items: (d.items ?? []).map(mapMedia),
+        widened: !!d.widened,
+        walrus: !!d.walrus,
+      }
+    } catch {
+      return { items: [], widened: false, walrus: false }
+    }
+  },
 }
