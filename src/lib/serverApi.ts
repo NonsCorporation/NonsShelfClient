@@ -176,7 +176,7 @@ export async function getPublicDiscoverSnapshot(): Promise<DiscoverSnapshot> {
     getJson<{ items?: CatalogBackendMedia[] }>('/api/discover/hero'),
     getJson<{ items?: CatalogBackendMedia[] }>('/api/discover/trending'),
     getJson<{
-      people?: { key: string; name: string; role: 'author' | 'director'; uuid?: string; works?: CatalogBackendMedia[] }[]
+      people?: { key: string; name: string; role: string; uuid?: string; photo_url?: string; works?: CatalogBackendMedia[] }[]
     }>('/api/discover/people'),
     getJson<{ lists?: CuratedListDiscoverEntry[] }>('/api/lists/discover?limit=8'),
   ])
@@ -189,6 +189,7 @@ export async function getPublicDiscoverSnapshot(): Promise<DiscoverSnapshot> {
       name: p.name,
       role: p.role,
       uuid: p.uuid || undefined,
+      photoUrl: p.photo_url || undefined,
       works: (p.works ?? []).map(mapMedia),
     })),
     lists: listsRes?.lists ?? [],

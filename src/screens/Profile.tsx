@@ -47,11 +47,11 @@ import {
   type FriendshipStatus,
 } from '../services/friendshipService'
 import InfoTooltip from '@/components/ui/InfoTooltip'
+import { LuLibrary } from 'react-icons/lu'
 import {
   IoSettingsOutline,
   IoGridOutline,
   IoLocationOutline,
-  IoLibraryOutline,
   IoStar,
   IoFolderOutline,
   IoPeopleOutline,
@@ -906,7 +906,7 @@ export default function ProfilePage() {
           to={`/u/${encodeURIComponent(profile.handle)}/library`}
           className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary"
         >
-          <IoLibraryOutline className="h-4 w-4" />
+          <LuLibrary className="h-4 w-4" />
           {t('openFullLibrary')}
         </Link>
       </div>

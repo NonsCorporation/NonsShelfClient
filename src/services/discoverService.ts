@@ -11,8 +11,9 @@ export type DiscoverGenre = { genre: string; items: CatalogItem[] }
 export type DiscoverPerson = {
   key: string
   name: string
-  role: 'author' | 'director'
+  role: string
   uuid?: string
+  photoUrl?: string
   works: CatalogItem[]
 }
 
@@ -129,13 +130,14 @@ export const discoverService = {
       const res = await authedFetch(`/api/discover/people${scope(type)}`, noCache)
       if (!res.ok) return []
       const d = (await res.json()) as {
-        people?: { key: string; name: string; role: 'author' | 'director'; uuid?: string; works?: BackendMedia[] }[]
+        people?: { key: string; name: string; role: string; uuid?: string; photo_url?: string; works?: BackendMedia[] }[]
       }
       return (d.people ?? []).map((p) => ({
         key: p.key,
         name: p.name,
         role: p.role,
         uuid: p.uuid || undefined,
+        photoUrl: p.photo_url || undefined,
         works: (p.works ?? []).map(mapMedia),
       }))
     } catch {

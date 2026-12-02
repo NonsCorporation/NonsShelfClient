@@ -831,8 +831,12 @@ function PersonCard({ person, big, t }: { person: Creator; big?: boolean; t: Tra
             <img src={w.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
           </div>
         ))}
-        <div className={`relative z-10 flex-shrink-0 overflow-hidden rounded-full border-4 border-[var(--container)] shadow-xl ${big ? 'h-20 w-20' : 'h-14 w-14'}`}>
-          <BoringAvatar size={big ? 80 : 56} name={person.uuid || person.name} />
+        <div className={`relative z-10 flex-shrink-0 overflow-hidden rounded-full border-4 border-[var(--container)] bg-[var(--container-2)] shadow-xl ${big ? 'h-20 w-20' : 'h-14 w-14'}`}>
+          {person.photoUrl ? (
+            <img src={person.photoUrl} alt={person.name} loading="lazy" className="h-full w-full object-cover object-top" />
+          ) : (
+            <BoringAvatar size={big ? 80 : 56} name={person.uuid || person.name} />
+          )}
         </div>
       </div>
 
