@@ -9,6 +9,7 @@ import FindSomething from '@/components/import-export/FindSomething'
 import AboutBadge from '@/components/discover/AboutBadge'
 import ListCard from '@/components/discover/ListCard'
 import PopularReviews from '@/components/discover/PopularReviews'
+import ForYouRail from '@/components/discover/ForYouRail'
 import BoringAvatar from '@/components/ui/BoringAvatar'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import FinishModal from '@/components/reading/FinishModal'
@@ -465,6 +466,9 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
         <div className="animate-fade-up">
           {/* ── Cinematic hero carousel ── */}
           <HeroCarousel items={hero} canAdd={isAuthenticated} statusOf={statusOf} onStatusChange={handleStatusChange} t={t} />
+
+          {/* ── Personalized WALRUS "For You" rail (auto-hides when WALRUS is unset) ── */}
+          <ForYouRail />
 
           {/* ── Explore by genre — leads the page; genres are the primary way
               in, with matching curated lists surfaced as "sublists" once a
