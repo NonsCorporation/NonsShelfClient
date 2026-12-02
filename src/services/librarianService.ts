@@ -391,6 +391,14 @@ export const librarianService = {
     ) as Promise<Episode>
   },
 
+  // Fetch new episodes of a series from TMDB right now (editors). Only episodes the
+  // catalog lacks are added; returns how many were, and the series' new total.
+  async refreshEpisodes(mediaId: string | number): Promise<{ added: number; total: number }> {
+    return (await jsonOrThrow(
+      await authedFetch(`/api/media/${mediaId}/episodes/refresh`, { method: 'POST' }),
+    )) as { added: number; total: number }
+  },
+
   async deleteEpisode(mediaId: string, episodeId: number): Promise<void> {
     await jsonOrThrow(
       await authedFetch(`/api/media/${mediaId}/episodes/${episodeId}`, { method: 'DELETE' }),

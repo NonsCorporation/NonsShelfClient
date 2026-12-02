@@ -58,6 +58,7 @@ import {
   IoBookmarksOutline,
   IoChatbubbleOutline,
   IoLogInOutline,
+  IoRefreshOutline,
 } from 'react-icons/io5'
 import { useLanguage } from '../contexts/LanguageContext'
 import { usePreferences } from '../contexts/PreferencesContext'
@@ -209,6 +210,9 @@ export default function MediaOnePage({
   const [noteEditText, setNoteEditText] = useState('')
   const [noteSaving, setNoteSaving] = useState(false)
   const [episodesOpen, setEpisodesOpen] = useState(false)
+  // Editors: "fetch new episodes" from TMDB — progress and the last answer.
+  const [fetchingEpisodes, setFetchingEpisodes] = useState(false)
+  const [episodesNotice, setEpisodesNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [commPage, setCommPage] = useState(0)
   const [commSort, setCommSort] = useState<CommSort>('newest')
   const [commWithReview, setCommWithReview] = useState(false)
@@ -515,6 +519,26 @@ export default function MediaOnePage({
       return { ...prev, watched: next, watched_count: Object.keys(next).length }
     })
     await authedFetch(`/api/episodes/${episodeId}/watch`, { method: watched ? 'PUT' : 'DELETE' })
+  }
+
+  // Editors (librarians): ask TMDB for episodes the catalog doesn't have yet.
+  const fetchNewEpisodes = async () => {
+    if (!item || fetchingEpisodes) return
+    setFetchingEpisodes(true)
+    setEpisodesNotice(null)
+    try {
+      const r = await librarianService.refreshEpisodes(item.id)
+      if (r.added > 0) {
+        const d = await authedFetch(`/api/media/${id}/episodes`).then((x) => (x.ok ? x.json() : null))
+        if (d) setEpisodes(d)
+      }
+      setEpisodesNotice({ ok: true, text: r.added > 0 ? t('episodesAdded', { count: r.added }) : t('noNewEpisodes') })
+    } catch (e) {
+      setEpisodesNotice({ ok: false, text: (e as Error).message })
+    } finally {
+      setFetchingEpisodes(false)
+      setTimeout(() => setEpisodesNotice(null), 6000)
+    }
   }
 
   // The first episode (season by season) the user hasn't watched — what the
@@ -1283,7 +1307,7 @@ export default function MediaOnePage({
           {/* Episodes (series), grouped by season, each toggleable as watched.
               Collapsed by default — sits right below cast so it doesn't push
               ratings/reviews off-screen on first load. */}
-          {isSeries && episodes && episodes.total > 0 && (
+          {isSeries && episodes && (episodes.total > 0 || isLibrarian(user?.role)) && (
             <div id="section-episodes" className="scroll-mt-20">
               {/* One clear card: the title, how far you are, and a way in. The
                   list below opens from here (and from the "Episodes" chip). */}
@@ -1317,7 +1341,7 @@ export default function MediaOnePage({
                 </button>
 
                 {/* Next up: tick the next episode without opening the list. */}
-                {canInteract && (
+                {canInteract && episodes.total > 0 && (
                   <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
                     {nextEpisode ? (
                       <>
@@ -1342,6 +1366,23 @@ export default function MediaOnePage({
                         {t('epAllWatched')}
                       </span>
                     )}
+                  </div>
+                )}
+
+                {/* Editors: pull episodes TMDB has and the catalog lacks. */}
+                {isLibrarian(user?.role) && (
+                  <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
+                    <span role="status" className={`min-w-0 flex-1 text-xs ${episodesNotice && !episodesNotice.ok ? 'text-red-400' : 'text-[var(--text-muted)]'}`}>
+                      {episodesNotice?.text}
+                    </span>
+                    <button
+                      onClick={() => void fetchNewEpisodes()}
+                      disabled={fetchingEpisodes}
+                      className="flex min-h-[40px] flex-shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)] disabled:opacity-60"
+                    >
+                      <IoRefreshOutline className={`h-4 w-4 ${fetchingEpisodes ? 'animate-spin' : ''}`} />
+                      {t('fetchNewEpisodes')}
+                    </button>
                   </div>
                 )}
               </div>
