@@ -55,7 +55,10 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const cookieStore = await cookies()
-  const hasSessionHint = cookieStore.has('access_token') || cookieStore.has('refresh_token')
+  const hasSessionHint =
+    cookieStore.has('access_token') ||
+    cookieStore.has('refresh_token') ||
+    cookieStore.has('someshelf_logged_in')
   const initialDiscover = hasSessionHint ? undefined : await getPublicDiscoverSnapshot()
 
   return (

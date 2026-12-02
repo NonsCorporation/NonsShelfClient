@@ -16,7 +16,7 @@ const TICK_MS = 15000
 // time, each for its own stretch (an hour by default). Until an admin has set any
 // up — or if the server can't be reached — the built-in "tell us your wishes" pill
 // shows, as it always has.
-export default function HomeBubble({ full = false }: { full?: boolean }) {
+export default function HomeBubble({ full = false, hidden = false }: { full?: boolean; hidden?: boolean }) {
   const { t } = useLanguage()
   const [data, setData] = useState<ActiveBubbles | null | undefined>(undefined)
   const [dismissed, setDismissed] = useState<Set<number>>(new Set())
@@ -45,7 +45,7 @@ export default function HomeBubble({ full = false }: { full?: boolean }) {
     }
   }, [])
 
-  if (data === undefined) return null // still asking; don't flash the built-in one
+  if (hidden || data === undefined) return null // still asking or feed still loading; don't flash or shift
 
   if (data === null || !data.any) {
     return (

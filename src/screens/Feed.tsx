@@ -95,6 +95,7 @@ export default function FeedPage() {
   // finishing a book) even when activityPage itself hasn't changed.
   const [activityRefreshKey, setActivityRefreshKey] = useState(0)
   const [activityLoading, setActivityLoading] = useState(false)
+  const [activityLoaded, setActivityLoaded] = useState(false)
   const [finishItem, setFinishItem] = useState<MediaItem | null>(null)
   const [dnfItem, setDnfItem] = useState<MediaItem | null>(null)
   // The viewer's yearly reading challenge, shown as the last card in the
@@ -202,7 +203,10 @@ export default function FeedPage() {
         applyActivity(res)
       })
       .finally(() => {
-        if (!cancelled) setActivityLoading(false)
+        if (!cancelled) {
+          setActivityLoading(false)
+          setActivityLoaded(true)
+        }
       })
     return () => {
       cancelled = true
@@ -360,6 +364,10 @@ export default function FeedPage() {
     return rows
   }, [activity, activityPage, discoverBlocks])
   const hasCards = stream.some((r) => r.kind === 'card')
+  // Keep the entire feed in its ghost-skeleton state until auth, library items,
+  // and the first activity page have all resolved — prevents intermediate pops
+  // (PostComposer, InProgressSection, or the invite-friends empty state).
+  const isFeedLoading = !me || loading || !activityLoaded
 
   return (
     <Layout>
@@ -371,7 +379,7 @@ export default function FeedPage() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8">
       <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
       {/* Currently watching / reading */}
-      {!loading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
+      {!isFeedLoading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
         <InProgressSection
           items={inProgress}
           allItems={items}
@@ -389,7 +397,7 @@ export default function FeedPage() {
       )}
 
       {/* Nudge to start something when nothing's in progress but the wishlist isn't empty */}
-      {!loading && inProgress.length === 0 && newestWishlist && (
+      {!isFeedLoading && inProgress.length === 0 && newestWishlist && (
         <Link
           to={mediaPath(newestWishlist)}
           className="group mb-6 flex items-center gap-3 rounded-2xl bg-[var(--surface)] p-3 transition-colors hover:bg-[var(--surface-hover)] lg:mb-0 lg:mt-3"
@@ -407,8 +415,8 @@ export default function FeedPage() {
 
       {/* Phones: the same prompt as the desktop header, right under "currently
           reading" (the header row it sits in on desktop is hidden here). */}
-      <div className="mb-5 lg:hidden">
-        <HomeBubble full />
+      <div className="mb-5 empty:hidden lg:hidden">
+        <HomeBubble full hidden={isFeedLoading} />
       </div>
 
       </aside>
@@ -419,16 +427,20 @@ export default function FeedPage() {
             friend avatars + ghost settings icon on the right. */}
         <div className="mb-5 flex items-center justify-between gap-3 px-0.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-sm font-medium text-[var(--text-muted)]">
-              {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
-            </h1>
-            <div className="hidden lg:block">
-              <HomeBubble />
+            {isFeedLoading ? (
+              <div className="h-4 w-36 animate-pulse rounded bg-[var(--surface-active)]" />
+            ) : (
+              <h1 className="text-sm font-medium text-[var(--text-muted)]">
+                {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
+              </h1>
+            )}
+            <div className="hidden empty:hidden lg:block">
+              <HomeBubble hidden={isFeedLoading} />
             </div>
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-2.5">
-            {!loading && activityTotal > 0 && recentFriends.length > 0 && (
+            {!isFeedLoading && activityTotal > 0 && recentFriends.length > 0 && (
               <div className="flex items-center -space-x-1.5">
                 {recentFriends.slice(0, 6).map((f) => (
                   <Link
@@ -457,9 +469,9 @@ export default function FeedPage() {
           </div>
         </div>
 
-        <PostComposer onPosted={load} />
+        {!isFeedLoading && <PostComposer onPosted={load} />}
 
-        {loading ? (
+        {isFeedLoading ? (
           <div className="flex flex-col gap-6">
             {Array.from({ length: 4 }).map((_, i) => (
               <ActivityCardSkeleton key={i} />

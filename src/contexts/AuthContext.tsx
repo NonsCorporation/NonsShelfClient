@@ -58,6 +58,18 @@ async function fetchMe(): Promise<LibraryUser | null> {
   }
 }
 
+// First-party hint cookie so the Next.js server can tell a signed-in refresh
+// apart from a logged-out visitor even when the API's HttpOnly auth cookies
+// live on a different origin/subdomain.
+function setSessionHintCookie(loggedIn: boolean) {
+  if (typeof document === 'undefined') return
+  if (loggedIn) {
+    document.cookie = 'someshelf_logged_in=1; path=/; max-age=2592000; SameSite=Lax'
+  } else {
+    document.cookie = 'someshelf_logged_in=; path=/; max-age=0; SameSite=Lax'
+  }
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<LibraryUser | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,12 +77,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // When a token refresh ultimately fails, the session is gone — drop the
     // user so RequireAuth falls back to the login screen, no page reload needed.
-    setOnSessionExpired(() => setUser(null))
+    setOnSessionExpired(() => {
+      setSessionHintCookie(false)
+      setUser(null)
+    })
 
     let cancelled = false
     fetchMe()
       .then((u) => {
-        if (!cancelled) setUser(u)
+        if (cancelled) return
+        setSessionHintCookie(!!u)
+        setUser(u)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -86,12 +103,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // The server revokes the refresh token and clears both cookies.
       await logoutRequest()
     } finally {
+      setSessionHintCookie(false)
       setUser(null)
     }
   }, [])
 
   const refreshUser = useCallback(async () => {
-    setUser(await fetchMe())
+    const u = await fetchMe()
+    setSessionHintCookie(!!u)
+    setUser(u)
   }, [])
 
   return (
