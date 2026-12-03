@@ -478,6 +478,81 @@ export default function ProfilePage() {
     else setMsgError(r.code === 'messages_not_allowed' ? t('chatNotAllowed') : r.error)
   }
 
+  // Follow · friendship · message as one connected bar. Which friendship
+  // segment shows depends on the request state; Message is icon-only.
+  const relationshipBar = () => {
+    const seg = (extra: string) =>
+      `flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${extra}`
+    const plain = 'bg-[var(--surface)] text-[var(--text)] hover:text-nonsprimary'
+    const muted = 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+    const primary = 'bg-nonsprimary text-white hover:bg-nonsprimaryfocus'
+    return (
+      <>
+        <div className="flex divide-x divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+          <button onClick={toggleFollow} disabled={relBusy} className={seg(followingUser ? plain : primary)}>
+            {followingUser ? <IoCheckmarkOutline className="h-3.5 w-3.5" /> : <IoAddOutline className="h-3.5 w-3.5" />}
+            {followingUser ? t('following') : t('follow')}
+          </button>
+
+          {friendship.status === 'none' && (
+            <button onClick={addFriend} disabled={relBusy} className={seg(plain)}>
+              <IoPersonAddOutline className="h-3.5 w-3.5" />
+              {t('addFriend')}
+            </button>
+          )}
+
+          {friendship.status === 'pending' && friendship.isRequester && (
+            <button onClick={cancelRequest} disabled={relBusy} title={t('friendRequestHint')} className={seg(muted)}>
+              <IoCloseOutline className="h-3.5 w-3.5" />
+              {t('cancelRequest')}
+            </button>
+          )}
+
+          {friendship.status === 'pending' && !friendship.isRequester && (
+            <>
+              <button onClick={acceptRequest} disabled={relBusy} className={seg(primary)}>
+                <IoCheckmarkOutline className="h-3.5 w-3.5" />
+                {t('acceptRequest')}
+              </button>
+              <button
+                onClick={declineRequest}
+                disabled={relBusy}
+                aria-label={t('declineRequest')}
+                title={t('declineRequest')}
+                className={`${seg(muted)} !flex-none !px-3.5`}
+              >
+                <IoCloseOutline className="h-4 w-4" />
+              </button>
+            </>
+          )}
+
+          {friendship.status === 'accepted' && (
+            <button
+              onClick={unfriend}
+              disabled={relBusy}
+              title={t('removeFriend')}
+              className={seg('bg-[var(--primary-soft)] text-nonsprimary hover:bg-[var(--primary-ring)]')}
+            >
+              <IoCheckmarkCircleOutline className="h-3.5 w-3.5" />
+              {t('friendsLabel')}
+            </button>
+          )}
+
+          <button
+            onClick={() => void messageUser()}
+            disabled={msgBusy}
+            aria-label={t('chatMessageButton')}
+            title={t('chatMessageButton')}
+            className={`${seg(plain)} !flex-none !px-4`}
+          >
+            <IoChatbubbleEllipsesOutline className="h-4 w-4" />
+          </button>
+        </div>
+        {msgError && <p role="alert" className="mt-2 text-xs text-red-400">{msgError}</p>}
+      </>
+    )
+  }
+
   if (loading) {
     return (
       <Layout>
@@ -702,92 +777,11 @@ export default function ProfilePage() {
             {/* Relationship — follow (one-directional) + friend request
                 (mutual accept), both against nons-server, independent of
                 each other. */}
-            {!isSelf && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  onClick={toggleFollow}
-                  disabled={relBusy}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                    followingUser
-                      ? 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text)] hover:text-nonsprimary'
-                      : 'bg-nonsprimary text-white hover:bg-nonsprimaryfocus'
-                  }`}
-                >
-                  {followingUser ? <IoCheckmarkOutline className="h-3.5 w-3.5" /> : <IoAddOutline className="h-3.5 w-3.5" />}
-                  {followingUser ? t('following') : t('follow')}
-                </button>
-
-                {friendship.status === 'none' && (
-                  <button
-                    onClick={addFriend}
-                    disabled={relBusy}
-                    className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:opacity-50"
-                  >
-                    <IoPersonAddOutline className="h-3.5 w-3.5" />
-                    {t('addFriend')}
-                  </button>
-                )}
-
-                {friendship.status === 'pending' && friendship.isRequester && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <button
-                      onClick={cancelRequest}
-                      disabled={relBusy}
-                      className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)] disabled:opacity-50"
-                    >
-                      <IoCloseOutline className="h-3.5 w-3.5" />
-                      {t('cancelRequest')}
-                    </button>
-                    <InfoTooltip text={t('friendRequestHint')} />
-                  </span>
-                )}
-
-                {friendship.status === 'pending' && !friendship.isRequester && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <button
-                      onClick={acceptRequest}
-                      disabled={relBusy}
-                      className="flex items-center gap-1.5 rounded-lg bg-nonsprimary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-nonsprimaryfocus disabled:opacity-50"
-                    >
-                      <IoCheckmarkOutline className="h-3.5 w-3.5" />
-                      {t('acceptRequest')}
-                    </button>
-                    <button
-                      onClick={declineRequest}
-                      disabled={relBusy}
-                      className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)] disabled:opacity-50"
-                    >
-                      <IoCloseOutline className="h-3.5 w-3.5" />
-                      {t('declineRequest')}
-                    </button>
-                  </span>
-                )}
-
-                {friendship.status === 'accepted' && (
-                  <button
-                    onClick={unfriend}
-                    disabled={relBusy}
-                    title={t('removeFriend')}
-                    className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-medium text-nonsprimary transition-colors hover:bg-[var(--primary-ring)] disabled:opacity-50"
-                  >
-                    <IoCheckmarkCircleOutline className="h-3.5 w-3.5" />
-                    {t('friendsLabel')}
-                  </button>
-                )}
-
-                <button
-                  onClick={() => void messageUser()}
-                  disabled={msgBusy}
-                  className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:opacity-50"
-                >
-                  <IoChatbubbleEllipsesOutline className="h-3.5 w-3.5" />
-                  {t('chatMessageButton')}
-                </button>
-              </div>
-            )}
-            {!isSelf && msgError && <p role="alert" className="mt-2 text-xs text-red-400">{msgError}</p>}
+            {!isSelf && <div className="mt-3 hidden sm:block sm:max-w-sm">{relationshipBar()}</div>}
           </div>
         </div>
+        {/* Phones: the relationship bar spans the whole card instead of the narrow column beside the avatar */}
+        {!isSelf && <div className="mt-4 sm:hidden">{relationshipBar()}</div>}
       </div>
 
       {friendsBlock('mobile')}
