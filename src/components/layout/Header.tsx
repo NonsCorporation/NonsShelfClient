@@ -15,6 +15,7 @@ import {
   IoLogOutOutline,
   IoNotificationsOutline,
   IoPencilOutline,
+  IoPeopleOutline,
   IoPersonOutline,
   IoSearchOutline,
   IoShieldCheckmarkOutline,
@@ -225,6 +226,14 @@ export default function Header() {
                       <IoPencilOutline className="h-4 w-4" />
                       {t('editProfile')}
                     </Link>
+                    <Link
+                      to="/friends"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                    >
+                      <IoPeopleOutline className="h-4 w-4" />
+                      {t('friendsLabel')}
+                    </Link>
                     {user?.role === 'admin' && (
                       <Link
                         to="/admin"
@@ -430,6 +439,14 @@ export default function Header() {
                         )}
                       </span>
                       {t('notifications') || 'Notifications'}
+                    </Link>
+                    <Link
+                      to="/friends"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                    >
+                      <IoPeopleOutline className="h-4 w-4" />
+                      {t('friendsLabel')}
                     </Link>
                   </>
                 )}

@@ -12,6 +12,7 @@ const PRIVATE = [
   '/statistics',
   '/notifications',
   '/messages',
+  '/friends',
   '/welcome',
   '/librarian',
   '/librarians',

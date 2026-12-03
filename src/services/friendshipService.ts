@@ -1,4 +1,4 @@
-import { authedFetch } from '../lib/api'
+import { authedFetch, PLATFORM_API_URL } from '../lib/api'
 
 export type FriendshipState = 'none' | 'pending' | 'accepted' | 'rejected'
 
@@ -68,4 +68,36 @@ export async function follow(username: string): Promise<boolean> {
 export async function unfollow(username: string): Promise<boolean> {
   const res = await authedFetch(`/api/follow/${encodeURIComponent(username)}`, { method: 'DELETE' })
   return res.ok
+}
+
+export type FriendEntry = {
+  username: string
+  name: string
+  avatarUrl?: string
+  userId: number
+}
+
+export type FriendList = 'friends' | 'pending' | 'sent'
+
+/** The caller's friends, incoming requests ('pending') or outgoing requests
+ *  ('sent'). username/name/avatar always describe the *other* person. */
+export async function listFriendships(kind: FriendList, meId: number): Promise<FriendEntry[]> {
+  try {
+    const res = await authedFetch(`/api/friendships/${kind}?limit=200`)
+    if (!res.ok) return []
+    const body = (await res.json()) as {
+      friendships?: { requester_id: number; addressee_id: number; username?: string; name?: string; avatar_url?: string }[]
+    }
+    return (body.friendships ?? [])
+      .filter((f) => f.username)
+      .map((f) => ({
+        username: f.username!,
+        name: f.name || f.username!,
+        // Avatars may be nons-relative paths (/img/avatars/…).
+        avatarUrl: f.avatar_url?.startsWith('/') ? `${PLATFORM_API_URL}${f.avatar_url}` : f.avatar_url,
+        userId: f.requester_id === meId ? f.addressee_id : f.requester_id,
+      }))
+  } catch {
+    return []
+  }
 }
