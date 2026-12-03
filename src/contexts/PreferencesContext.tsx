@@ -19,6 +19,11 @@ const resolveTheme = (theme: Theme): 'light' | 'dark' =>
 export type FeedBlock = 'progress' | 'challenge' | 'stats' | 'trending' | 'discover'
 export const FEED_BLOCKS: FeedBlock[] = ['progress', 'challenge', 'stats', 'trending', 'discover']
 const FEED_BLOCKS_KEY = 'nons_feed_blocks'
+const FEED_DEFAULT_TAB_KEY = 'nons_feed_default_tab'
+const FEED_ORDER_KEY = 'nons_feed_order'
+
+export type FeedDefaultTab = 'foryou' | 'friends'
+export type FeedOrder = 'relevance' | 'chronological'
 const DEFAULT_FEED_BLOCKS: Record<FeedBlock, boolean> = {
   progress: true,
   challenge: true,
@@ -60,6 +65,14 @@ interface PreferencesContextType {
   /** Which of the feed's blocks (in progress / challenge / stats / trending / discovery rails) are shown. */
   feedBlocks: Record<FeedBlock, boolean>
   setFeedBlockVisible: (block: FeedBlock, value: boolean) => void
+  /** Which feed tab opens when the URL doesn't pick one. */
+  feedDefaultTab: FeedDefaultTab
+  setFeedDefaultTab: (value: FeedDefaultTab) => void
+  /** How the feed is ordered: ranked by relevance (WALRUS taste + freshness) or newest first. */
+  feedOrder: FeedOrder
+  setFeedOrder: (value: FeedOrder) => void
+  /** True once the persisted (localStorage) feed preferences have been read. */
+  feedPrefsReady: boolean
   /** Color scheme: 'system' follows the OS preference; light/dark pin it. */
   theme: Theme
   setTheme: (value: Theme) => void
@@ -82,6 +95,10 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
   const [showActivityReactions, setShowActivityReactionsState] = useState<boolean>(true)
   const [feedBlocks, setFeedBlocksState] = useState<Record<FeedBlock, boolean>>(DEFAULT_FEED_BLOCKS)
 
+  const [feedDefaultTab, setFeedDefaultTabState] = useState<FeedDefaultTab>('foryou')
+  const [feedOrder, setFeedOrderState] = useState<FeedOrder>('relevance')
+  const [feedPrefsReady, setFeedPrefsReady] = useState(false)
+
   useEffect(() => {
     const storedInProgress = localStorage.getItem(STORAGE_KEY)
     if (storedInProgress === 'false') setShowInProgressState(false)
@@ -102,6 +119,12 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       // ignore malformed localStorage value
     }
+
+    const storedTab = localStorage.getItem(FEED_DEFAULT_TAB_KEY)
+    if (storedTab === 'friends' || storedTab === 'foryou') setFeedDefaultTabState(storedTab)
+    const storedOrder = localStorage.getItem(FEED_ORDER_KEY)
+    if (storedOrder === 'relevance' || storedOrder === 'chronological') setFeedOrderState(storedOrder)
+    setFeedPrefsReady(true)
   }, [])
 
   // Load the signed-in user's saved privacy settings from the server;
@@ -165,6 +188,16 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     })
   }
 
+  const setFeedDefaultTab = (value: FeedDefaultTab) => {
+    setFeedDefaultTabState(value)
+    if (typeof window !== 'undefined') localStorage.setItem(FEED_DEFAULT_TAB_KEY, value)
+  }
+
+  const setFeedOrder = (value: FeedOrder) => {
+    setFeedOrderState(value)
+    if (typeof window !== 'undefined') localStorage.setItem(FEED_ORDER_KEY, value)
+  }
+
   return (
     <PreferencesContext.Provider
       value={{
@@ -176,6 +209,11 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
         setPreferredMediaLang,
         feedBlocks,
         setFeedBlockVisible,
+        feedDefaultTab,
+        setFeedDefaultTab,
+        feedOrder,
+        setFeedOrder,
+        feedPrefsReady,
         theme,
         setTheme,
         showActivityReactions,

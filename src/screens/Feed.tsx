@@ -8,6 +8,7 @@ import ActivityCard from '@/components/feed/ActivityCard'
 import PostCard from '@/components/feed/PostCard'
 import PostComposer from '@/components/feed/PostComposer'
 import BecauseYouLikedRail from '@/components/feed/BecauseYouLikedRail'
+import ForYouRail from '@/components/discover/ForYouRail'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
 import HomeBubble from '@/components/feed/HomeBubble'
@@ -15,7 +16,7 @@ import ProgressModal from '@/components/reading/ProgressModal'
 import FinishModal from '@/components/reading/FinishModal'
 import DnfModal from '@/components/reading/DnfModal'
 import { libraryService } from '../services/libraryService'
-import { activityService } from '../services/activityService'
+import { activityService, getForYouActivity } from '../services/activityService'
 import { challengeService } from '../services/challengeService'
 import { isYearlyReadingGoal, challengeYear } from '../lib/challenge'
 import type { Activity, ActivityPage } from '../services/activityService'
@@ -37,7 +38,7 @@ import { mediaPath } from '../lib/paths'
 import { isHorizon } from '../lib/horizon'
 import {
   IoPeopleOutline, IoArrowForward, IoLinkOutline,
-  IoCheckmark, IoBookOutline, IoSettingsOutline, IoBulb,
+  IoCheckmark, IoBookOutline, IoSettingsOutline, IoBulb, IoSparklesOutline, IoTimeOutline,
 } from 'react-icons/io5'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import TypeBadge from '@/components/badges/TypeBadge'
@@ -66,6 +67,7 @@ function dayBucket(at: number): DayBucket {
 // Discovery rails are slotted into the activity stream after these many cards
 // (1-based), in order — so the first page reads post, post, rail, post, ….
 const DISCOVER_INSERT_AFTER = [2, 6, 10, 14]
+type FeedTab = 'foryou' | 'friends'
 type DiscoverBlockId = 'popular' | 'reviews' | 'friends' | 'releases' | 'lists'
 
 // One flat row of the rendered activity stream.
@@ -77,11 +79,14 @@ type StreamRow =
 export default function FeedPage() {
   const { t } = useLanguage()
   const { user } = useAuth()
-  const { feedBlocks } = usePreferences()
+  const { feedBlocks, feedDefaultTab, feedOrder, setFeedOrder, feedPrefsReady } = usePreferences()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // ?post= is a post's uuid (older links carry the numeric id — both match).
   const focusPost = searchParams.get('post') || null
+  // ?tab= picks the tab explicitly; without it the user's default tab applies.
+  const tabParam = searchParams.get('tab')
+  const tab: FeedTab = tabParam === 'friends' || tabParam === 'foryou' ? tabParam : feedDefaultTab
   // Zero-based, mirrors ?page= (1-based, param omitted on page 1) — same
   // convention as Library.tsx so back/forward and deep-links to a given
   // page work without extra client state.
@@ -96,6 +101,8 @@ export default function FeedPage() {
   const [activityRefreshKey, setActivityRefreshKey] = useState(0)
   const [activityLoading, setActivityLoading] = useState(false)
   const [activityLoaded, setActivityLoaded] = useState(false)
+  // Which tab the cards in `activity` belong to — until it matches `tab` the list shows skeletons, not the other tab's cards.
+  const [loadedTab, setLoadedTab] = useState<FeedTab | null>(null)
   const [finishItem, setFinishItem] = useState<MediaItem | null>(null)
   const [dnfItem, setDnfItem] = useState<MediaItem | null>(null)
   // The viewer's yearly reading challenge, shown as the last card in the
@@ -190,17 +197,21 @@ export default function FeedPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me])
 
-  // Friends activity — refetched whenever the URL page param changes (or
+  // The current tab's activity — refetched whenever the URL tab/page param changes (or
   // load() forces a refresh via activityRefreshKey).
   useEffect(() => {
-    if (!me) return
+    if (!me || !feedPrefsReady) return
     let cancelled = false
     setActivityLoading(true)
-    activityService
-      .getFriendsActivity(me, activityPage, ACTIVITY_PER_PAGE)
+    const request =
+      tab === 'friends'
+        ? activityService.getFriendsActivity(me, activityPage, ACTIVITY_PER_PAGE, feedOrder)
+        : getForYouActivity(me, activityPage, ACTIVITY_PER_PAGE, feedOrder)
+    request
       .then((res) => {
         if (cancelled) return
         applyActivity(res)
+        setLoadedTab(tab)
       })
       .finally(() => {
         if (!cancelled) {
@@ -211,7 +222,7 @@ export default function FeedPage() {
     return () => {
       cancelled = true
     }
-  }, [me, activityPage, activityRefreshKey, applyActivity])
+  }, [me, tab, activityPage, activityRefreshKey, applyActivity, feedOrder, feedPrefsReady])
 
   // When arriving via a ?post= deep-link, scroll to and highlight that card.
   useEffect(() => {
@@ -228,6 +239,17 @@ export default function FeedPage() {
     if (page === 0) next.delete('page')
     else next.set('page', String(page + 1))
     setSearchParams(next, { replace: true })
+  }
+
+  // Switch tab: the URL owns it (and resets to page 1).
+  const goToTab = (next: FeedTab) => {
+    if (next === tab) return
+    const params = new URLSearchParams(searchParams)
+    params.delete('page')
+    // The default tab keeps a clean URL; the other one is spelled out.
+    if (next === feedDefaultTab) params.delete('tab')
+    else params.set('tab', next)
+    setSearchParams(params, { replace: true, scroll: false })
   }
 
   const activityPageCount = Math.ceil(activityTotal / ACTIVITY_PER_PAGE)
@@ -297,7 +319,7 @@ export default function FeedPage() {
     return [...seen.values()].slice(0, 14)
   }, [activity])
 
-  const friendPicks = useMemo(() => friendPicksFrom(activity, me?.handle), [activity, me])
+  const friendPicks = useMemo(() => (tab === 'friends' && loadedTab === 'friends' ? friendPicksFrom(activity, me?.handle) : []), [activity, me, tab, loadedTab])
 
   // Which discovery rails to show, in order. Empty ones are dropped rather than
   // rendered as blank panels; while the data loads a single skeleton holds the
@@ -305,14 +327,18 @@ export default function FeedPage() {
   const discoverBlocks = useMemo<DiscoverBlockId[]>(() => {
     if (!feedBlocks.discover) return []
     const ids: DiscoverBlockId[] = []
+    // From friends: just the picks drawn from those friends' own activity.
+    if (tab === 'friends') {
+      if (friendPicks.length >= 2) ids.push('friends')
+      return ids
+    }
     const sp = discover?.spotlights
     if (!discover || (sp && (sp.book.length || sp.movie.length || sp.series.length))) ids.push('popular')
     ids.push('reviews') // self-fetching; renders nothing until a review has reactions
-    if (friendPicks.length >= 2) ids.push('friends')
     if (discover && discover.releases.length > 0) ids.push('releases')
     if (discover && discover.lists.length > 0) ids.push('lists')
     return ids
-  }, [feedBlocks.discover, discover, friendPicks])
+  }, [feedBlocks.discover, discover, friendPicks, tab])
 
   const renderDiscoverBlock = (id: DiscoverBlockId) => {
     switch (id) {
@@ -342,7 +368,7 @@ export default function FeedPage() {
   // after fixed card counts. Rails only ride along on the first page, and any
   // that didn't find a slot (a short or filtered page) trail the last card.
   const stream = useMemo<StreamRow[]>(() => {
-    const visible = activity
+    const visible = loadedTab === tab ? activity : []
     const blocks = activityPage === 0 ? discoverBlocks : []
     const rows: StreamRow[] = []
     let bucket: DayBucket | null = null
@@ -362,7 +388,7 @@ export default function FeedPage() {
     }
     while (nextBlock < blocks.length) rows.push({ kind: 'block', id: blocks[nextBlock++] })
     return rows
-  }, [activity, activityPage, discoverBlocks])
+  }, [activity, activityPage, discoverBlocks, loadedTab, tab])
   const hasCards = stream.some((r) => r.kind === 'card')
   // Keep the entire feed in its ghost-skeleton state until auth, library items,
   // and the first activity page have all resolved — prevents intermediate pops
@@ -440,7 +466,7 @@ export default function FeedPage() {
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-2.5">
-            {!isFeedLoading && activityTotal > 0 && recentFriends.length > 0 && (
+            {!isFeedLoading && tab === 'friends' && loadedTab === 'friends' && activityTotal > 0 && recentFriends.length > 0 && (
               <div className="flex items-center -space-x-1.5">
                 {recentFriends.slice(0, 6).map((f) => (
                   <Link
@@ -458,26 +484,59 @@ export default function FeedPage() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+
+        {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
+        {!isFeedLoading && (
+          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
+          <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
+            {(['foryou', 'friends'] as const).map((k) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => goToTab(k)}
+                className={`relative px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+                  tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {t(k === 'foryou' ? 'feedTabForYou' : 'feedTabFriends')}
+                {tab === k && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-nonsprimary" />}
+              </button>
+            ))}
+          </div>
+          <div className="mb-1 flex flex-shrink-0 items-center gap-1">
+            <button
+              onClick={() => setFeedOrder(feedOrder === 'relevance' ? 'chronological' : 'relevance')}
+              title={t('feedOrderTitle')}
+              aria-label={t('feedOrderTitle')}
+              className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+            >
+              {feedOrder === 'relevance' ? <IoSparklesOutline className="h-[15px] w-[15px]" /> : <IoTimeOutline className="h-[15px] w-[15px]" />}
+              <span className="hidden sm:inline">{t(feedOrder === 'relevance' ? 'feedOrderRelevance' : 'feedOrderChronological')}</span>
+            </button>
             <button
               onClick={() => setSettingsOpen(true)}
               aria-label={t('settingsTitle')}
               title={t('settingsTitle')}
-              className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] lg:flex"
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
             >
               <IoSettingsOutline className="h-[17px] w-[17px]" />
-            </button>
+              </button>
           </div>
-        </div>
+          </div>
+        )}
 
         {!isFeedLoading && <PostComposer onPosted={load} />}
 
-        {isFeedLoading ? (
+        {isFeedLoading || loadedTab !== tab ? (
           <div className="flex flex-col gap-6">
             {Array.from({ length: 4 }).map((_, i) => (
               <ActivityCardSkeleton key={i} />
             ))}
           </div>
-        ) : activityTotal === 0 ? (
+        ) : activityTotal === 0 && tab === 'friends' ? (
           <div className="flex flex-col gap-4">
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[var(--surface)] px-4 py-12 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary-soft)]">
@@ -497,13 +556,18 @@ export default function FeedPage() {
               {t(invited ? 'copied' : 'copyInviteLink')}
             </button>
           </div>
-          {/* No friends' posts yet — the rails carry the page instead. */}
-          {stream.map((row) => row.kind === 'block' && <div key={`block-${row.id}`} className="empty:hidden">{renderDiscoverBlock(row.id)}</div>)}
+          <button
+            onClick={() => goToTab('foryou')}
+            className="mx-auto text-xs font-medium text-nonsprimary hover:underline"
+          >
+            {t('feedSeeForYou')}
+          </button>
           </div>
         ) : (
           <div className={`animate-fade-up flex flex-col gap-6 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
+            {tab === 'foryou' && <ForYouRail />}
             {!hasCards && (
-              <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t('noResults')}</p>
+              <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t(tab === 'friends' ? 'noResults' : 'feedForYouEmpty')}</p>
             )}
             {stream.map((row) => {
               if (row.kind === 'divider') {

@@ -169,6 +169,9 @@ type Friendship = {
   horizon?: boolean // the other user has Horizon
 }
 
+/** Feed ordering: newest first, or ranked by relevance (server-side, WALRUS-backed). */
+export type FeedSort = 'relevance' | 'chronological'
+
 // nons-library-server GET /api/activity
 type ActivityEvent = {
   user_id: number
@@ -378,7 +381,7 @@ export type ActivityPage = { items: Activity[]; total: number }
 export interface IActivityService {
   /** One page of library activity of the user + their nons friends, newest
    *  first. `page` is zero-based. */
-  getFriendsActivity(me: FeedSelf, page?: number, perPage?: number): Promise<ActivityPage>
+  getFriendsActivity(me: FeedSelf, page?: number, perPage?: number, order?: FeedSort): Promise<ActivityPage>
   /** Publish a standalone rich-text post to the caller's feed. */
   createPost(body: string, official?: boolean): Promise<boolean>
 }
@@ -393,11 +396,12 @@ class ApiActivityService implements IActivityService {
     return res.ok
   }
 
-  async getFriendsActivity(me: FeedSelf, page = 0, perPage = 20): Promise<ActivityPage> {
+  async getFriendsActivity(me: FeedSelf, page = 0, perPage = 20, order: FeedSort = 'chronological'): Promise<ActivityPage> {
     const friends = await getFriendUsers(me)
 
     const ids = [...friends.keys()].join(',')
     const params = new URLSearchParams({ user_ids: ids, limit: String(perPage), offset: String(page * perPage) })
+    if (order === 'relevance') params.set('sort', 'relevance')
     const res = await authedFetch(`/api/activity?${params}`)
     if (!res.ok) return { items: [], total: 0 }
     const body = await res.json()
@@ -453,6 +457,39 @@ export async function getUserActivity(
       .map((e) => toActivity(e, { ...userInfo, ...(e.user_role ? { role: e.user_role } : {}) })),
     total: body.total ?? 0,
   }
+}
+
+/** The "For you" feed: recent public activity from people outside the viewer's
+ *  friends (the server drops the viewer and anyone whose activity setting hides
+ *  it), newest first. `page` is zero-based. */
+export async function getForYouActivity(me: FeedSelf, page = 0, perPage = 20, order: FeedSort = 'relevance'): Promise<ActivityPage> {
+  const friends = await getFriendUsers(me)
+  const params = new URLSearchParams({
+    exclude: [...friends.keys()].join(','),
+    limit: String(perPage),
+    offset: String(page * perPage),
+  })
+  if (order === 'relevance') params.set('sort', 'relevance')
+  const res = await authedFetch(`/api/activity/for-you?${params}`)
+  if (!res.ok) return { items: [], total: 0 }
+  const body = await res.json()
+  const events: ActivityEvent[] = body.items ?? []
+  const items = events.filter(renderable).map((e) => {
+    const handle = e.author?.username || ''
+    const user: Activity['user'] = e.official
+      ? { name: 'SomeShelf', handle: '', color: '#6768ab' }
+      : {
+          name: e.author?.name || handle || 'User',
+          handle,
+          color: colorFor(handle || String(e.user_id)),
+          uuid: e.author?.uuid || undefined,
+          avatarUrl: nonsAvatar(e.author?.avatar_url),
+          role: e.author?.role || e.user_role || undefined,
+          horizon: isHorizon(e.author?.horizon),
+        }
+    return toActivity(e, user, friends)
+  })
+  return { items, total: body.total ?? items.length }
 }
 
 /** Fetch a single feed post by its public UUID (or numeric id) for /post/<uuid>. */
