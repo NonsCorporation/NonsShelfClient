@@ -363,6 +363,7 @@ export const ro = {
   officialChallenges: 'Provocări',
   officialBingos: 'Bingo',
   officialLists: 'Liste',
+  noListsYet: 'Nu există încă liste.',
   officialPosts: 'Postări',
   officialEmpty: 'Încă nu e nimic oficial aici.',
   readingGoalTitle: 'Provocarea de lectură {year}',

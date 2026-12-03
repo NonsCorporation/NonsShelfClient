@@ -363,6 +363,7 @@ export const en = {
   officialChallenges: 'Challenges',
   officialBingos: 'Bingos',
   officialLists: 'Lists',
+  noListsYet: 'No lists yet.',
   officialPosts: 'Posts',
   officialEmpty: 'Nothing official here yet.',
   readingGoalTitle: '{year} Reading Challenge',

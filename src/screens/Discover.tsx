@@ -60,7 +60,7 @@ const roleLabel = (t: Translate, role: string) => {
 type Creator = DiscoverPerson
 
 type TypeFilter = 'all' | MediaType
-type PageTab = 'discover' | 'challenges' | 'bingo'
+type PageTab = 'discover' | 'lists' | 'challenges' | 'bingo'
 
 export type InitialDiscoverData = {
   hero?: CatalogItem[]
@@ -80,7 +80,8 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
   // reload and back/forward.
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const pageTab: PageTab = tabParam === 'challenges' ? 'challenges' : tabParam === 'bingo' ? 'bingo' : 'discover'
+  const pageTab: PageTab =
+    tabParam === 'challenges' ? 'challenges' : tabParam === 'bingo' ? 'bingo' : tabParam === 'lists' ? 'lists' : 'discover'
   const showCreateChallenge = pageTab === 'challenges' && searchParams.has('create') && isAuthenticated
   const setPageTab = (tab: PageTab) => {
     const next = new URLSearchParams(searchParams)
@@ -128,6 +129,12 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
   const [added, setAdded] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(!hasInitial)
   const [finishItem, setFinishItem] = useState<CatalogItem | null>(null)
+
+  // Lists tab — official + community lists, fetched lazily on first open.
+  const [officialLists, setOfficialLists] = useState<CuratedListDiscoverEntry[]>([])
+  const [communityLists, setCommunityLists] = useState<CuratedListDiscoverEntry[]>([])
+  const [listsLoading, setListsLoading] = useState(false)
+  const [listsLoaded, setListsLoaded] = useState(false)
 
   // Challenges tab — fetched lazily, only once the tab is actually opened.
   const [challenges, setChallenges] = useState<Challenge[]>([])
@@ -201,6 +208,26 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
   useEffect(() => {
     listService.discoverLists(8).then(setCuratedLists).catch(() => {})
   }, [])
+
+  // Lists tab — loaded the first time it's opened (official lists first, then
+  // the most substantial community ones, minus any already shown as official).
+  useEffect(() => {
+    if (pageTab !== 'lists' || listsLoaded) return
+    let cancelled = false
+    setListsLoading(true)
+    Promise.all([
+      listService.officialLists().catch(() => [] as CuratedListDiscoverEntry[]),
+      listService.discoverLists(30).catch(() => [] as CuratedListDiscoverEntry[]),
+    ]).then(([official, community]) => {
+      if (cancelled) return
+      const officialIds = new Set(official.map((l) => l.id))
+      setOfficialLists(official)
+      setCommunityLists(community.filter((l) => !officialIds.has(l.id)))
+      setListsLoaded(true)
+      setListsLoading(false)
+    })
+    return () => { cancelled = true; setListsLoading(false) }
+  }, [pageTab, listsLoaded])
 
   // Universes (franchises) — shared catalog data, not scoped by type/filter.
   useEffect(() => {
@@ -322,6 +349,7 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
 
   const pageTabs: { key: PageTab; label: string }[] = [
     { key: 'discover', label: t('discover') },
+    { key: 'lists', label: t('lists') },
     { key: 'challenges', label: t('challenges') },
     { key: 'bingo', label: t('bingo') },
   ]
@@ -386,6 +414,8 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
 
       {pageTab === 'bingo' ? (
         <BingoTab />
+      ) : pageTab === 'lists' ? (
+        <ListsTab official={officialLists} community={communityLists} loading={listsLoading || !listsLoaded} t={t} />
       ) : pageTab === 'challenges' ? (
         <div>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -887,6 +917,62 @@ function CuratedListsRail({ lists }: { lists: CuratedListDiscoverEntry[] }) {
         ))}
       </div>
     </section>
+  )
+}
+
+// Lists tab — every public list in one place: the site's official lists first,
+// then the most substantial community ones.
+function ListsTab({
+  official,
+  community,
+  loading,
+  t,
+}: {
+  official: CuratedListDiscoverEntry[]
+  community: CuratedListDiscoverEntry[]
+  loading: boolean
+  t: Translate
+}) {
+  if (loading) {
+    return (
+      <div className="grid animate-pulse grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="aspect-[4/5] rounded-2xl bg-[var(--container-2)]" />
+        ))}
+      </div>
+    )
+  }
+  if (official.length === 0 && community.length === 0) {
+    return <p className="py-10 text-center text-sm text-[var(--text-muted)]">{t('noListsYet') || 'No lists yet.'}</p>
+  }
+  const grid = (items: CuratedListDiscoverEntry[]) => (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map((l) => (
+        <ListCard key={l.id} list={l} />
+      ))}
+    </div>
+  )
+  return (
+    <div>
+      {official.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-tight text-[var(--text)]">
+            <IoLayersOutline className="h-4 w-4 text-nonsprimaryfocus" />
+            {t('officialLists')}
+          </h2>
+          {grid(official)}
+        </section>
+      )}
+      {community.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-tight text-[var(--text)]">
+            <IoLayersOutline className="h-4 w-4 text-nonsprimaryfocus" />
+            {t('curatedLists')}
+          </h2>
+          {grid(community)}
+        </section>
+      )}
+    </div>
   )
 }
 

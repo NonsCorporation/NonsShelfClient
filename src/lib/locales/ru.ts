@@ -363,6 +363,7 @@ export const ru = {
   officialChallenges: 'Челленджи',
   officialBingos: 'Бинго',
   officialLists: 'Списки',
+  noListsYet: 'Списков пока нет.',
   officialPosts: 'Посты',
   officialEmpty: 'Пока здесь нет ничего официального.',
   readingGoalTitle: 'Читательский вызов {year}',
