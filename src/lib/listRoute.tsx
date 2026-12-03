@@ -29,7 +29,7 @@ export async function buildListMetadata(id: string): Promise<Metadata> {
 
   const firstCover = l.items.find((it) => it.media?.cover_url)?.media?.cover_url
   const rawCover = firstCover ? firstCover.replace(/^http:\/\//i, 'https://') : null
-  const ogImage = { url: rawCover ?? `${SITE_URL}/logo.png`, alt: l.title }
+  const ogImage = { url: rawCover ?? `${SITE_URL}/icons/icon-512.png`, alt: l.title }
 
   return {
     title,

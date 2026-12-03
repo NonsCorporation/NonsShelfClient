@@ -17,7 +17,7 @@ const SITE_JSON_LD = JSON.stringify({
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/logo.png`,
+        url: `${SITE_URL}/icons/icon-512.png`,
       },
       description:
         "SomeShelf is an ad-free social library to track books, films, and TV series, rate and review them, and see what friends are reading and watching.",
