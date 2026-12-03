@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { getPublicPerson, type PublicPerson } from './serverApi'
 import { parseLang } from './mediaLocalize'
 import { OG_LOCALES } from './mediaRoute'
+import { LOCALES, OG_LOCALE, type Locale } from './i18n'
+import { getLocale, localeUrl, pageUrl, wantedLang } from './seo'
 import { lifeSpan, nameForLang, personLangs } from './personLocalize'
 
 // SEO for person pages (/p/<uuid>): <title>, description, OpenGraph/Twitter
@@ -54,12 +56,13 @@ function kindsPhrase(d: PublicPerson, tpl: Tpl): string {
 }
 
 export async function buildPersonMetadata(uuid: string, rawLang?: string | string[]): Promise<Metadata> {
+  const locale = await getLocale()
   const d = await getPublicPerson(uuid)
   if (!d) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
   const langs = personLangs(d.person, d.aliases)
-  const lang = resolvePersonLang(d, rawLang)
-  const tpl = TPL[lang] ?? TPL.en
+  const lang = resolvePersonLang(d, wantedLang(rawLang, locale))
+  const tpl = TPL[lang || locale] ?? TPL.en
   const name = nameForLang(d.person, d.aliases, lang)
   const life = lifeSpan(d.person)
   const kinds = kindsPhrase(d, tpl)
@@ -72,8 +75,8 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
   // describes the default and English pages; other languages get the localized line.
   const description = ((!lang || lang === 'en') && d.person.bio ? d.person.bio : generated).slice(0, 165)
 
-  const baseUrl = `${SITE_URL}/p/${d.person.uuid}`
-  const url = lang ? `${baseUrl}?lang=${lang}` : baseUrl
+  const path = `/p/${d.person.uuid}`
+  const url = pageUrl(path, lang, locale)
   const ogImage = {
     url: `${SITE_URL}/api/og/person/${d.person.uuid}${lang ? `?lang=${lang}` : ''}`,
     width: 1200,
@@ -81,16 +84,16 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
     alt: name,
   }
 
+  // Every UI language has its own URL (/ru/p/…); other languages the person has a name in are ?lang=xx.
   const languages: Record<string, string> = {}
-  if (langs.length) {
-    for (const l of langs) languages[l] = `${baseUrl}?lang=${l}`
-    languages['x-default'] = baseUrl
-  }
+  for (const l of langs) languages[l] = pageUrl(path, l, locale)
+  for (const l of LOCALES) languages[l] = localeUrl(path, l)
+  languages['x-default'] = localeUrl(path, 'en')
 
   return {
     title,
     description,
-    alternates: { canonical: url, ...(langs.length ? { languages } : {}) },
+    alternates: { canonical: url, languages },
     openGraph: {
       title,
       description,
@@ -98,20 +101,20 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
       siteName: 'SomeShelf',
       images: [ogImage],
       type: 'profile',
-      ...(lang && OG_LOCALES[lang] ? { locale: OG_LOCALES[lang] } : {}),
-      ...(langs.length
-        ? { alternateLocale: langs.filter((l) => l !== lang && OG_LOCALES[l]).map((l) => OG_LOCALES[l]) }
-        : {}),
+      locale: OG_LOCALES[lang || locale] ?? OG_LOCALE[locale],
+      alternateLocale: [...new Set([...LOCALES, ...langs])]
+        .filter((l) => l !== (lang || locale) && OG_LOCALES[l])
+        .map((l) => OG_LOCALES[l]),
     },
     twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   }
 }
 
 /** schema.org Person + BreadcrumbList + notable works ItemList, serialized safely. */
-export function personJsonLd(d: PublicPerson, rawLang?: string | string[]): string {
-  const lang = resolvePersonLang(d, rawLang)
+export function personJsonLd(d: PublicPerson, rawLang: string | string[] | undefined, locale: Locale): string {
+  const lang = resolvePersonLang(d, wantedLang(rawLang, locale))
   const name = nameForLang(d.person, d.aliases, lang)
-  const url = `${SITE_URL}/p/${d.person.uuid}${lang ? `?lang=${lang}` : ''}`
+  const url = pageUrl(`/p/${d.person.uuid}`, lang, locale)
   const others = [...new Set([d.person.name, ...d.aliases.map((a) => a.name)].filter((n) => n && n !== name))]
   const roles = [...new Set(d.credits.map((c) => c.role).filter(Boolean))]
   const jobTitle = roles.length

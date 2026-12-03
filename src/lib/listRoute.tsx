@@ -3,18 +3,29 @@ import { notFound } from 'next/navigation'
 import { getPublicList } from './serverApi'
 import ListDetailScreen from '@/screens/ListDetail'
 import type { CuratedListDetail } from '@/types'
+import { getLocale, localeAlternates, localeUrl } from './seo'
+import { LOCALES, OG_LOCALE, type Locale } from './i18n'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com').replace(/\/+$/, '')
 
+const BY: Record<Locale, string> = { en: 'by', ru: 'от', ro: 'de' }
+const FALLBACK: Record<Locale, (n: number) => string> = {
+  en: (n) => `A curated list of ${n} title${n !== 1 ? 's' : ''} on SomeShelf.`,
+  ru: (n) => `Подборка из ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'произведения' : 'произведений'} на SomeShelf.`,
+  ro: (n) => `O listă curatoriată de ${n} ${n === 1 ? 'titlu' : 'titluri'} pe SomeShelf.`,
+}
+
 export async function buildListMetadata(id: string): Promise<Metadata> {
+  const locale = await getLocale()
   const l = await getPublicList(id)
   if (!l) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
-  const title = l.owner_username ? `${l.title} by @${l.owner_username} | SomeShelf` : `${l.title} | SomeShelf`
+  const title = l.owner_username ? `${l.title} ${BY[locale]} @${l.owner_username} | SomeShelf` : `${l.title} | SomeShelf`
   const description = (
-    l.description || `A curated list of ${l.count} title${l.count !== 1 ? 's' : ''} on SomeShelf.`
+    l.description || FALLBACK[locale](l.count)
   ).slice(0, 165)
-  const url = `${SITE_URL}/list/${l.uuid}`
+  const path = `/list/${l.uuid}`
+  const url = localeUrl(path, locale)
 
   const firstCover = l.items.find((it) => it.media?.cover_url)?.media?.cover_url
   const rawCover = firstCover ? firstCover.replace(/^http:\/\//i, 'https://') : null
@@ -23,8 +34,17 @@ export async function buildListMetadata(id: string): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: 'SomeShelf', images: [ogImage], type: 'website' },
+    alternates: localeAlternates(path, locale),
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: 'SomeShelf',
+      images: [ogImage],
+      type: 'website',
+      locale: OG_LOCALE[locale],
+      alternateLocale: LOCALES.filter((x) => x !== locale).map((x) => OG_LOCALE[x]),
+    },
     twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   }
 }

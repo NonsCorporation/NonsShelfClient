@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPublicMedia, getPublicCredits, getPublicRating } from './serverApi'
 import { toMediaItem, type BackendMedia } from './mediaMap'
-import { parseLang, loadLocalizations, localizedFor, availableLangs } from './mediaLocalize'
+import { loadLocalizations, localizedFor, availableLangs } from './mediaLocalize'
 import { mediaJsonLd } from './jsonld'
 import MediaOne from '@/screens/MediaOne'
+import { LOCALES, OG_LOCALE, type Locale } from './i18n'
+import { getLocale, localeUrl, pageUrl, wantedLang } from './seo'
 
 // Shared server-side rendering for the public book (/b) and film (/m) pages.
 // Both routes are identical at the data level — the catalog row's `type` drives
@@ -30,22 +32,31 @@ function canonicalPath(m: BackendMedia): string {
   return `/${m.type === 'book' ? 'b' : 'm'}/${m.uuid || m.id}`
 }
 
+const BY: Record<Locale, string> = { en: 'by', ru: '—', ro: 'de' }
+const ON_SITE: Record<Locale, (name: string, byline?: string) => string> = {
+  en: (n, b) => `${n}${b ? ` by ${b}` : ''} on SomeShelf — track it, rate it, and read reviews from friends.`,
+  ru: (n, b) => `${n}${b ? ` — ${b}` : ''} на SomeShelf: отмечайте, оценивайте и читайте отзывы друзей.`,
+  ro: (n, b) => `${n}${b ? ` de ${b}` : ''} pe SomeShelf — urmărește, notează și citește recenziile prietenilor.`,
+}
+
 // Per-page <title>/description/OpenGraph for crawlers and social cards.
 export async function buildMediaMetadata(id: string, rawLang?: string | string[]): Promise<Metadata> {
+  const locale = await getLocale()
   const m = await getPublicMedia(id)
   if (!m) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
   const [loc, rating] = await Promise.all([loadLocalizations(m, id), getPublicRating(String(m.id))])
   const langs = availableLangs(m, loc)
-  const localized = localizedFor(m, loc, parseLang(rawLang))
-  const lang = localized ? parseLang(rawLang) : ''
+  const want = wantedLang(rawLang, locale)
+  const localized = localizedFor(m, loc, want)
+  const lang = localized ? want : ''
 
   const name = localized?.title ?? m.title
   const byline = m.type === 'book' ? m.author : m.director
   // Include author/director right in <title> so "Book Title Author" queries match strongly.
   const title =
     m.type === 'book'
-      ? `${name}${byline ? ` by ${byline}` : ''}${m.year ? ` (${m.year})` : ''} | SomeShelf`
+      ? `${name}${byline ? ` ${BY[locale]} ${byline}` : ''}${m.year ? ` (${m.year})` : ''} | SomeShelf`
       : `${name}${m.year ? ` (${m.year})` : ''}${byline ? ` — ${byline}` : ''} | SomeShelf`
 
   // Lead the snippet with the 5-star community score (matching the visible UI) and creator.
@@ -54,11 +65,11 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
   const synopsis =
     localized?.description ||
     m.description ||
-    `${name}${byline ? ` by ${byline}` : ''} on SomeShelf — track it, rate it, and read reviews from friends.`
+    ON_SITE[locale](name, byline)
   const description = (facts ? `${facts} — ${synopsis}` : synopsis).slice(0, 165)
 
-  const baseUrl = `${SITE_URL}${canonicalPath(m)}`
-  const url = lang ? `${baseUrl}?lang=${lang}` : baseUrl
+  const path = canonicalPath(m)
+  const url = pageUrl(path, lang, locale)
 
   // Horizontal 1200x630 card (cover, title, rating, director/author) rendered by
   // /api/og/media/[id]; the image route itself falls back to a brand card.
@@ -69,16 +80,16 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
     alt: byline ? `${name} by ${byline}` : name,
   }
 
+  // Every UI language has its own URL (/ru/b/…); other catalog languages are ?lang=xx.
   const languages: Record<string, string> = {}
-  if (langs.length) {
-    for (const l of langs) languages[l] = `${baseUrl}?lang=${l}`
-    languages['x-default'] = baseUrl
-  }
+  for (const l of langs) languages[l] = pageUrl(path, l, locale)
+  for (const l of LOCALES) languages[l] = localeUrl(path, l)
+  languages['x-default'] = localeUrl(path, 'en')
 
   return {
     title,
     description,
-    alternates: { canonical: url, ...(langs.length ? { languages } : {}) },
+    alternates: { canonical: url, languages },
     openGraph: {
       title,
       description,
@@ -86,10 +97,10 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
       siteName: 'SomeShelf',
       images: [ogImage],
       type: m.type === 'book' ? 'book' : 'website',
-      ...(lang && OG_LOCALES[lang] ? { locale: OG_LOCALES[lang] } : {}),
-      ...(langs.length
-        ? { alternateLocale: langs.filter((l) => l !== lang && OG_LOCALES[l]).map((l) => OG_LOCALES[l]) }
-        : {}),
+      locale: OG_LOCALES[lang || locale] ?? OG_LOCALE[locale],
+      alternateLocale: [...new Set([...LOCALES, ...langs])]
+        .filter((l) => l !== (lang || locale) && OG_LOCALES[l])
+        .map((l) => OG_LOCALES[l]),
     },
     twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   }
@@ -100,6 +111,7 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
 // the server HTML). MediaOne overlays the signed-in user's shelf/rating on the
 // client when there's a session.
 export default async function MediaRoute({ id, lang: rawLang }: { id: string; lang?: string | string[] }) {
+  const locale = await getLocale()
   const media = await getPublicMedia(id)
   if (!media) notFound()
 
@@ -109,12 +121,12 @@ export default async function MediaRoute({ id, lang: rawLang }: { id: string; la
     getPublicRating(String(media.id)),
   ])
 
-  const localized = localizedFor(media, loc, parseLang(rawLang))
-  const lang = localized ? parseLang(rawLang) : ''
+  const want = wantedLang(rawLang, locale)
+  const localized = localizedFor(media, loc, want)
+  const lang = localized ? want : ''
 
   const item = toMediaItem(media)
-  const baseUrl = `${SITE_URL}${canonicalPath(media)}`
-  const url = lang ? `${baseUrl}?lang=${lang}` : baseUrl
+  const url = pageUrl(canonicalPath(media), lang, locale)
   const ldMedia = localized
     ? { ...media, title: localized.title, description: localized.description || media.description }
     : media

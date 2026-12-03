@@ -1,13 +1,8 @@
 import type { Metadata } from 'next'
+import { staticPageMetadata } from '@/lib/seo'
 import Legal from '@/screens/Legal'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com').replace(/\/+$/, '')
-
-export const metadata: Metadata = {
-  title: 'Legal | SomeShelf',
-  description: 'Legal information, terms of service, and privacy policy for SomeShelf.',
-  alternates: { canonical: `${SITE_URL}/legal` },
-}
+export const generateMetadata = (): Promise<Metadata> => staticPageMetadata('legal')
 
 export default function Page() {
   return <Legal />

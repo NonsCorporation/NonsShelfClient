@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Person from '@/screens/Person'
 import { getPublicPerson } from '@/lib/serverApi'
 import { buildPersonMetadata, personJsonLd, resolvePersonLang } from '@/lib/personSeo'
+import { getLocale, wantedLang } from '@/lib/seo'
 
 type Props = {
   params: Promise<{ uuid: string }>
@@ -23,13 +24,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function Page({ params, searchParams }: Props) {
   const { uuid } = await params
   const { lang: rawLang } = await searchParams
+  const locale = await getLocale()
   const data = await getPublicPerson(uuid)
   if (!data) notFound() // a real 404 for crawlers, not a 200 "not found" page
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd(data, rawLang) }} />
-      <Person initialData={data} initialLang={resolvePersonLang(data, rawLang)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd(data, rawLang, locale) }} />
+      <Person initialData={data} initialLang={resolvePersonLang(data, wantedLang(rawLang, locale))} />
     </>
   )
 }

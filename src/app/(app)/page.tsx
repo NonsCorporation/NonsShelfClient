@@ -3,15 +3,11 @@ import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import Home from '@/screens/Home'
 import { getPublicDiscoverSnapshot } from '@/lib/serverApi'
+import { staticPageMetadata } from '@/lib/seo'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com').replace(/\/+$/, '')
-const OG_IMAGE = `${SITE_URL}/img/og.png`
-
-export const metadata: Metadata = {
-  title: 'SomeShelf — Track Books, Movies & Series with Friends',
-  description:
-    'SomeShelf is an ad-free place to track the books, films, and TV series you read and watch, rate and review them, and see what your friends are into.',
-  keywords: [
+export const generateMetadata = (): Promise<Metadata> =>
+  staticPageMetadata('home', {
+    keywords: [
     'SomeShelf',
     'Someshelf',
     'book and film tracker',
@@ -23,35 +19,7 @@ export const metadata: Metadata = {
     'book reviews',
     'shared media catalog',
   ],
-  openGraph: {
-    type: 'website',
-    url: SITE_URL,
-    title: 'SomeShelf — Track Books, Movies & Series with Friends',
-    description:
-      'Track what you read and watch, rate and review books, films and series, and see what your friends are into — without ads.',
-    siteName: 'SomeShelf',
-    locale: 'en_US',
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: 'SomeShelf — Your books and films, all in one shelf.',
-        type: 'image/png',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'SomeShelf — Track Books, Movies & Series with Friends',
-    description:
-      'Track what you read and watch, rate and review books, films and series, and see what your friends are into — without ads.',
-    images: [{ url: OG_IMAGE, alt: 'SomeShelf — Your books and films, all in one shelf.' }],
-  },
-  alternates: {
-    canonical: SITE_URL,
-  },
-}
+  })
 
 export default async function Page() {
   const cookieStore = await cookies()
