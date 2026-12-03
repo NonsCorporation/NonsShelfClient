@@ -972,6 +972,8 @@ export const ru = {
   friendsRequests: "Заявки",
   friendsSent: "Отправленные заявки",
   friendsSearch: "Поиск друзей",
+  friendsNoRequests: "Нет входящих заявок в друзья.",
+  friendsNoSent: "Вы не отправляли заявок в друзья.",
   friendsNoMatch: "Среди друзей ничего не найдено.",
   friendsPageEmpty: "Пока нет друзей. Найдите людей на SomeShelf или отправьте им ссылку-приглашение.",
   friendsActionFailed: "Что-то пошло не так. Попробуйте ещё раз.",

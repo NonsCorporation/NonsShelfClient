@@ -1043,6 +1043,8 @@ export const en = {
   friendsRequests: "Requests",
   friendsSent: "Sent requests",
   friendsSearch: "Search friends",
+  friendsNoRequests: "No incoming friend requests.",
+  friendsNoSent: "You haven't sent any friend requests.",
   friendsNoMatch: "No friends match your search.",
   friendsPageEmpty: "No friends yet. Find people on SomeShelf or send them your invite link.",
   friendsActionFailed: "Something went wrong. Please try again.",

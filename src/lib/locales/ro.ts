@@ -972,6 +972,8 @@ export const ro = {
   friendsRequests: "Cereri",
   friendsSent: "Cereri trimise",
   friendsSearch: "Caută prieteni",
+  friendsNoRequests: "Nu ai cereri de prietenie primite.",
+  friendsNoSent: "Nu ai trimis nicio cerere de prietenie.",
   friendsNoMatch: "Niciun prieten nu se potrivește căutării.",
   friendsPageEmpty: "Încă nu ai prieteni. Găsește oameni pe SomeShelf sau trimite-le linkul de invitație.",
   friendsActionFailed: "Ceva nu a mers. Încearcă din nou.",

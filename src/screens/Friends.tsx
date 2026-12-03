@@ -9,7 +9,7 @@ import { chatRef } from '../components/chat/chatFormat'
 import { useAuth } from '../contexts/AuthContext'
 import { useChat } from '../contexts/ChatContext'
 import { useLanguage } from '../contexts/LanguageContext'
-import { Link, useNavigate } from '@/lib/router'
+import { Link, useNavigate, useSearchParams } from '@/lib/router'
 import {
   acceptFriendRequest,
   cancelFriendRequest,
@@ -45,11 +45,23 @@ function Person({ p, children }: { p: FriendEntry; children?: React.ReactNode })
 const iconBtn =
   'flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] disabled:opacity-50'
 
+type Tab = 'friends' | 'requests' | 'sent'
+const TABS: Tab[] = ['friends', 'requests', 'sent']
+
 export default function FriendsPage() {
   const { t } = useLanguage()
   const { user } = useAuth()
   const { startDirect } = useChat()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab')
+  const tab: Tab = tabParam === 'requests' || tabParam === 'sent' ? tabParam : 'friends'
+  const goToTab = (next: Tab) => {
+    const q = new URLSearchParams(params)
+    if (next === 'friends') q.delete('tab')
+    else q.set('tab', next)
+    setParams(q, { replace: true })
+  }
 
   const [friends, setFriends] = useState<FriendEntry[]>([])
   const [incoming, setIncoming] = useState<FriendEntry[]>([])
@@ -119,9 +131,6 @@ export default function FriendsPage() {
         <div className="mb-6 flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-[var(--text)]">{t('friendsLabel')}</h1>
-            {loaded && friends.length > 0 && (
-              <p className="mt-0.5 text-sm text-[var(--text-muted)]">{friends.length}</p>
-            )}
           </div>
           <Link
             to="/search?tab=users"
@@ -130,6 +139,35 @@ export default function FriendsPage() {
             <IoPersonAddOutline className="h-4 w-4" />
             {t('friendsFind')}
           </Link>
+        </div>
+
+        <div role="tablist" className="no-scrollbar mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)]">
+          {TABS.map((k) => {
+            const count = k === 'friends' ? friends.length : k === 'requests' ? incoming.length : sent.length
+            return (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => goToTab(k)}
+                className={`relative flex flex-shrink-0 items-center gap-1.5 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+                  tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {t(k === 'friends' ? 'friendsLabel' : k === 'requests' ? 'friendsRequests' : 'friendsSent')}
+                {loaded && count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 text-[11px] leading-[18px] ${
+                      k === 'requests' && tab !== k ? 'bg-nonsprimary text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+                {tab === k && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-nonsprimary" />}
+              </button>
+            )
+          })}
         </div>
 
         {error && <p className="mb-4 rounded-xl bg-[var(--surface)] px-4 py-2 text-sm text-red-400">{error}</p>}
@@ -145,11 +183,9 @@ export default function FriendsPage() {
           </ul>
         ) : (
           <>
-            {incoming.length > 0 && (
+            {tab === 'requests' && (
               <section className="mb-8">
-                <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                  {t('friendsRequests')} · {incoming.length}
-                </h2>
+                {incoming.length === 0 && <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t('friendsNoRequests')}</p>}
                 <ul className="flex flex-col gap-0.5">
                   {incoming.map((p) => (
                     <Person key={p.username} p={p}>
@@ -176,7 +212,7 @@ export default function FriendsPage() {
               </section>
             )}
 
-            <section className="mb-8">
+            {tab === 'friends' && <section className="mb-8">
               {friends.length > 6 && (
                 <div className="relative mb-3">
                   <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -231,13 +267,11 @@ export default function FriendsPage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </section>}
 
-            {sent.length > 0 && (
+            {tab === 'sent' && (
               <section className="mb-8">
-                <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                  {t('friendsSent')} · {sent.length}
-                </h2>
+                {sent.length === 0 && <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t('friendsNoSent')}</p>}
                 <ul className="flex flex-col gap-0.5">
                   {sent.map((p) => (
                     <Person key={p.username} p={p}>
