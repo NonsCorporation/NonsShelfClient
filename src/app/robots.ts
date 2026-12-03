@@ -1,5 +1,25 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/sitemap'
+import { LOCALES, localePath } from '@/lib/i18n'
+
+const PRIVATE = [
+  '/api/',
+  '/admin',
+  '/library',
+  '/lists',
+  '/shelf/',
+  '/search',
+  '/statistics',
+  '/notifications',
+  '/messages',
+  '/welcome',
+  '/librarian',
+  '/librarians',
+  '/suggestions',
+  '/calendar',
+  '/u/*/edit',
+  '/u/*/library',
+]
 
 // Everything public (home, discover, about, legal, /b, /m, /p, /list, /series,
 // /franchise, /u profiles) is crawlable; personal/admin app routes and the API
@@ -11,24 +31,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: ['/', '/api/og/'],
-        disallow: [
-          '/api/',
-          '/admin',
-          '/library',
-          '/lists',
-          '/shelf/',
-          '/search',
-          '/statistics',
-          '/notifications',
-          '/messages',
-          '/welcome',
-          '/librarian',
-          '/librarians',
-          '/suggestions',
-          '/calendar',
-          '/u/*/edit',
-          '/u/*/library',
-        ],
+        // The same private routes under each locale prefix (/ru/library, /ro/library, …).
+        disallow: PRIVATE.flatMap((p) => LOCALES.map((l) => localePath(p, l))),
       },
     ],
     // /sitemap.xml is rewritten to /sitemaps/index.xml (next.config.ts).

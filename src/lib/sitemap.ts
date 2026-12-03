@@ -1,10 +1,12 @@
 import 'server-only'
 import { getSitemapPage, type SitemapEntry, type SitemapKind } from './serverApi'
+import { LOCALES } from './i18n'
+import { localeLanguages, localeUrl } from './seo'
 
 // sitemap.xml is an index of per-kind files (a sitemap holds at most 50,000
 // URLs; the API pages at 10,000):
 //   /sitemap.xml            → index
-//   /sitemaps/static.xml    → home, discover, about, legal
+//   /sitemaps/static.xml    → home, discover, about, legal (each in en/ru/ro)
 //   /sitemaps/media-1.xml   → books, films, series (/b/<uuid>, /m/<uuid>)
 //   /sitemaps/people-1.xml  → authors, directors, cast (/p/<uuid>)
 //   /sitemaps/lists-1.xml   → curated lists (/list/<uuid>)
@@ -80,11 +82,22 @@ export async function buildIndex(): Promise<string | null> {
   return indexInFlight
 }
 
-function urlset(urls: { loc: string; lastmod?: string }[]): string {
-  const items = urls
-    .map((u) => `  <url><loc>${xmlEscape(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`)
+// Every page is listed once per UI language (/…, /ru/…, /ro/…), each entry
+// carrying the full set of xhtml:link hreflang alternates (Google's sitemap
+// format for localized pages — the entries must reference each other).
+function urlset(pages: { path: string; lastmod?: string }[]): string {
+  const items = pages
+    .flatMap((p) => {
+      const alternates = Object.entries(localeLanguages(p.path))
+        .map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${xmlEscape(href)}"/>`)
+        .join('')
+      return LOCALES.map(
+        (l) =>
+          `  <url><loc>${xmlEscape(localeUrl(p.path, l))}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}${alternates}</url>`,
+      )
+    })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${items}\n</urlset>\n`
 }
 
 /** One file of the index, by name ("static.xml", "media-2.xml", …); returns
@@ -93,11 +106,11 @@ export async function buildFile(name: string): Promise<{ xml: string } | { statu
   if (name === 'static.xml') {
     return {
       xml: urlset([
-        { loc: `${SITE_URL}/` },
-        { loc: `${SITE_URL}/discover` },
-        { loc: `${SITE_URL}/about` },
-        { loc: `${SITE_URL}/legal/terms` },
-        { loc: `${SITE_URL}/legal/privacy` },
+        { path: '/' },
+        { path: '/discover' },
+        { path: '/about' },
+        { path: '/legal/terms' },
+        { path: '/legal/privacy' },
       ]),
     }
   }
@@ -110,6 +123,6 @@ export async function buildFile(name: string): Promise<{ xml: string } | { statu
   if (!data) return { status: 503 }
   if (data.entries.length === 0) return { status: 404 }
   return {
-    xml: urlset(data.entries.map((e) => ({ loc: `${SITE_URL}${pathFor(kind, e)}`, lastmod: iso(e.updated_at) }))),
+    xml: urlset(data.entries.map((e) => ({ path: pathFor(kind, e), lastmod: iso(e.updated_at) }))),
   }
 }
