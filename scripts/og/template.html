@@ -1,0 +1,40 @@
+<!doctype html><html lang="{{LANG}}"><head><meta charset="utf-8"><style>
+/* latin (U+0000-00FF), latin-ext (ă ș ț …) and cyrillic subsets of Onest; unicode-range picks per glyph. */
+@font-face{font-family:Onest;font-weight:400;src:url({{ROOT}}/assets/fonts/onest-latin-400.woff) format('woff');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Onest;font-weight:700;src:url({{ROOT}}/assets/fonts/onest-latin-700.woff) format('woff');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Onest;font-weight:400 700;src:url({{ROOT}}/assets/fonts/onest-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF}
+@font-face{font-family:Onest;font-weight:400;src:url({{ROOT}}/assets/fonts/onest-cyrillic-400.woff) format('woff');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:700;src:url({{ROOT}}/assets/fonts/onest-cyrillic-700.woff) format('woff');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1200px;height:630px;overflow:hidden;font-family:Onest,system-ui,sans-serif;color:#fff;position:relative;
+ background:
+  radial-gradient(640px 480px at 78% 48%, rgba(120,120,128,.22), transparent 68%),
+  linear-gradient(135deg,#1b1b1e 0%,#111113 55%,#08080a 100%)}
+.vig{position:absolute;inset:0;background:radial-gradient(120% 120% at 50% 50%,transparent 55%,rgba(0,0,0,.45))}
+.floor{position:absolute;left:668px;top:480px;width:480px;height:84px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);filter:blur(10px)}
+.brand{position:absolute;left:64px;top:52px;display:flex;align-items:center;gap:16px}
+.brand img{width:56px;height:56px;flex:none}
+.brand span{font-weight:700;font-size:34px;letter-spacing:-.01em}
+.copy{position:absolute;left:64px;top:172px;width:600px}
+h1{font-weight:700;font-size:56px;line-height:1.08;letter-spacing:-.025em}
+h1 em{font-style:normal;background:linear-gradient(90deg,#f1f1f4,#a9a9b3);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin-top:22px;font-size:23px;line-height:1.45;color:rgba(255,255,255,.66);max-width:500px}
+.pills{display:flex;gap:10px;margin-top:30px}
+.pill{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:18px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.88)}
+.pill i{width:8px;height:8px;border-radius:50%}
+.url{position:absolute;left:64px;bottom:46px;font-size:21px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.02em}
+.fan{position:absolute;left:908px;top:170px;width:0;height:0}
+.card{position:absolute;left:-105px;top:0;width:210px;height:315px;border-radius:14px;overflow:hidden;transform-origin:50% 100%;
+ transform:translate(var(--x),var(--y)) rotate(var(--r));
+ box-shadow:0 30px 60px -12px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.25)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.16),transparent 35%,transparent 70%,rgba(0,0,0,.28))}
+</style></head><body>
+<div class="vig"></div><div class="floor"></div>
+<div class="brand"><img src="{{ROOT}}/public/shelf.svg" alt=""><span>SomeShelf</span></div>
+<div class="copy"><h1>{{H1}}</h1>
+<p>{{TAGLINE}}</p>
+<div class="pills"><div class="pill"><i style="background:#8f90db"></i>{{BOOKS}}</div><div class="pill"><i style="background:#d99a2b"></i>{{FILMS}}</div><div class="pill"><i style="background:#3ec98a"></i>{{SERIES}}</div></div></div>
+<div class="url">someshelf.com</div>
+<div class="fan"><div class="card" style="--r:-12deg;--x:-126px;--y:38px;z-index:1"><img src="{{ROOT}}/public/covers/book-mistborn.jpg"></div><div class="card" style="--r:-6deg;--x:-63px;--y:12px;z-index:2"><img src="{{ROOT}}/public/covers/film-darkknight.jpg"></div><div class="card" style="--r:0deg;--x:0px;--y:-12px;z-index:5"><img src="{{ROOT}}/public/covers/film-inception.jpg"></div><div class="card" style="--r:6deg;--x:63px;--y:12px;z-index:3"><img src="{{ROOT}}/public/covers/book-martian.jpg"></div><div class="card" style="--r:12deg;--x:126px;--y:38px;z-index:2"><img src="{{ROOT}}/public/covers/book-fahrenheit.jpg"></div></div>
+</body></html>
