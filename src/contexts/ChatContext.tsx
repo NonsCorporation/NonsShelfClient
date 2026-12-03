@@ -99,7 +99,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const loadChats = useCallback(async () => {
     const r = await chatApi.listChats()
     if (r.ok) {
-      setChats([...r.data.chats].sort(byActivity))
+      // The server hides 1-on-1 chats that have no messages yet, but one we just
+      // opened from a profile's "Message" button lives only here until the first
+      // message is sent — keep it, or the chat screen would report it as missing.
+      setChats((prev) => {
+        const ids = new Set(r.data.chats.map((c) => c.id))
+        const fresh = prev.filter((c) => c.type === 'direct' && !c.last_message && !ids.has(c.id))
+        return [...r.data.chats, ...fresh].sort(byActivity)
+      })
       setChatsLoaded(true)
     }
   }, [])
