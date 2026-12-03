@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from '@/lib/router'
+import { Link, useNavigate, useSearchParams } from '@/lib/router'
 import Layout from '../components/layout/Layout'
 import MobileHeaderRow from '../components/layout/MobileHeaderRow'
 import CatalogCard from '@/components/media/CatalogCard'
@@ -73,6 +73,7 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
   const { t } = useLanguage()
   const { user: authUser, isAuthenticated, loading: authLoading } = useAuth()
   const { openLogin } = useLoginModal()
+  const navigate = useNavigate()
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   // The page tab and the new-challenge popup live in the URL — /discover?tab=challenges
@@ -415,7 +416,13 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
       {pageTab === 'bingo' ? (
         <BingoTab />
       ) : pageTab === 'lists' ? (
-        <ListsTab official={officialLists} community={communityLists} loading={listsLoading || !listsLoaded} t={t} />
+        <ListsTab
+          official={officialLists}
+          community={communityLists}
+          loading={listsLoading || !listsLoaded}
+          onCreate={() => (isAuthenticated ? navigate('/lists?create') : openLogin('shelf'))}
+          t={t}
+        />
       ) : pageTab === 'challenges' ? (
         <div>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -926,24 +933,46 @@ function ListsTab({
   official,
   community,
   loading,
+  onCreate,
   t,
 }: {
   official: CuratedListDiscoverEntry[]
   community: CuratedListDiscoverEntry[]
   loading: boolean
+  onCreate: () => void
   t: Translate
 }) {
+  const createButton = (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-[var(--text-muted)]">{t('listsPageSubtitle')}</p>
+      <button
+        onClick={onCreate}
+        className="flex flex-shrink-0 items-center gap-1.5 rounded-xl bg-nonsprimary px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-nonsprimaryfocus"
+      >
+        <IoAdd className="h-4 w-4" />
+        {t('listsNewList')}
+      </button>
+    </div>
+  )
   if (loading) {
     return (
-      <div className="grid animate-pulse grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="aspect-[4/5] rounded-2xl bg-[var(--container-2)]" />
-        ))}
+      <div>
+        {createButton}
+        <div className="grid animate-pulse grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="aspect-[4/5] rounded-2xl bg-[var(--container-2)]" />
+          ))}
+        </div>
       </div>
     )
   }
   if (official.length === 0 && community.length === 0) {
-    return <p className="py-10 text-center text-sm text-[var(--text-muted)]">{t('noListsYet') || 'No lists yet.'}</p>
+    return (
+      <div>
+        {createButton}
+        <p className="py-10 text-center text-sm text-[var(--text-muted)]">{t('noListsYet')}</p>
+      </div>
+    )
   }
   const grid = (items: CuratedListDiscoverEntry[]) => (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -954,6 +983,7 @@ function ListsTab({
   )
   return (
     <div>
+      {createButton}
       {official.length > 0 && (
         <section className="mb-10">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-bold tracking-tight text-[var(--text)]">
