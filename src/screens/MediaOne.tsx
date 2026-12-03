@@ -6,6 +6,7 @@ import Layout from '../components/layout/Layout'
 import { DetailPageSkeleton } from '@/components/ui/Skeletons'
 import ConnectionsPanel from '@/components/connections/ConnectionsPanel'
 import RecommendationsPanel from '@/components/media/RecommendationsPanel'
+import type { MediaRecommendations } from '@/services/recommendationService'
 import MediaModal from '@/components/media/MediaModal'
 import ProgressModal from '@/components/reading/ProgressModal'
 import FinishModal from '@/components/reading/FinishModal'
@@ -137,6 +138,8 @@ interface MediaOneProps {
   initialLang?: string
   /** Book edition matching initialLang, preselected for the server render. */
   initialEditionId?: number
+  /** Stored similar titles fetched on the server, so they're links in the HTML. */
+  initialRecommendations?: MediaRecommendations | null
 }
 
 export default function MediaOnePage({
@@ -147,6 +150,7 @@ export default function MediaOnePage({
   initialAltTitles = [],
   initialLang = '',
   initialEditionId,
+  initialRecommendations = null,
 }: MediaOneProps = {}) {
   const { t } = useLanguage()
   const { preferredMediaLang } = usePreferences()
@@ -1610,7 +1614,7 @@ export default function MediaOnePage({
           {mediaNumId && <ConnectionsPanel mediaId={mediaNumId} />}
 
           {/* ── You might also like (AI) ── */}
-          {mediaNumId && <RecommendationsPanel mediaId={mediaNumId} />}
+          {mediaNumId && <RecommendationsPanel mediaId={mediaNumId} initialData={initialRecommendations} />}
 
           {/* ── Reviews & ratings (inline in the main flow) ── */}
           <div id="section-reviews" className="flex scroll-mt-20 flex-col gap-5">

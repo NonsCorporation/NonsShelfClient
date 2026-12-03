@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getPublicMedia, getPublicCredits, getPublicRating } from './serverApi'
+import { getPublicMedia, getPublicCredits, getPublicRating, getPublicRecommendations } from './serverApi'
 import { toMediaItem, type BackendMedia } from './mediaMap'
 import { loadLocalizations, localizedFor, availableLangs } from './mediaLocalize'
 import { mediaJsonLd } from './jsonld'
@@ -115,10 +115,11 @@ export default async function MediaRoute({ id, lang: rawLang }: { id: string; la
   const media = await getPublicMedia(id)
   if (!media) notFound()
 
-  const [credits, loc, rating] = await Promise.all([
+  const [credits, loc, rating, recommendations] = await Promise.all([
     getPublicCredits(id),
     loadLocalizations(media, id),
     getPublicRating(String(media.id)),
+    getPublicRecommendations(String(media.id), locale),
   ])
 
   const want = wantedLang(rawLang, locale)
@@ -143,6 +144,7 @@ export default async function MediaRoute({ id, lang: rawLang }: { id: string; la
         initialCredits={credits}
         initialEditions={loc.editions}
         initialAltTitles={loc.altTitles}
+        initialRecommendations={recommendations}
         initialLang={lang}
         initialEditionId={localized?.editionId}
       />

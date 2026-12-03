@@ -3,6 +3,7 @@ import type { BackendMedia, MediaCredits, Edition } from './mediaMap'
 import type { CuratedListDetail, CuratedListDiscoverEntry, FranchisePageData, SeriesPageData } from '../types'
 import { mapMedia, type BackendMedia as CatalogBackendMedia, type CatalogItem } from '../services/catalogService'
 import type { DiscoverPerson } from '../services/discoverService'
+import type { MediaRecommendations } from '../services/recommendationService'
 
 // Server-side reads of nons-library-server's public catalog endpoints, used to
 // server-render the /b and /m pages for anonymous visitors and crawlers.
@@ -43,6 +44,17 @@ export async function getPublicCredits(id: string): Promise<MediaCredits> {
   return (
     data ?? { cast: [], directors: [], writers: [], authors: [], translators: [] }
   )
+}
+
+/** Stored "you might also like" + "more like this" lists for SSR, so similar
+ *  titles are plain links in the server HTML. `generate=false` makes the API
+ *  read-only: a crawler visiting a page never triggers AI generation. */
+export async function getPublicRecommendations(id: string, locale?: string): Promise<MediaRecommendations | null> {
+  const qs = new URLSearchParams({ generate: 'false' })
+  if (locale) qs.set('locale', locale)
+  const data = await getJson<MediaRecommendations>(`/api/media/${encodeURIComponent(id)}/recommendations?${qs}`)
+  if (!data) return null
+  return { ...data, ai: data.ai ?? [], system: data.system ?? [] }
 }
 
 /** Community score: mean of scored ratings (1..10) and how many there are. */

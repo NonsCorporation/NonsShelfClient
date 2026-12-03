@@ -30,9 +30,16 @@ function splitKnobLabel(k: WalrusKnob): { title?: string; low: string; high: str
 
 // Read-only "You might also like" (AI) + tunable "More like this · WALRUS"
 // rails on a book/film/series page.
-export default function RecommendationsPanel({ mediaId }: { mediaId: string }) {
+export default function RecommendationsPanel({
+  mediaId,
+  initialData = null,
+}: {
+  mediaId: string
+  /** Server-rendered lists: shown at once (and in the HTML for crawlers) until the live fetch lands. */
+  initialData?: MediaRecommendations | null
+}) {
   const { t, language } = useLanguage()
-  const [data, setData] = useState<MediaRecommendations | null>(null)
+  const [data, setData] = useState<MediaRecommendations | null>(initialData)
   const [knobs, setKnobs] = useState<WalrusKnob[]>([])
   const [knobValues, setKnobValues] = useState<Record<string, number>>({})
   const [tuneOpen, setTuneOpen] = useState(false)
@@ -42,8 +49,12 @@ export default function RecommendationsPanel({ mediaId }: { mediaId: string }) {
   const [explainLoading, setExplainLoading] = useState(false)
   const initializedForRef = useRef<string>('')
 
-  // Reset tuning state when navigating to a different media item.
+  // Reset tuning state when navigating to a different media item (not on first
+  // mount, which would throw away the server-rendered lists).
+  const seenMediaRef = useRef(mediaId)
   useEffect(() => {
+    if (seenMediaRef.current === mediaId) return
+    seenMediaRef.current = mediaId
     setData(null)
     setKnobs([])
     setKnobValues({})
