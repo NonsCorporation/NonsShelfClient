@@ -447,6 +447,7 @@ export const ro = {
   roleWriter: 'Scenarist',
   roleAuthor: 'Autor',
   roleTranslator: 'Traducător',
+  roleComposer: 'Compozitor',
   browseByGenre: 'După gen',
   notableNames: 'Nume notabile',
   nTitles: '{n} titluri',

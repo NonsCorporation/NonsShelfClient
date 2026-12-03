@@ -447,6 +447,7 @@ export const ru = {
   roleWriter: 'Сценарист',
   roleAuthor: 'Автор',
   roleTranslator: 'Переводчик',
+  roleComposer: 'Композитор',
   browseByGenre: 'По жанрам',
   notableNames: 'Известные имена',
   nTitles: '{n} в каталоге',

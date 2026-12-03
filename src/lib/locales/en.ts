@@ -447,6 +447,7 @@ export const en = {
   roleWriter: 'Writer',
   roleAuthor: 'Author',
   roleTranslator: 'Translator',
+  roleComposer: 'Composer',
   browseByGenre: 'Browse by genre',
   notableNames: 'Notable names',
   nTitles: '{n} titles',
