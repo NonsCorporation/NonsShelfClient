@@ -64,6 +64,7 @@ import {
   IoAddOutline,
   IoCheckmarkCircleOutline,
   IoChatbubbleEllipsesOutline,
+  IoArrowForward,
 } from 'react-icons/io5'
 import { useChat } from '../contexts/ChatContext'
 import type { MediaType } from '../types'
@@ -98,6 +99,13 @@ type Friend = { username: string; name: string; avatarUrl?: string }
 // the whole shelf's media rows down just to render this many covers.
 const SHELF_PREVIEW_SIZE = 10
 
+
+// How many friends the profile card previews before pointing at /friends.
+const FRIENDS_PREVIEW = 8
+
+// Column count that avoids a lonely last avatar: 5 → one row of five, 6 → 3+3,
+// everything else → four across (a partly empty last row reads as natural there).
+const friendsGridCols = (n: number) => (n === 5 ? 'grid-cols-5' : n === 6 ? 'grid-cols-3' : 'grid-cols-4')
 
 export default function ProfilePage() {
   const { t } = useLanguage()
@@ -616,26 +624,36 @@ export default function ProfilePage() {
               </span>
             </div>
           ) : (
-            <div className={aside ? 'flex flex-wrap gap-4' : 'no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1'}>
-              {friends.map((f) => (
-                <Link
-                  key={f.username}
-                  to={`/u/${f.username}`}
-                  className="group/friend flex flex-shrink-0 flex-col items-center gap-1.5"
-                  title={f.name}
-                >
-                  <span className="overflow-hidden rounded-full ring-2 ring-transparent transition-colors group-hover/friend:ring-nonsprimary" style={{ width: 40, height: 40 }}>
-                    {f.avatarUrl
-                      ? <img src={f.avatarUrl} alt={f.name} className="h-full w-full object-cover" />
-                      : <BoringAvatar size={40} name={f.username} />
-                    }
-                  </span>
-                  <span className="max-w-[52px] truncate text-[10px] text-[var(--text-muted)] group-hover/friend:text-[var(--text)]">
-                    {f.name}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <>
+              {/* A tidy grid of the first eight; the full list lives on /friends */}
+              <div className={`grid gap-x-2 gap-y-4 ${friendsGridCols(friends.length)}`}>
+                {friends.slice(0, FRIENDS_PREVIEW).map((f) => (
+                  <Link
+                    key={f.username}
+                    to={`/u/${f.username}`}
+                    className="group/friend flex min-w-0 flex-col items-center gap-1.5"
+                    title={f.name}
+                  >
+                    <span className="overflow-hidden rounded-full ring-2 ring-transparent transition-colors group-hover/friend:ring-nonsprimary" style={{ width: 48, height: 48 }}>
+                      {f.avatarUrl
+                        ? <img src={f.avatarUrl} alt={f.name} className="h-full w-full object-cover" />
+                        : <BoringAvatar size={48} name={f.username} />
+                      }
+                    </span>
+                    <span className="w-full truncate text-center text-[11px] text-[var(--text-muted)] group-hover/friend:text-[var(--text)]">
+                      {f.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <Link
+                to="/friends"
+                className="mt-4 flex items-center justify-center gap-1 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+              >
+                {friends.length > FRIENDS_PREVIEW ? `${t('friendsViewAll')} ${friends.length}` : t('friendsManage')}
+                <IoArrowForward className="h-3.5 w-3.5" />
+              </Link>
+            </>
           )}
         </div>
   ) : null

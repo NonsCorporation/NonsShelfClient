@@ -968,6 +968,8 @@ export const ru = {
   acceptRequest: 'Принять',
   declineRequest: 'Отклонить',
   friendsLabel: 'Друзья',
+  friendsViewAll: "Все друзья",
+  friendsManage: "Управление друзьями",
   friendsFind: "Найти людей",
   friendsRequests: "Заявки",
   friendsSent: "Отправленные заявки",

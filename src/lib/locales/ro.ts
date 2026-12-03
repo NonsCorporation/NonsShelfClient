@@ -968,6 +968,8 @@ export const ro = {
   acceptRequest: 'Acceptă',
   declineRequest: 'Refuză',
   friendsLabel: 'Prieteni',
+  friendsViewAll: "Vezi toți",
+  friendsManage: "Gestionează prietenii",
   friendsFind: "Găsește oameni",
   friendsRequests: "Cereri",
   friendsSent: "Cereri trimise",

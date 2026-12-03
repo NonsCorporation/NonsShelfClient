@@ -1039,6 +1039,8 @@ export const en = {
   acceptRequest: 'Accept',
   declineRequest: 'Decline',
   friendsLabel: 'Friends',
+  friendsViewAll: "View all",
+  friendsManage: "Manage friends",
   friendsFind: "Find people",
   friendsRequests: "Requests",
   friendsSent: "Sent requests",
