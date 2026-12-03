@@ -60,6 +60,17 @@ function toMediaBody(item: Partial<MediaItem>) {
   }
 }
 
+// One user's public ratings, shared between page loads of their library for 60s.
+const PUBLIC_RATINGS_TTL_MS = 60_000
+const publicRatingsCache = new Map<number, { at: number; rows: Promise<RatingEntry[]> }>()
+function publicRatings(userId: number): Promise<RatingEntry[]> {
+  const hit = publicRatingsCache.get(userId)
+  if (hit && Date.now() - hit.at < PUBLIC_RATINGS_TTL_MS) return hit.rows
+  const rows = authedFetch(`/api/users/${userId}/ratings`).then((r) => items<RatingEntry>(r))
+  publicRatingsCache.set(userId, { at: Date.now(), rows })
+  return rows
+}
+
 async function items<T>(res: Response): Promise<T[]> {
   if (!res.ok) return []
   const data = await res.json()
@@ -203,6 +214,10 @@ export interface ILibraryService {
    *  (one small query) for badging a results grid, instead of fetching the whole
    *  shelf via getItems(). Empty input ⇒ empty map, no request. */
   getStatuses(mediaIds: string[]): Promise<Map<string, ShelfStatus>>
+  /** The signed-in user's own rating (1..10) per media id, for every item they've
+   *  rated. Ratings only — no shelf entries or media bodies — so it's far lighter
+   *  than getItems(). */
+  getMyRatings(): Promise<Map<string, number>>
   /** Another user's public library (shelf + ratings), for their profile page. */
   getUserItems(userId: number): Promise<MediaItem[]>
   /** One page of the signed-in user's shelf, filtered/sorted server-side —
@@ -325,6 +340,19 @@ class ApiLibraryService implements ILibraryService {
     return out
   }
 
+  async getMyRatings(): Promise<Map<string, number>> {
+    const out = new Map<string, number>()
+    try {
+      const res = await authedFetch('/api/ratings')
+      if (!res.ok) return out
+      const data: { items?: { media_id: number; value?: number }[] } = await res.json()
+      for (const r of data.items ?? []) if ((r.value ?? 0) > 0) out.set(String(r.media_id), r.value!)
+    } catch {
+      /* unreachable — the comparison just shows no "you" rating */
+    }
+    return out
+  }
+
   async getItems(): Promise<MediaItem[]> {
     const [shelfRes, favRes, ratRes] = await Promise.all([
       authedFetch('/api/shelf'),
@@ -415,17 +443,16 @@ class ApiLibraryService implements ILibraryService {
 
     const shelfPath = userId ? `/api/users/${userId}/shelf?${params}` : `/api/shelf?${params}`
     const ratingsPath = userId ? `/api/users/${userId}/ratings` : '/api/ratings'
-    const [shelfRes, favRes, ratRes] = await Promise.all([
+    const [shelfRes, favRes, ratings] = await Promise.all([
       authedFetch(shelfPath),
       userId ? Promise.resolve(undefined) : authedFetch('/api/favorites'),
-      authedFetch(ratingsPath),
+      // Someone else's ratings are re-read for every page of their library, so
+      // keep them for a minute instead of refetching the whole list per page.
+      userId ? publicRatings(userId) : authedFetch(ratingsPath).then((r) => items<RatingEntry>(r)),
     ])
     if (!shelfRes.ok) return { items: [], total: 0 }
     const shelfData: { items?: ShelfEntry[]; total?: number } = await shelfRes.json()
-    const [favs, ratings] = await Promise.all([
-      favRes ? items<FavoriteEntry>(favRes) : Promise.resolve([]),
-      items<RatingEntry>(ratRes),
-    ])
+    const favs = favRes ? await items<FavoriteEntry>(favRes) : []
     const favSet = new Set(favs.map((f) => f.media_id))
     const ratMap = new Map(ratings.map((r) => [r.media_id, r] as const))
 

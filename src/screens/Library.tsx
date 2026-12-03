@@ -299,6 +299,8 @@ export default function LibraryScreen() {
   const readOnly = !!userParam && !!authUser && userParam !== authUser.username && userParam !== authUser.uuid
   const [ownerName, setOwnerName] = useState('')
   const [notFound, setNotFound] = useState(false)
+  // Numeric id of the library's owner when viewing someone else's (resolved from the profile).
+  const [ownerId, setOwnerId] = useState<number | null>(null)
   // Another user's collections (read-only, view/filter only — no create/rename/
   // delete). Empty when their shelf is private or they have none.
   const [otherCollections, setOtherCollections] = useState<Collection[]>([])
@@ -394,6 +396,8 @@ export default function LibraryScreen() {
   const [finishedTo, setFinishedTo] = useState('')
   // Comparison vs the viewer's own shelf, only when browsing another user's library.
   const [compareFilter, setCompareFilter] = useState<'all' | 'shared' | 'onlyTheirs'>('all')
+  // My own ratings, fetched once and reused as pages of someone else's library load.
+  const myRatingsRef = useRef<Promise<Map<string, number>> | null>(null)
   const [myByMediaId, setMyByMediaId] = useState<Map<string, { status?: MediaItem['status']; rating?: number }>>(new Map())
   // The item currently going through the "already read/watched" finish flow,
   // triggered from the comparison chip's status picker (see handleMyStatusChange).
@@ -423,53 +427,71 @@ export default function LibraryScreen() {
   //    added") the server can't express.
   //  - shelf === 'favorites' — favorites is a separate resource, not
   //    filterable via /api/shelf.
-  //  - readOnly (viewing someone else's library) — that path always needs the
-  //    cross-referenced "compare vs mine" data anyway, so it keeps the old
-  //    full-fetch behavior unconditionally rather than partially optimizing it.
+  //  - readOnly (viewing someone else's library) with a collection filter (the
+  //    public shelf endpoint ignores collection_id) or the "compare vs mine"
+  //    filter (needs my whole shelf to tell what's shared) — those keep the
+  //    full-fetch behavior. Plain browsing of someone's library is paged on the
+  //    server like your own, with my status/rating fetched only for the page.
   // hasRating/hasReview are deliberately NOT in this list — the server
   // supports rated_only/reviewed_only directly, unlike the filters above.
   const hasUnsupportedFilter = !!(
     genreFilter || yearFilter || authorFilter || directorFilter || actorFilter ||
     addedFrom || addedTo || finishedFrom || finishedTo
   )
-  const canUseServerSearch = !readOnly && !hasUnsupportedFilter && shelf !== 'favorites' && sort !== 'reviewed'
+  const canUseServerSearch =
+    !hasUnsupportedFilter && shelf !== 'favorites' && sort !== 'reviewed' &&
+    !(readOnly && (collectionFilter !== null || compareFilter !== 'all'))
 
-  // Full-fetch path: a read-only view of someone else's library (always), or
-  // the signed-in user's own library when it can't be server-searched (see
-  // canUseServerSearch above). Unchanged from before this had server search.
+  // Someone else's profile (name, id) and public collections — needed by both
+  // the paged and the full-fetch paths below, and cheap, so loaded once per user.
+  useEffect(() => {
+    if (authLoading || !readOnly) return
+    let cancelled = false
+    ;(async () => {
+      setOwnerId(null)
+      const p = await fetchPublicProfile(userParam)
+      if (cancelled) return
+      if (!p) {
+        setNotFound(true)
+        setLoading(false)
+        return
+      }
+      setNotFound(false)
+      setOwnerName(p.name || p.username)
+      setOwnerId(p.id)
+      const theirCollections = await collectionService.getUserCollections(p.id)
+      if (!cancelled) setOtherCollections(theirCollections)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, readOnly, userParam])
+
+  // Full-fetch path: the signed-in user's own library when it can't be
+  // server-searched (see canUseServerSearch above), or someone else's with a
+  // collection / "compare" filter on (which needs the whole shelf).
   useEffect(() => {
     if (authLoading) return // wait so self-vs-other is decided correctly
-    if (!readOnly && canUseServerSearch) return // the server-search effect below owns this case
+    if (canUseServerSearch) return // the server-search effect below owns this case
+    if (readOnly && ownerId === null) return // profile still loading
     let cancelled = false
     // Wrapped in an IIFE, not called directly: react-hooks/set-state-in-effect
     // flags a setState-triggering call made straight from the effect body.
     ;(() => {
       setLoading(true)
-      setNotFound(false)
     })()
 
     async function load() {
       if (readOnly) {
-        const p = await fetchPublicProfile(userParam)
-        if (cancelled) return
-        if (!p) {
-          setNotFound(true)
-          setLoading(false)
-          return
-        }
-        setOwnerName(p.name || p.username)
-        // Their library + their collections + my own library (for the
-        // per-item shelf comparison).
-        const [theirs, theirCollections, mine] = await Promise.all([
-          libraryService.getUserItems(p.id),
-          collectionService.getUserCollections(p.id),
+        // Their library + my own library (for the per-item shelf comparison).
+        const [theirs, mine] = await Promise.all([
+          libraryService.getUserItems(ownerId!),
           libraryService.getItems(),
         ])
         if (cancelled) return
         setMyByMediaId(new Map(mine.map((m) => [m.id, { status: m.status, rating: m.rating }])))
         setItems(theirs)
         setTotal(theirs.length)
-        setOtherCollections(theirCollections)
       } else {
         setOwnerName('')
         setMyByMediaId(new Map())
@@ -485,16 +507,17 @@ export default function LibraryScreen() {
     return () => {
       cancelled = true
     }
-  }, [authLoading, readOnly, userParam, canUseServerSearch, reloadKey])
+  }, [authLoading, readOnly, ownerId, canUseServerSearch, reloadKey])
 
-  // Server-search path: the signed-in user's own library, only server-
-  // supported filters active. Refetches the current page whenever any of
+  // Server-search path: one page of a library (the signed-in user's own, or
+  // someone else's public one), only server-supported filters active. Refetches the current page whenever any of
   // them change (including `page` itself, driving Pagination's clicks) — a
   // narrower dependency list than the effect above on purpose, so tweaking an
   // unsupported filter (which forces the *other* effect's full fetch instead)
   // doesn't also trigger a redundant page fetch here.
   useEffect(() => {
-    if (authLoading || readOnly || !canUseServerSearch) return
+    if (authLoading || !canUseServerSearch) return
+    if (readOnly && ownerId === null) return // profile still loading
     let cancelled = false
     // Wrapped in the same async IIFE (not a separate sync call), so
     // react-hooks/set-state-in-effect doesn't see a setState call made
@@ -512,10 +535,21 @@ export default function LibraryScreen() {
         dir: sortDir,
         page: page - 1,
         perPage: PAGE_SIZE,
-      })
+      }, readOnly ? ownerId! : undefined)
       if (cancelled) return
-      setOwnerName('')
-      setMyByMediaId(new Map())
+      if (readOnly) {
+        // My shelf status / rating for just the items on this page.
+        if (!myRatingsRef.current) myRatingsRef.current = libraryService.getMyRatings()
+        const [statuses, ratings] = await Promise.all([
+          libraryService.getStatuses(result.items.map((it) => it.id)),
+          myRatingsRef.current,
+        ])
+        if (cancelled) return
+        setMyByMediaId(new Map([...statuses].map(([id, status]) => [id, { status, rating: ratings.get(id) }])))
+      } else {
+        setOwnerName('')
+        setMyByMediaId(new Map())
+      }
       setItems(result.items)
       setTotal(result.total)
       setLoading(false)
@@ -524,43 +558,9 @@ export default function LibraryScreen() {
       cancelled = true
     }
   }, [
-    authLoading, readOnly, canUseServerSearch, shelf, typeFilter, collectionFilter,
+    authLoading, readOnly, ownerId, canUseServerSearch, shelf, typeFilter, collectionFilter,
     debouncedQuery, hasRating, hasReview, sort, sortDir, page, reloadKey,
   ])
-
-  // Fetch progress for all active items and build a label map for MediaCard badges.
-  useEffect(() => {
-    const active = items.filter((it) => it.status === 'active' && (it.type === 'book' || it.type === 'series'))
-    if (active.length === 0) { setProgressMap(new Map()); return }
-    let cancelled = false
-    Promise.all(
-      active.map(async (it): Promise<[string, ItemProgress | null]> => {
-        try {
-          if (it.type === 'book') {
-            const rows = await libraryService.getProgress(it.id)
-            const page = rows[0]?.page ?? 0
-            if (!page) return [it.id, null]
-            const total = it.pages ?? 0
-            const pct = total > 0 ? Math.min(100, Math.round((page / total) * 100)) : rows[0]?.progress_pct ?? 0
-            return [it.id, { label: total > 0 ? `page ${page}/${total}` : `page ${page}`, pct }]
-          } else {
-            const { watched, total } = await libraryService.getEpisodeStats(it.id)
-            if (!watched) return [it.id, null]
-            const pct = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0
-            return [it.id, { label: total > 0 ? `ep ${watched}/${total}` : `ep ${watched}`, pct }]
-          }
-        } catch {
-          return [it.id, null]
-        }
-      }),
-    ).then((results) => {
-      if (cancelled) return
-      const map = new Map<string, ItemProgress>()
-      for (const [id, prog] of results) if (prog) map.set(id, prog)
-      setProgressMap(map)
-    })
-    return () => { cancelled = true }
-  }, [items])
 
   // Open the add modal when arrived here via the global "Add" action (?add=book|movie).
   useEffect(() => {
@@ -583,25 +583,29 @@ export default function LibraryScreen() {
   // In fallback mode `items` already holds the whole library, so clientStats
   // stays correct and libStats is simply unused.
   const [libStats, setLibStats] = useState<{ total: number; books: number; movies: number; avg: string; done: number } | null>(null)
-  const loadStats = useCallback(async () => {
+  const loadStats = useCallback(async (userId?: number) => {
     const [total, books, movies, done, avg] = await Promise.all([
-      libraryService.countLibrary(),
-      libraryService.countLibrary({ type: 'book' }),
-      libraryService.countLibrary({ type: 'movie' }),
-      libraryService.countLibrary({ status: 'done' }),
-      libraryService.averageOwnRating(),
+      libraryService.countLibrary({}, userId),
+      libraryService.countLibrary({ type: 'book' }, userId),
+      libraryService.countLibrary({ type: 'movie' }, userId),
+      libraryService.countLibrary({ status: 'done' }, userId),
+      userId
+        ? libraryService.getRatingAverage(userId).then((r) => (r.count > 0 ? (r.average / 2).toFixed(1) : '—'))
+        : libraryService.averageOwnRating(),
     ])
     setLibStats({ total, books, movies, avg, done })
   }, [])
 
   useEffect(() => {
-    if (authLoading || readOnly) return
+    if (authLoading) return
+    if (readOnly && ownerId === null) return
     // Wrapped in an IIFE, not called directly: react-hooks/set-state-in-effect
     // flags a setState-triggering call made straight from the effect body.
     ;(async () => {
-      await loadStats()
+      setLibStats(null)
+      await loadStats(readOnly ? ownerId ?? undefined : undefined)
     })()
-  }, [authLoading, readOnly, loadStats, reloadKey])
+  }, [authLoading, readOnly, ownerId, loadStats, reloadKey])
 
   const clientStats = useMemo(() => {
     const rated = items.filter((it) => typeof it.rating === 'number' && it.rating > 0)
@@ -770,10 +774,12 @@ export default function LibraryScreen() {
       return
     }
     const updated = await libraryService.updateItem(item.id, { status })
+    myRatingsRef.current = null
     setMyByMediaId((prev) => new Map(prev).set(item.id, { status: updated.status, rating: updated.rating }))
   }
   async function handleMyRemove(item: MediaItem) {
     await libraryService.deleteItem(item.id)
+    myRatingsRef.current = null
     setMyByMediaId((prev) => {
       const next = new Map(prev)
       next.delete(item.id)
@@ -816,6 +822,41 @@ export default function LibraryScreen() {
   // match count).
   const totalPages = canUseServerSearch ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : Math.ceil(filtered.length / PAGE_SIZE)
   const paged = canUseServerSearch ? filtered : filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  // Fetch progress for the active items on the visible page (not the whole library) and build a label map for MediaCard badges.
+  useEffect(() => {
+    const active = paged.filter((it) => it.status === 'active' && (it.type === 'book' || it.type === 'series'))
+    if (active.length === 0) { setProgressMap(new Map()); return }
+    let cancelled = false
+    Promise.all(
+      active.map(async (it): Promise<[string, ItemProgress | null]> => {
+        try {
+          if (it.type === 'book') {
+            const rows = await libraryService.getProgress(it.id)
+            const page = rows[0]?.page ?? 0
+            if (!page) return [it.id, null]
+            const total = it.pages ?? 0
+            const pct = total > 0 ? Math.min(100, Math.round((page / total) * 100)) : rows[0]?.progress_pct ?? 0
+            return [it.id, { label: total > 0 ? `page ${page}/${total}` : `page ${page}`, pct }]
+          } else {
+            const { watched, total } = await libraryService.getEpisodeStats(it.id)
+            if (!watched) return [it.id, null]
+            const pct = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0
+            return [it.id, { label: total > 0 ? `ep ${watched}/${total}` : `ep ${watched}`, pct }]
+          }
+        } catch {
+          return [it.id, null]
+        }
+      }),
+    ).then((results) => {
+      if (cancelled) return
+      const map = new Map<string, ItemProgress>()
+      for (const [id, prog] of results) if (prog) map.set(id, prog)
+      setProgressMap(map)
+    })
+    return () => { cancelled = true }
+  }, [paged])
+
 
   // ── Batch edit ─────────────────────────────────────────────────────────
   const toggleSelect = (item: MediaItem) => {
@@ -1846,7 +1887,7 @@ export default function LibraryScreen() {
         )}
 
         <div className="ml-auto hidden text-sm text-[var(--text-muted)] md:block">
-          {t('showing', { n: filtered.length, total: items.length })}
+          {t('showing', { n: filtered.length, total: canUseServerSearch ? total : items.length })}
         </div>
       </div>
 
@@ -1876,6 +1917,7 @@ export default function LibraryScreen() {
           setFinishItem(null)
           if (!item) return
           const updated = await libraryService.getItem(item.id)
+          myRatingsRef.current = null
           if (updated) setMyByMediaId((prev) => new Map(prev).set(item.id, { status: updated.status, rating: updated.rating }))
         }}
       />
