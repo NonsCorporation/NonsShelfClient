@@ -126,6 +126,31 @@ html[data-theme="light"] .app-ambient::before {
     radial-gradient(60rem 40rem at -10% -10%, rgba(0, 0, 0, 0.025), transparent 60%);
 }
 
+/* Header snow (25 Dec – 13 Jan, desktop) — see components/layout/HeaderSnow.tsx. Flakes
+   drift down ~136px (the header plus a little below), fading in at the top and
+   out at the bottom. Light theme gets a cool tint so they show on a pale page. */
+html, html[data-theme="dark"] { --snow: rgba(255, 255, 255, 0.95); }
+html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
+.header-snow-flake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: var(--snow);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: nons-snowfall linear infinite;
+}
+@keyframes nons-snowfall {
+  0%   { transform: translate3d(0, -8px, 0); opacity: 0; }
+  12%  { opacity: var(--snow-o, 0.7); }
+  50%  { transform: translate3d(var(--snow-sway, 12px), 68px, 0); }
+  80%  { opacity: var(--snow-o, 0.7); }
+  100% { transform: translate3d(calc(var(--snow-sway, 12px) * -0.5), 136px, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-snow { display: none; }
+}
+
 @keyframes nons-fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

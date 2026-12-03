@@ -41,6 +41,7 @@ import { useLogoutConfirm } from '@/components/auth/useLogoutConfirm'
 import { useRotatingPlaceholder } from '@/lib/useRotatingPlaceholder'
 import { searchParamsFor } from '@/lib/searchParams'
 import BookCover from '@/components/media/BookCover'
+import HeaderSnow from '@/components/layout/HeaderSnow'
 
 type NavItem = { to: string; label: string; icon: IconType; match: (p: string) => boolean }
 
@@ -115,6 +116,8 @@ export default function Header() {
           hidden ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
+        {/* Holiday snow (25 Dec – 13 Jan) — falls over the header and a bit below it. */}
+        <HeaderSnow />
         <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:px-8">
           {/* Brand */}
           <Link to="/" className="group flex flex-shrink-0 items-center gap-2">
