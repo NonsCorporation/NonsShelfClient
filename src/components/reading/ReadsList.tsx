@@ -6,11 +6,16 @@ import { libraryService, type ReadCycle, type ReadOutcome } from '@/services/lib
 import type { MediaItem } from '@/types'
 import { useLanguage } from '@/contexts/LanguageContext'
 
-// unix seconds → short localized date, or '' when unset.
-function shortDate(unix: number): string {
+// unix seconds → short date in the UI language, or '' when unset. The year is
+// optional (a range inside one year states it once) and Russian's trailing
+// "г." is dropped: "23 февр. – 25 июн. 2026", not "23 февр. 2026 г. – 25 июн. 2026 г.".
+function shortDate(unix: number, locale: string, withYear = true): string {
   if (!unix) return ''
   const d = new Date(unix * 1000)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  if (Number.isNaN(d.getTime())) return ''
+  return d
+    .toLocaleDateString(locale, { ...(withYear ? { year: 'numeric' } : {}), month: 'short', day: 'numeric' })
+    .replace(/\s*г\.$/, '')
 }
 
 const OUTCOME_META: Record<ReadOutcome, { color: string; icon: typeof IoTimeOutline }> = {
@@ -24,7 +29,7 @@ const OUTCOME_META: Record<ReadOutcome, { color: string; icon: typeof IoTimeOutl
 // the backend (GET /api/activity/read-cycles), so it stays in step with the
 // timeline below. Renders nothing until there's at least one cycle.
 export default function ReadsList({ item, refreshKey = 0 }: { item: MediaItem; refreshKey?: number }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [cycles, setCycles] = useState<ReadCycle[] | null>(null)
   const isBook = item.type === 'book'
 
@@ -51,8 +56,10 @@ export default function ReadsList({ item, refreshKey = 0 }: { item: MediaItem; r
   }
 
   const dateRange = (c: ReadCycle): string => {
-    const start = shortDate(c.started_at)
-    const end = shortDate(c.ended_at)
+    const sameYear =
+      !!c.started_at && !!c.ended_at && new Date(c.started_at * 1000).getFullYear() === new Date(c.ended_at * 1000).getFullYear()
+    const start = shortDate(c.started_at, language, !sameYear)
+    const end = shortDate(c.ended_at, language)
     if (start && end) return `${start} – ${end}`
     if (end) return end
     if (start) return `${t('since')} ${start}`
@@ -88,9 +95,10 @@ export default function ReadsList({ item, refreshKey = 0 }: { item: MediaItem; r
                 <Icon className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
+                {/* Wraps: in a narrow column the dates drop under the label instead of overflowing it. */}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <span className="text-sm font-medium text-[var(--text)]">{cycleLabel(c)}</span>
-                  {range && <span className="flex-shrink-0 text-xs text-[var(--text-muted)]">{range}</span>}
+                  {range && <span className="text-xs text-[var(--text-muted)]">{range}</span>}
                 </div>
                 {c.note && <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-[var(--text-muted)]">{c.note}</p>}
               </div>
