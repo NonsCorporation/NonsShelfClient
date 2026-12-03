@@ -459,13 +459,12 @@ export async function getUserActivity(
   }
 }
 
-/** The "For you" feed: recent public activity from people outside the viewer's
- *  friends (the server drops the viewer and anyone whose activity setting hides
- *  it), newest first. `page` is zero-based. */
+/** The "For you" feed: recent activity from everyone the viewer may see — their
+ *  friends plus anyone whose activity is public (the server drops the viewer and
+ *  anyone whose activity setting hides it). `page` is zero-based. */
 export async function getForYouActivity(me: FeedSelf, page = 0, perPage = 20, order: FeedSort = 'relevance'): Promise<ActivityPage> {
   const friends = await getFriendUsers(me)
   const params = new URLSearchParams({
-    exclude: [...friends.keys()].join(','),
     limit: String(perPage),
     offset: String(page * perPage),
   })

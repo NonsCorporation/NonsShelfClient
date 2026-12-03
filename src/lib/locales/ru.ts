@@ -178,7 +178,7 @@ export const ru = {
   feedTabForYou: 'Для вас',
   feedTabFriends: 'От друзей',
   feedSeeForYou: 'Посмотреть, что нового для вас',
-  feedForYouEmpty: 'Пока нет новых публикаций от людей вне ваших друзей.',
+  feedForYouEmpty: 'Пока нет новых публикаций. Здесь появятся посты друзей и публичные посты.',
   feedOrderTitle: 'Порядок ленты',
   feedOrderRelevance: 'Самое релевантное',
   feedOrderChronological: 'Сначала новые',

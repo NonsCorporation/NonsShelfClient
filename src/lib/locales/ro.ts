@@ -178,7 +178,7 @@ export const ro = {
   feedTabForYou: 'Pentru tine',
   feedTabFriends: 'De la prieteni',
   feedSeeForYou: 'Vezi ce este nou pentru tine',
-  feedForYouEmpty: 'Încă nu există nimic nou de la persoane din afara prietenilor tăi.',
+  feedForYouEmpty: 'Încă nu există nimic nou. Aici vor apărea postările prietenilor tăi și cele publice.',
   feedOrderTitle: 'Ordinea fluxului',
   feedOrderRelevance: 'Cele mai relevante',
   feedOrderChronological: 'Cele mai noi',

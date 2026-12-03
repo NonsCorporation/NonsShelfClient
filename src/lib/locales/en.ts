@@ -178,7 +178,7 @@ export const en = {
   feedTabForYou: 'For you',
   feedTabFriends: 'From friends',
   feedSeeForYou: "See what's new for you",
-  feedForYouEmpty: 'Nothing new from people outside your friends yet.',
+  feedForYouEmpty: 'Nothing new yet. Posts from your friends and public posts will show up here.',
   feedOrderTitle: 'Feed order',
   feedOrderRelevance: 'Most relevant',
   feedOrderChronological: 'Newest first',
