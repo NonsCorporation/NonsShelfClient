@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { LanguageProvider } from '@/contexts/LanguageContext'
+import { LanguageProvider, type Language } from '@/contexts/LanguageContext'
 import { PreferencesProvider } from '@/contexts/PreferencesContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import { ChatProvider } from '@/contexts/ChatContext'
@@ -18,12 +18,12 @@ import EpisodeUrlModal from '@/components/media/EpisodeUrlModal'
 // deterministically on the server and sync localStorage/session after mount,
 // so public pages (/, /discover, /about, /series, /franchise, /legal, /u)
 // render full crawlable HTML on the server instead of an empty body.
-export default function Providers({ children }: { children: ReactNode }) {
+export default function Providers({ children, locale }: { children: ReactNode; locale: Language }) {
   return (
     <AuthProvider>
       <CollectionProvider>
         <ListProvider>
-          <LanguageProvider>
+          <LanguageProvider initialLanguage={locale}>
             <PreferencesProvider>
               <NotificationProvider>
                 <ChatProvider>

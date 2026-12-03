@@ -8,6 +8,7 @@ import {
   useSearchParams as useNextSearchParams,
 } from 'next/navigation'
 import { useCallback, useMemo, type ComponentProps } from 'react'
+import { localePath, splitLocale, type Locale } from './i18n'
 
 // Compatibility layer preserving the react-router-dom API surface this app used,
 // backed by Next.js App Router navigation. Routing itself is now real
@@ -17,9 +18,21 @@ import { useCallback, useMemo, type ComponentProps } from 'react'
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & { to: string }
 
+// On a /ru or /ro URL, internal links stay in that locale (so a crawler or a
+// visitor following links never drops back to English); elsewhere they're as given.
+function withLocale(to: string, locale: Locale | null): string {
+  if (!locale || !to.startsWith('/') || to.startsWith('//') || to.startsWith('/api/')) return to
+  return localePath(to, locale)
+}
+
+function useUrlLocale(): Locale | null {
+  return splitLocale(usePathname() || '/').locale
+}
+
 // <Link to="..."> → next/link's <Link href="...">.
 export function Link({ to, ...rest }: LinkProps) {
-  return <NextLink href={to} {...rest} />
+  const locale = useUrlLocale()
+  return <NextLink href={withLocale(to, locale)} {...rest} />
 }
 
 type To = string | { pathname: string; search?: string }
@@ -27,6 +40,7 @@ type To = string | { pathname: string; search?: string }
 // useNavigate() → navigate(to, { replace }) | navigate(delta) over useRouter().
 export function useNavigate() {
   const router = useRouter()
+  const locale = useUrlLocale()
   return useCallback(
     (to: To | number, options?: { replace?: boolean }) => {
       if (typeof to === 'number') {
@@ -34,17 +48,18 @@ export function useNavigate() {
         else router.forward()
         return
       }
-      const href = typeof to === 'string' ? to : `${to.pathname}${to.search ?? ''}`
+      const href = withLocale(typeof to === 'string' ? to : `${to.pathname}${to.search ?? ''}`, locale)
       if (options?.replace) router.replace(href)
       else router.push(href)
     },
-    [router],
+    [router, locale],
   )
 }
 
 // useLocation() → the subset the app reads ({ pathname }).
 export function useLocation() {
-  const pathname = usePathname()
+  // Without the locale prefix, so route matching ("/library", "/b/…") is the same in every language.
+  const pathname = splitLocale(usePathname() || '/').path
   return { pathname }
 }
 

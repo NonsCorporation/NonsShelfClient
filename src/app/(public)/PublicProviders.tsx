@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { LanguageProvider } from '@/contexts/LanguageContext'
+import { LanguageProvider, type Language } from '@/contexts/LanguageContext'
 import { PreferencesProvider } from '@/contexts/PreferencesContext'
 import { CollectionProvider } from '@/contexts/CollectionContext'
 import { ListProvider } from '@/contexts/ListContext'
@@ -22,10 +22,10 @@ import EpisodeUrlModal from '@/components/media/EpisodeUrlModal'
 // resolves to "anonymous" on the server / before the session check completes.
 // Header is rendered here too (mirrors app/(app)/providers.tsx) so the nav
 // persists when navigating into a public book/film page instead of vanishing.
-export default function PublicProviders({ children }: { children: ReactNode }) {
+export default function PublicProviders({ children, locale }: { children: ReactNode; locale: Language }) {
   return (
     <AuthProvider>
-      <LanguageProvider>
+      <LanguageProvider initialLanguage={locale}>
         <PreferencesProvider>
           <CollectionProvider>
             <ListProvider>

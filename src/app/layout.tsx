@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getLocale } from "@/lib/seo";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://someshelf.com").replace(/\/+$/, "");
 
@@ -111,13 +112,13 @@ export const metadata: Metadata = {
 
 // Root layout is intentionally provider-free: the (app) group adds the gated
 // client providers, while the (public) group adds SSR-safe, ungated providers.
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang={await getLocale()}>
       <body>
         <script
           type="application/ld+json"

@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { localePath, splitLocale } from '../lib/i18n';
 import { en } from '../lib/locales/en';
 import { ru } from '../lib/locales/ru';
 import { ro } from '../lib/locales/ro';
@@ -16,13 +18,20 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Always start in 'en' during SSR and initial hydration so server HTML and
-  // first client render match identically (zero hydration mismatch), then adopt
-  // the user's saved or browser language right after mount.
-  const [language, setLanguageState] = useState<Language>('en');
+export const LanguageProvider: React.FC<{ children: ReactNode; initialLanguage?: Language }> = ({
+  children,
+  initialLanguage = 'en',
+}) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  // A /ru or /ro URL fixes the language (the server rendered it that way). On
+  // unprefixed URLs the provider starts in 'en' during SSR and hydration so the
+  // server HTML and first client render match, then adopts the user's saved or
+  // browser language right after mount.
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
 
   useEffect(() => {
+    if (initialLanguage !== 'en') return;
     const saved = localStorage.getItem('language');
     if (saved === 'en' || saved === 'ru' || saved === 'ro') {
       if (saved !== 'en') setLanguageState(saved);
@@ -32,7 +41,16 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (browserLang === 'ru' || browserLang === 'ro') {
       setLanguageState(browserLang);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back/forward (or a link) between /ru/… and /ro/… switches the language.
+  const urlLocale = splitLocale(pathname || '/').locale;
+  const [seenUrlLocale, setSeenUrlLocale] = useState(urlLocale);
+  if (urlLocale !== seenUrlLocale) {
+    setSeenUrlLocale(urlLocale);
+    if (urlLocale && urlLocale !== 'en') setLanguageState(urlLocale);
+  }
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -41,6 +59,11 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     if (typeof window !== 'undefined') localStorage.setItem('language', lang);
+    // On a localized URL keep the address in step with the language.
+    const { locale, path } = splitLocale(window.location.pathname);
+    if (locale && locale !== lang) {
+      router.replace(localePath(path, lang) + window.location.search + window.location.hash, { scroll: false });
+    }
   };
 
   const t = (key: string, variables?: Record<string, string | number>): string => {
