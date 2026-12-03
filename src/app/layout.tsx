@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { getLocale } from "@/lib/seo";
 
@@ -67,7 +67,12 @@ export const metadata: Metadata = {
       { url: "/shelf.svg", type: "image/svg+xml" },
       { url: "/shelf.ico" },
     ],
-    apple: "/logo.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "SomeShelf",
+    statusBarStyle: "black",
   },
   openGraph: {
     type: "website",
@@ -108,6 +113,15 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+};
+
+// Colors the browser UI (Android address bar, installed-app title bar) to match
+// the page background in each color scheme.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d0e" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f4" },
+  ],
 };
 
 // Root layout is intentionally provider-free: the (app) group adds the gated
