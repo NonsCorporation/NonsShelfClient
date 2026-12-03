@@ -762,6 +762,7 @@ export const ru = {
   episodesCount: 'Эпизодов: {count}',
   watchedOfTotal: 'Просмотрено {watched} из {total}',
   updateProgress: 'Обновить прогресс',
+  progressUpdated: 'Прогресс обновлён',
   tracking: 'Трекинг',
   progressNote: 'Заметка',
   progressNotePlaceholder: 'Короткая мысль на этом моменте (например, «пока скучновато»)',

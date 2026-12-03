@@ -291,6 +291,8 @@ export default function FeedPage() {
   const [progressItem, setProgressItem] = useState<MediaItem | null>(null)
   const openFinish = (it: MediaItem) => setFinishItem(it)
   const openProgress = (it: MediaItem) => setProgressItem(it)
+  // Bumped when the progress modal saves, so the in-progress chips/cards refetch.
+  const [progressTick, setProgressTick] = useState(0)
 
   const inProgress = useMemo(() => {
     const active = items.filter((it) => it.status === 'active')
@@ -411,6 +413,7 @@ export default function FeedPage() {
           visibleBlocks={feedBlocks}
           onFinish={openFinish}
           onEditProgress={openProgress}
+          progressTick={progressTick}
           onStatusChanged={(id, status) =>
             setItems((prev) => prev.map((it) => (it.id === id ? { ...it, status } : it)))
           }
@@ -650,6 +653,7 @@ export default function FeedPage() {
           setProgressItem((prev) => (prev ? { ...prev, customPages: pages, pages } : prev))
         }
         onClose={() => setProgressItem(null)}
+        onSaved={() => setProgressTick((n) => n + 1)}
         onFinish={() => { setFinishItem(progressItem); setProgressItem(null) }}
         onDnf={() => { setDnfItem(progressItem); setProgressItem(null) }}
       />
@@ -690,6 +694,7 @@ function InProgressSection({
   visibleBlocks,
   onFinish,
   onEditProgress,
+  progressTick,
   onStatusChanged,
   t,
 }: {
@@ -701,6 +706,7 @@ function InProgressSection({
   visibleBlocks: Record<FeedBlock, boolean>
   onFinish: (it: MediaItem) => void
   onEditProgress: (it: MediaItem) => void
+  progressTick: number
   onStatusChanged: (id: string, status: ShelfStatus) => void
   t: Translate
 }) {
@@ -714,14 +720,14 @@ function InProgressSection({
   return (
     <>
     {/* Phone: the things in progress as one slim swipe row (tap a chip to log
-        progress) and the yearly goal as a single line, so friends' activity
+        progress; the editor links to the book's page) and the yearly goal as a single line, so friends' activity
         starts within the first screen. */}
     {((visibleBlocks.progress && items.length > 0) || (visibleBlocks.challenge && goal)) && (
       <div className="mb-5 flex flex-col gap-2.5 lg:hidden">
         {visibleBlocks.progress && items.length > 0 && (
           <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 after:w-1 after:flex-shrink-0 after:content-['']">
             {items.map((it) => (
-              <MobileProgressChip key={it.id} item={it} onEditProgress={() => onEditProgress(it)} />
+              <MobileProgressChip key={it.id} item={it} refreshKey={progressTick} onEditProgress={() => onEditProgress(it)} />
             ))}
           </div>
         )}
@@ -758,6 +764,7 @@ function InProgressSection({
                     item={it}
                     onFinish={() => onFinish(it)}
                     onEditProgress={() => onEditProgress(it)}
+                    refreshKey={progressTick}
                     onStatusChanged={onStatusChanged}
                     t={t}
                   />
@@ -920,7 +927,7 @@ function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) 
 }
 
 /** How far through an in-progress item the viewer is, 0-100 (0 when unknown). */
-function useItemProgress(item: MediaItem): number {
+function useItemProgress(item: MediaItem, refreshKey = 0): number {
   const [latestPage, setLatestPage] = useState<number>(0)
   const [episodeStats, setEpisodeStats] = useState<{ watched: number; total: number } | null>(null)
   useEffect(() => {
@@ -929,7 +936,7 @@ function useItemProgress(item: MediaItem): number {
     } else if (item.type === 'series') {
       libraryService.getEpisodeStats(item.id).then(setEpisodeStats).catch(() => {})
     }
-  }, [item.id, item.type])
+  }, [item.id, item.type, refreshKey])
 
   const totalPages = item.pages ?? 0
   return item.type === 'book' && totalPages > 0 && latestPage > 0
@@ -939,10 +946,11 @@ function useItemProgress(item: MediaItem): number {
       : 0
 }
 
-// Phone: one in-progress item as a small chip. Tapping it opens the progress
-// editor straight away, so the whole chip is the "update" button.
-function MobileProgressChip({ item, onEditProgress }: { item: MediaItem; onEditProgress: () => void }) {
-  const pct = useItemProgress(item)
+// Phone: one in-progress item as a small chip. The whole chip is one big tap
+// target that opens the progress editor (whose header links to the book's page) —
+// a separate link on the small cover/title would be too fiddly to hit.
+function MobileProgressChip({ item, refreshKey, onEditProgress }: { item: MediaItem; refreshKey: number; onEditProgress: () => void }) {
+  const pct = useItemProgress(item, refreshKey)
   return (
     <button
       type="button"
@@ -969,16 +977,18 @@ function InProgressCard({
   item,
   onFinish,
   onEditProgress,
+  refreshKey,
   onStatusChanged,
   t,
 }: {
   item: MediaItem
   onFinish: () => void
   onEditProgress: () => void
+  refreshKey: number
   onStatusChanged: (id: string, status: ShelfStatus) => void
   t: Translate
 }) {
-  const pct = useItemProgress(item)
+  const pct = useItemProgress(item, refreshKey)
 
   const handleStatusChange = (key: ShelfStatus) => {
     if (key === 'done') { onFinish(); return }

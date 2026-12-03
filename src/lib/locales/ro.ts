@@ -762,6 +762,7 @@ export const ro = {
   episodesCount: '{count} episoade',
   watchedOfTotal: 'Văzut {watched} din {total}',
   updateProgress: 'Actualizează progresul',
+  progressUpdated: 'Progres actualizat',
   tracking: 'Urmărire',
   progressNote: 'Notă',
   progressNotePlaceholder: 'Un gând rapid în acest punct (ex. „pare plictisitor până acum”)',

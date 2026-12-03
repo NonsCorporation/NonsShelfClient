@@ -762,6 +762,7 @@ export const en = {
   episodesCount: '{count} episodes',
   watchedOfTotal: 'Watched {watched} of {total}',
   updateProgress: 'Update progress',
+  progressUpdated: 'Progress updated',
   tracking: 'Tracking',
   progressNote: 'Note',
   progressNotePlaceholder: 'A quick thought at this point (e.g. "seems boring so far")',

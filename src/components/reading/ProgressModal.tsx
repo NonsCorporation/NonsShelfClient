@@ -9,6 +9,8 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { Link } from '@/lib/router'
 import { mediaPath } from '@/lib/paths'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import BookCover from '@/components/media/BookCover'
+import { useToast } from '@/components/ui/Toast'
 import CustomPagesHint from '@/components/ui/CustomPagesHint'
 
 type Props = {
@@ -24,6 +26,9 @@ type Props = {
    *  "wrong page count?" dialog), so it can update the progress total live. */
   onCustomPagesChange?: (pages: number) => void
   onClose: () => void
+  /** Called after progress (or a note) was saved successfully, just before the
+   *  modal closes — lets the parent refresh whatever shows this item's progress. */
+  onSaved?: (info: { page: number; pct: number }) => void
   // Called when the user hits "Finished" — the parent swaps in the ending modal.
   onFinish: () => void
   // Called when the user hits "Did not finish" — the parent swaps in the DNF modal.
@@ -51,8 +56,10 @@ interface EpisodesResponse {
 // "Update progress" modal: where am I in this book/series? Books track the
 // current page; series tick off watched episodes. The "Finished" button hands
 // off to the ending (rate/review/dates) modal.
-export default function ProgressModal({ isOpen, item, total: totalProp, customPages, onCustomPagesChange, onClose, onFinish, onDnf }: Props) {
+export default function ProgressModal({ isOpen, item, total: totalProp, customPages, onCustomPagesChange, onClose, onSaved, onFinish, onDnf }: Props) {
   const { t } = useLanguage()
+  // Lives here (not in a parent) so the toast outlives the modal closing.
+  const toast = useToast()
   const isBook = item?.type === 'book'
 
   const [mode, setMode] = useState<'pages' | 'pct'>('pages')
@@ -114,7 +121,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
 
   useScrollLock(isOpen && !!item)
 
-  if (!isOpen || !item) return null
+  if (!isOpen || !item) return <>{toast.node}</>
 
   const total = customTotal ?? (totalProp || item.pages || 0)
   // Whether `total` is the reader's own correction (this session's save, or one
@@ -170,6 +177,9 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
     try {
       await libraryService.logProgress(item.id, { page: pageNum, pct: Math.round(pct), note, share })
       setSaved(true)
+      toast.show(`${t('progressUpdated')} · ${Math.round(pct)}%`)
+      onSaved?.({ page: pageNum, pct: Math.round(pct) })
+      onClose()
     } finally {
       setSaving(false)
     }
@@ -186,6 +196,9 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
       const pct = episodes && episodes.total > 0 ? Math.round((episodes.watched_count / episodes.total) * 100) : 0
       await libraryService.logProgress(item.id, { pct, note, share })
       setSaved(true)
+      toast.show(t('progressUpdated'))
+      onSaved?.({ page: 0, pct })
+      onClose()
     } finally {
       setSaving(false)
     }
@@ -214,14 +227,31 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
     <div onClick={onClose} className="fixed inset-0 z-[70] flex items-center justify-center overscroll-contain bg-[var(--overlay)] px-4 pb-28 pt-4 sm:p-4">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--container)] p-5"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--container)] p-4"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold leading-tight tracking-wide text-[var(--text)]">
+        <div className="flex items-start gap-3">
+          {/* What you're updating: cover, title and author — tapping either
+              opens the work's page. */}
+          <Link
+            to={mediaPath(item)}
+            onClick={onClose}
+            aria-label={item.title}
+            className="relative aspect-[2/3] w-10 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)] shadow-sm"
+          >
+            <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} className="h-full w-full object-cover" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {t('updateProgress')}
             </h3>
-            <p className="text-sm text-[var(--text-muted)]">{item.title}</p>
+            <Link
+              to={mediaPath(item)}
+              onClick={onClose}
+              className="line-clamp-2 text-[15px] font-semibold leading-snug text-[var(--text)] hover:text-nonsprimary"
+            >
+              {item.title}
+            </Link>
+            {item.author && <p className="truncate text-xs text-[var(--text-muted)]">{item.author}</p>}
           </div>
           <button
             onClick={onClose}
@@ -233,13 +263,13 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
 
         {/* Book: current page / percent + progress bar */}
         {isBook && (
-          <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+          <div className="flex flex-col gap-2.5">
             {/* Mode toggle */}
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-[var(--text)]">
                 {mode === 'pages' ? t('currentPage') : t('percentLabel')}
               </span>
-              <div className="flex rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] p-0.5 text-xs font-medium">
+              <div className="flex rounded-lg bg-[var(--surface)] p-0.5 text-xs font-medium">
                 {(['pages', 'pct'] as const).map((m) => (
                   <button
                     key={m}
@@ -263,7 +293,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
                   }}
                     className={`rounded-md px-3 py-1 transition-colors ${
                       mode === m
-                        ? 'bg-[var(--container)] text-[var(--text)] shadow-sm'
+                        ? 'bg-[var(--surface-active)] text-[var(--text)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                     }`}
                   >
@@ -282,7 +312,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
                 value={page}
                 onChange={(e) => { setPage(e.target.value); setSaved(false) }}
                 placeholder={mode === 'pct' ? '0 – 100' : total ? `0 – ${total}` : t('page')}
-                className={`h-11 w-32 rounded-lg border bg-[var(--input)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 transition-colors ${
+                className={`h-10 w-32 rounded-lg border bg-[var(--input)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 transition-colors ${
                   isOver
                     ? 'border-[#e07070] focus:ring-[#e07070]/30'
                     : 'border-[var(--border-subtle)] focus:ring-[var(--primary-ring)]'
@@ -338,10 +368,10 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
                     const full = s.episodes.length > 0 && seen === s.episodes.length
                     const open = openSeasons[s.season] ?? !full
                     return (
-                      <div key={s.season} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]">
+                      <div key={s.season} className="border-b border-[var(--border-subtle)] last:border-b-0">
                         <button
                           onClick={() => setOpenSeasons((prev) => ({ ...prev, [s.season]: !open }))}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+                          className="flex w-full items-center justify-between gap-2 py-2.5 text-left"
                         >
                           <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
                             <IoChevronDown className={`h-4 w-4 transition-transform ${open ? '' : '-rotate-90'}`} />
@@ -353,7 +383,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
                           </span>
                         </button>
                         {open && (
-                          <div className="grid grid-cols-5 gap-2.5 px-3 pb-3 sm:grid-cols-8">
+                          <div className="grid grid-cols-5 gap-2.5 pb-3 pt-1 sm:grid-cols-8">
                             {s.episodes.map((ep) => {
                               const watched = !!episodes.watched[ep.id]
                               return (
@@ -406,7 +436,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
             page/percent + note together here; series (no single save step —
             each episode toggle saves itself) get their own small save action
             for just the note, logged against the current watched percentage. */}
-        <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+        <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-[var(--text)]">{t('progressNote')}</label>
           <textarea
             rows={2}
@@ -415,11 +445,12 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
             placeholder={t('progressNotePlaceholder')}
             className="resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] p-2.5 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
           />
+          <div className="flex items-center justify-between gap-3">
           {isBook ? (
             <button
               onClick={savePage}
               disabled={saving || !validInput || inputNum <= 0}
-              className="h-10 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 flex-shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? t('saving') : saved ? t('saved') : t('updateProgress')}
             </button>
@@ -427,7 +458,7 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
             <button
               onClick={saveSeriesNote}
               disabled={saving || !note.trim()}
-              className="h-9 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 flex-shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--input)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? t('saving') : saved ? t('saved') : t('saveNote')}
             </button>
@@ -441,30 +472,33 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
             />
             {t('shareToFeed')}
           </label>
+          </div>
         </div>
 
         {/* The "done with it" action — kept visually separate and prominent so it
             isn't mistaken for the update-progress button above. */}
-        <div className="mt-1 flex flex-col gap-2 border-t border-[var(--divider)] pt-4">
+        <div className="flex flex-col gap-2 border-t border-[var(--divider)] pt-3">
           <p className="text-xs text-[var(--text-muted)]">
             {isBook ? t('finishedReadingHint') : t('finishedWatchingHint')}
           </p>
-          <button
-            onClick={onFinish}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-nonsprimary bg-[var(--primary-soft)] text-sm font-semibold text-nonsprimary transition-opacity hover:opacity-80"
-          >
-            <IoCheckmarkDoneOutline className="h-5 w-5" />
-            {t('imFinished')}
-          </button>
-          {onDnf && (
+          <div className="flex gap-2">
             <button
-              onClick={onDnf}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-[#647da3] hover:text-[#647da3]"
+              onClick={onFinish}
+              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-nonsprimary bg-[var(--primary-soft)] text-sm font-semibold text-nonsprimary transition-opacity hover:opacity-80"
             >
-              <IoCloseCircleOutline className="h-5 w-5" />
-              {t('didNotFinish')}
+              <IoCheckmarkDoneOutline className="h-5 w-5 flex-shrink-0" />
+              <span className="truncate">{t('imFinished')}</span>
             </button>
-          )}
+            {onDnf && (
+              <button
+                onClick={onDnf}
+                className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-[#647da3] hover:text-[#647da3]"
+              >
+                <IoCloseCircleOutline className="h-5 w-5 flex-shrink-0" />
+                <span className="truncate">{t('didNotFinish')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
