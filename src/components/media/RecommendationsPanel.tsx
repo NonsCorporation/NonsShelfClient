@@ -28,8 +28,7 @@ function splitKnobLabel(k: WalrusKnob): { title?: string; low: string; high: str
   return { title: k.label, low: String(k.min), high: String(k.max) }
 }
 
-// Read-only "You might also like" (AI) + tunable "More like this · WALRUS"
-// rails on a book/film/series page.
+// Tunable "More like this · WALRUS" rail on a book/film/series page.
 export default function RecommendationsPanel({
   mediaId,
   initialData = null,
@@ -122,7 +121,7 @@ export default function RecommendationsPanel({
     setKnobValues(defaults)
   }
 
-  if (data && data.ai.length === 0 && data.system.length === 0) return null
+  if (data && data.system.length === 0) return null
 
   return (
     <section className="flex flex-col gap-6">
@@ -130,13 +129,6 @@ export default function RecommendationsPanel({
         <RecommendationsSkeleton />
       ) : (
         <>
-          {data.ai.length > 0 && (
-            <RecommendationRail
-              label={t('recommendationsAI') || 'You might also like'}
-              items={data.ai}
-            />
-          )}
-
           {data.system.length > 0 && (
             <RecommendationRail
               label={t('recommendationsSystem') || 'More like this'}
