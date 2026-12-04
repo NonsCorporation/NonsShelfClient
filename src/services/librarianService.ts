@@ -642,6 +642,17 @@ export const librarianService = {
   async rejectGenreSuggestion(id: number): Promise<void> {
     await jsonOrThrow(await authedFetch(`/api/ai/genres/suggestions/${id}/reject`, { method: 'POST' }))
   },
+
+  // Search the web for a catalog item's synopsis (TMDB for films/series, Google
+  // Books + OpenLibrary for books). Read-only: returns the text for the edit
+  // form to show; description is '' when no source knows it.
+  async findDescription(mediaId: string): Promise<{ description: string; source: string }> {
+    const data = (await jsonOrThrow(await authedFetch(`/api/media/${mediaId}/find-description`))) as {
+      description?: string
+      source?: string
+    }
+    return { description: data.description ?? '', source: data.source ?? '' }
+  },
 }
 
 // True when the signed-in user may use the librarian tools.

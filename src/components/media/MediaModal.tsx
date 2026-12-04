@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useScrollLock } from '@/lib/useScrollLock'
-import { IoClose, IoBookOutline, IoFilmOutline, IoTvOutline, IoCloudDownloadOutline } from 'react-icons/io5'
+import { IoClose, IoBookOutline, IoFilmOutline, IoTvOutline, IoCloudDownloadOutline, IoSearchOutline } from 'react-icons/io5'
 import { TbSpy } from 'react-icons/tb'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import { Link, useNavigate } from '@/lib/router'
@@ -51,6 +51,10 @@ export default function MediaModal({ isOpen, initialData, initialType, catalogOn
   // hides this shelf entry from other users' view of the shelf; applied on save
   const [incognito, setIncognito] = useState(initialData?.private ?? false)
   const [confirmingIncognito, setConfirmingIncognito] = useState(false)
+
+  // "Find description online" (librarian edit): web search for a missing synopsis.
+  const [descBusy, setDescBusy] = useState(false)
+  const [descMsg, setDescMsg] = useState('')
 
   const [form, setForm] = useState({
     title: '',
@@ -392,6 +396,32 @@ export default function MediaModal({ isOpen, initialData, initialType, catalogOn
 
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text)]">
             {t('synopsis')}
+            {withEditions && isEditing && initialData?.id && !suggestionMode && form.description.trim() === '' && (
+              <span className="flex flex-col gap-1.5 font-normal">
+                <button
+                  type="button"
+                  disabled={descBusy}
+                  onClick={async () => {
+                    setDescBusy(true)
+                    setDescMsg('')
+                    try {
+                      const found = await librarianService.findDescription(initialData.id!)
+                      if (found.description) setForm((f) => (f.description.trim() === '' ? { ...f, description: found.description } : f))
+                      else setDescMsg(t('descriptionFindEmpty'))
+                    } catch {
+                      setDescMsg(t('descriptionFindError'))
+                    } finally {
+                      setDescBusy(false)
+                    }
+                  }}
+                  className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50"
+                >
+                  <IoSearchOutline className="h-3.5 w-3.5" />
+                  {descBusy ? t('descriptionFindLoading') : t('descriptionFindButton')}
+                </button>
+                {descMsg && <span className="text-xs text-[var(--text-muted)]">{descMsg}</span>}
+              </span>
+            )}
             <textarea rows={4} className="p-3 resize-none rounded-lg bg-[var(--input)] border border-[var(--border-subtle)] text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--color-nonsprimaryfocus)] transition-shadow" placeholder={t('synopsis')} value={form.description} onChange={(e) => setForm(s => ({...s, description: e.target.value}))} />
           </label>
 
