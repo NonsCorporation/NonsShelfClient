@@ -16,7 +16,7 @@ import ProgressModal from '@/components/reading/ProgressModal'
 import FinishModal from '@/components/reading/FinishModal'
 import DnfModal from '@/components/reading/DnfModal'
 import { libraryService } from '../services/libraryService'
-import { activityService, getForYouActivity } from '../services/activityService'
+import { activityService, getForYouActivity, getPost } from '../services/activityService'
 import { challengeService } from '../services/challengeService'
 import { isYearlyReadingGoal, challengeYear } from '../lib/challenge'
 import type { Activity, ActivityPage } from '../services/activityService'
@@ -117,6 +117,9 @@ export default function FeedPage() {
     releases: CatalogItem[]
     lists: CuratedListDiscoverEntry[]
   } | null>(null)
+  // The post a ?post= link points at, fetched on its own so it can be shown
+  // even when it isn't on the loaded page of the feed.
+  const [focusedPost, setFocusedPost] = useState<Activity | null>(null)
   const activityRef = useRef<HTMLElement>(null)
   const focusCardRef = useRef<HTMLDivElement>(null)
 
@@ -131,7 +134,7 @@ export default function FeedPage() {
     setActivity(res.items)
     setActivityTotal(res.total)
     getCommentCounts(res.items.map((a) => a.postId))
-      .then(setCommentCounts)
+      .then((counts) => setCommentCounts((prev) => ({ ...prev, ...counts })))
       .catch(() => {})
   }, [])
 
@@ -223,12 +226,35 @@ export default function FeedPage() {
     }
   }, [me, tab, activityPage, activityRefreshKey, applyActivity, feedOrder, feedPrefsReady])
 
+  // Load the ?post= target itself (e.g. from a notification), so it can be pinned
+  // to the top of the feed when it isn't on the current page.
+  useEffect(() => {
+    if (!focusPost || !me) return
+    let cancelled = false
+    getPost(focusPost).then((p) => {
+      if (cancelled || !p) return
+      setFocusedPost(p)
+      getCommentCounts([p.postId])
+        .then((counts) => setCommentCounts((prev) => ({ ...prev, ...counts })))
+        .catch(() => {})
+    })
+    return () => { cancelled = true }
+  }, [focusPost, me])
+
+  // The pinned card: only while the URL still points at it and the loaded page
+  // doesn't already contain it (then the normal in-list highlight is used).
+  const pinnedPost =
+    focusPost && focusedPost && (focusedPost.postUuid === focusPost || String(focusedPost.postId) === focusPost) &&
+    loadedTab === tab && !activity.some((a) => a.postId === focusedPost.postId)
+      ? focusedPost
+      : null
+
   // When arriving via a ?post= deep-link, scroll to and highlight that card.
   useEffect(() => {
     if (!focusPost || loading) return
     const t = setTimeout(() => focusCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
     return () => clearTimeout(t)
-  }, [focusPost, loading])
+  }, [focusPost, loading, pinnedPost?.postId])
 
   // Jump to the top of the feed, then push the chosen page into the URL —
   // the activity effect above owns the actual fetch.
@@ -369,6 +395,8 @@ export default function FeedPage() {
     const visible = loadedTab === tab ? activity : []
     const blocks = activityPage === 0 ? discoverBlocks : []
     const rows: StreamRow[] = []
+    // A linked post that isn't on this page leads the stream.
+    if (pinnedPost) rows.push({ kind: 'card', a: pinnedPost })
     let bucket: DayBucket | null = null
     let cards = 0
     let nextBlock = 0
@@ -386,7 +414,7 @@ export default function FeedPage() {
     }
     while (nextBlock < blocks.length) rows.push({ kind: 'block', id: blocks[nextBlock++] })
     return rows
-  }, [activity, activityPage, discoverBlocks, loadedTab, tab])
+  }, [activity, activityPage, discoverBlocks, loadedTab, tab, pinnedPost])
   const hasCards = stream.some((r) => r.kind === 'card')
   // Keep the entire feed in its ghost-skeleton state until auth, library items,
   // and the first activity page have all resolved — prevents intermediate pops
@@ -584,7 +612,8 @@ export default function FeedPage() {
               const isFocused = focusPost != null && (a.postUuid === focusPost || String(a.postId) === focusPost)
               const onDeleted = (postId: number) => {
                 setActivity((prev) => prev.filter((x) => x.postId !== postId))
-                setActivityTotal((n) => Math.max(0, n - 1))
+                setFocusedPost((p) => (p?.postId === postId ? null : p))
+                if (activity.some((x) => x.postId === postId)) setActivityTotal((n) => Math.max(0, n - 1))
               }
               const onCountChange = (postId: number, n: number) =>
                 setCommentCounts((m) => ({ ...m, [String(postId)]: n }))
