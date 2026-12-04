@@ -33,15 +33,16 @@ export default function BecauseYouLikedRail({
   const trackRef = useRef<HTMLDivElement>(null)
 
   // Pick one 4–5★ item (rating >= 8 out of 10) deterministically for the current hour.
+  // The hour the pick rotates on, fixed for this mount (reading the clock in render is impure).
+  const [hourBucket] = useState(() => Math.floor(Date.now() / 3_600_000))
   const seed = useMemo(() => {
     const candidates = library
       .filter((it) => typeof it.rating === 'number' && it.rating >= 8)
       .sort((a, b) => Number(a.id) - Number(b.id))
     if (candidates.length === 0) return null
-    const hourBucket = Math.floor(Date.now() / 3_600_000)
     const idx = hashHour(userId ?? 0, hourBucket) % candidates.length
     return candidates[idx]
-  }, [library, userId])
+  }, [library, userId, hourBucket])
 
   const shelfIds = useMemo(() => new Set(library.map((it) => String(it.id))), [library])
 

@@ -1217,7 +1217,7 @@ function SuggestionsTab() {
 
               {sg.note && (
                 <p className="mb-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2 text-sm italic text-[var(--text-muted)]">
-                  "{sg.note}"
+                  &quot;{sg.note}&quot;
                 </p>
               )}
 

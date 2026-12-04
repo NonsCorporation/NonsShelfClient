@@ -734,15 +734,15 @@ export default function MediaOnePage({
 
   // For movies/series: the alt title entry matching the selected language, if any.
   // Prefer entries that carry an overview (from translations) over title-only ones.
-  const altTitleEntry = useMemo(() => {
+  const altTitleEntry = (() => {
     if (isBook || !mediaLang) return null
     const matches = altTitles.filter((t) => t.language === mediaLang && t.title)
     return matches.find((t) => t.overview) ?? matches[0] ?? null
-  }, [isBook, mediaLang, altTitles])
+  })()
 
   // Available language chips: one per distinct language code that has at least one
   // title entry, sorted alphabetically by display name.
-  const altLangs = useMemo(() => {
+  const altLangs = (() => {
     const seen = new Set<string>()
     const langs: { code: string; label: string }[] = []
     for (const t of altTitles) {
@@ -751,7 +751,7 @@ export default function MediaOnePage({
       langs.push({ code: t.language, label: langLabel(t.language) })
     }
     return langs.sort((a, b) => a.label.localeCompare(b.label))
-  }, [altTitles])
+  })()
 
   // Title priority mirrors the cover: the in-focus edition's own title (e.g. a
   // translated printing in another language), then the user's reading edition's
@@ -1477,7 +1477,7 @@ export default function MediaOnePage({
             if (item.workId) {
               rows.push([
                 'OpenLibrary',
-                <a href={`https://openlibrary.org${item.workId}`} target="_blank" rel="noreferrer" className="text-nonsprimary hover:underline">
+                <a key="openlibrary" href={`https://openlibrary.org${item.workId}`} target="_blank" rel="noreferrer" className="text-nonsprimary hover:underline">
                   {item.workId.replace('/works/', '')}
                 </a>,
               ])

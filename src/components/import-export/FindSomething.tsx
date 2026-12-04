@@ -178,7 +178,7 @@ export default function FindSomething({ t }: { t: Translate }) {
   // fully unmounts this page on that round trip, so state has to survive
   // outside React. sessionStorage (not the URL) because a dealt hand carries
   // full CatalogItem payloads that would make an ugly, unstable query string.
-  const persisted = useMemo(loadPersisted, [])
+  const persisted = useMemo(() => loadPersisted(), [])
 
   const [open, setOpen] = useState(!!persisted)
   const [pool, setPool] = useState<CatalogItem[]>([])

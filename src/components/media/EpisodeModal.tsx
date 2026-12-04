@@ -92,6 +92,11 @@ export default function EpisodeModal({
     }
   }, [target])
 
+  const handleClose = () => {
+    setEpisodeQueryParam(null)
+    onClose()
+  }
+
   // Close on Escape and lock body scroll while open.
   useEffect(() => {
     if (!target) return
@@ -107,11 +112,6 @@ export default function EpisodeModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
-
-  const handleClose = () => {
-    setEpisodeQueryParam(null)
-    onClose()
-  }
 
   const handleShare = async () => {
     const epUuid = data?.episode.uuid || (target?.kind === 'uuid' ? target.uuid : '')

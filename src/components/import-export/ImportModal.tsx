@@ -44,7 +44,7 @@ const SOURCES: Record<SourceKey, { name: string; sub: string; accept: string; fi
     run: (f, p) => libraryService.importBookDiaryDB(f, p),
     steps: [
       <>On your device, locate the <b className="text-[var(--text)]">Book Diary Pro</b> database — usually named <b className="text-[var(--text)]">book-diary-pro.db</b>.</>,
-      <>On iOS you can share it via Files; on Android it's under the app's data folder.</>,
+      <>On iOS you can share it via Files; on Android it&apos;s under the app&apos;s data folder.</>,
       <>Upload the <b className="text-[var(--text)]">.db</b> file here — no export step needed.</>,
     ],
   },
@@ -69,7 +69,7 @@ const SOURCES: Record<SourceKey, { name: string; sub: string; accept: string; fi
     steps: [
       <>Go to <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noreferrer" className="text-nonsprimary underline">Letterboxd → Settings → Import & Export</a>.</>,
       <>Click <b className="text-[var(--text)]">Export your data</b> and wait for the email with your .zip.</>,
-      <>Upload the whole .zip here — watchlist, watched, ratings, diary and reviews are all imported together. You can also upload just one CSV from it (e.g. <b className="text-[var(--text)]">watchlist.csv</b>) if that's all you want.</>,
+      <>Upload the whole .zip here — watchlist, watched, ratings, diary and reviews are all imported together. You can also upload just one CSV from it (e.g. <b className="text-[var(--text)]">watchlist.csv</b>) if that&apos;s all you want.</>,
     ],
   },
   imdb: {

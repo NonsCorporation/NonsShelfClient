@@ -100,7 +100,7 @@ export function SuggestionProvider({
                 <div>
                   <h2 className="text-base font-semibold text-[var(--text)]">Submitting a suggestion</h2>
                   <p className="mt-1 text-sm text-[var(--text-muted)]">
-                    You're not a librarian, so this change will be sent for review. Librarians can
+                    You&apos;re not a librarian, so this change will be sent for review. Librarians can
                     approve or reject it from the dashboard.
                   </p>
                 </div>

@@ -578,7 +578,7 @@ function MergePersonModal({
             {/* name difference note */}
             {picked.name !== survivor.name && (
               <p className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-muted)]">
-                "<strong className="text-[var(--text)]">{picked.name}</strong>" will become an alias of <strong className="text-[var(--text)]">{survivor.name}</strong>.
+                &quot;<strong className="text-[var(--text)]">{picked.name}</strong>&quot; will become an alias of <strong className="text-[var(--text)]">{survivor.name}</strong>.
               </p>
             )}
 
@@ -614,7 +614,7 @@ function MergePersonModal({
             )}
 
             <p className="text-xs text-[var(--text-muted)]">
-              All of <strong className="text-[var(--text)]">{picked.name}</strong>'s credits will be moved to <strong className="text-[var(--text)]">{survivor.name}</strong>. This cannot be undone.
+              All of <strong className="text-[var(--text)]">{picked.name}</strong>&apos;s credits will be moved to <strong className="text-[var(--text)]">{survivor.name}</strong>. This cannot be undone.
             </p>
           </div>
         )}

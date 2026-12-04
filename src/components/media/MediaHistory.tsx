@@ -89,7 +89,14 @@ export default function MediaHistory({ item, refreshKey = 0 }: { item: MediaItem
   // (1 = the first-ever finish) is its position counting from the *oldest*
   // finish, not from where it sits in this newest-first list.
   const totalFinishes = events.filter((e) => e.type === 'finished').length
-  let finishesSeen = 0
+  // Each finished event's ordinal, worked out up front (not by counting inside describe()).
+  const finishOrdinal = new Map<HistoryEvent, number>()
+  events.forEach((e, i) => {
+    if (e.type === 'finished') {
+      const seen = events.slice(0, i + 1).filter((x) => x.type === 'finished').length
+      finishOrdinal.set(e, totalFinishes - seen + 1)
+    }
+  })
 
   // Builds the human label + optional detail for one event.
   const describe = (e: HistoryEvent): { label: string; detail?: string; rating?: number } => {
@@ -99,8 +106,7 @@ export default function MediaHistory({ item, refreshKey = 0 }: { item: MediaItem
       case 'started':
         return { label: t('histStarted') }
       case 'finished': {
-        finishesSeen += 1
-        const ordinal = totalFinishes - finishesSeen + 1
+        const ordinal = finishOrdinal.get(e) ?? 1
         // A finish may carry the rating + review given with it (see collapseFinish).
         const extra = { detail: e.note || undefined, rating: e.value || undefined }
         if (ordinal > 1) {

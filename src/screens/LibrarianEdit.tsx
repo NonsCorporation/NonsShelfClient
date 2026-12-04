@@ -196,7 +196,7 @@ function LibrarianEditContent({ id, suggestionMode }: { id: string; suggestionMo
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
           <IoInformationCircleOutline className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" />
           <p className="text-sm text-amber-700 dark:text-amber-400">
-            You're viewing the catalog editor as a regular user. Any edits you make will be submitted
+            You&apos;re viewing the catalog editor as a regular user. Any edits you make will be submitted
             as suggestions for librarian review — nothing is applied immediately.
           </p>
         </div>
