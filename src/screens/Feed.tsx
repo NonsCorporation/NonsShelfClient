@@ -66,6 +66,9 @@ function dayBucket(at: number): DayBucket {
 // Discovery rails are slotted into the activity stream after these many cards
 // (1-based), in order — so the first page reads post, post, rail, post, ….
 const DISCOVER_INSERT_AFTER = [2, 6, 10, 14]
+// On the For you tab the personal "For you" rail takes the slot after the first
+// posts, so the discovery rails shift down by this many cards.
+const FOR_YOU_INSERT_AFTER = 2
 type FeedTab = 'foryou' | 'friends'
 type DiscoverBlockId = 'popular' | 'friends' | 'releases' | 'lists'
 
@@ -74,6 +77,7 @@ type StreamRow =
   | { kind: 'divider'; bucket: DayBucket }
   | { kind: 'card'; a: Activity }
   | { kind: 'block'; id: DiscoverBlockId }
+  | { kind: 'foryou' }
 
 export default function FeedPage() {
   const { t } = useLanguage()
@@ -395,6 +399,11 @@ export default function FeedPage() {
     const visible = loadedTab === tab ? activity : []
     const blocks = activityPage === 0 ? discoverBlocks : []
     const rows: StreamRow[] = []
+    // For you tab, first page: the "For you" rail follows the first posts rather
+    // than leading the feed; discovery rails shift down to make room.
+    const withForYou = tab === 'foryou' && activityPage === 0
+    const insertAfter = withForYou ? DISCOVER_INSERT_AFTER.map((n) => n + FOR_YOU_INSERT_AFTER) : DISCOVER_INSERT_AFTER
+    let forYouPlaced = !withForYou
     // A linked post that isn't on this page leads the stream.
     if (pinnedPost) rows.push({ kind: 'card', a: pinnedPost })
     let bucket: DayBucket | null = null
@@ -408,10 +417,16 @@ export default function FeedPage() {
       }
       rows.push({ kind: 'card', a })
       cards++
-      if (nextBlock < blocks.length && cards === DISCOVER_INSERT_AFTER[nextBlock]) {
+      if (!forYouPlaced && cards === FOR_YOU_INSERT_AFTER) {
+        rows.push({ kind: 'foryou' })
+        forYouPlaced = true
+      }
+      if (nextBlock < blocks.length && cards === insertAfter[nextBlock]) {
         rows.push({ kind: 'block', id: blocks[nextBlock++] })
       }
     }
+    // A short page (fewer cards than the slot) still gets the rail, after the last card.
+    if (!forYouPlaced) rows.push({ kind: 'foryou' })
     while (nextBlock < blocks.length) rows.push({ kind: 'block', id: blocks[nextBlock++] })
     return rows
   }, [activity, activityPage, discoverBlocks, loadedTab, tab, pinnedPost])
@@ -592,7 +607,6 @@ export default function FeedPage() {
           </div>
         ) : (
           <div className={`animate-fade-up flex flex-col gap-6 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
-            {tab === 'foryou' && <ForYouRail />}
             {!hasCards && (
               <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t(tab === 'friends' ? 'noResults' : 'feedForYouEmpty')}</p>
             )}
@@ -605,6 +619,7 @@ export default function FeedPage() {
                   </p>
                 )
               }
+              if (row.kind === 'foryou') return <ForYouRail key="foryou-rail" />
               if (row.kind === 'block') {
                 return <div key={`block-${row.id}`} className="empty:hidden">{renderDiscoverBlock(row.id)}</div>
               }
