@@ -5,6 +5,7 @@ import { OG_LOCALES } from './mediaRoute'
 import { LOCALES, OG_LOCALE, type Locale } from './i18n'
 import { getLocale, localeUrl, pageUrl, wantedLang } from './seo'
 import { lifeSpan, nameForLang, personLangs } from './personLocalize'
+import { isContentLangVariant, isThinPerson, robotsFor } from './thin'
 
 // SEO for person pages (/p/<uuid>): <title>, description, OpenGraph/Twitter
 // tags, hreflang alternates and JSON-LD. Language-based: ?lang=xx renders the
@@ -60,7 +61,6 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
   const d = await getPublicPerson(uuid)
   if (!d) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
-  const langs = personLangs(d.person, d.aliases)
   const lang = resolvePersonLang(d, wantedLang(rawLang, locale))
   const tpl = TPL[lang || locale] ?? TPL.en
   const name = nameForLang(d.person, d.aliases, lang)
@@ -84,15 +84,18 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
     alt: name,
   }
 
-  // Every UI language has its own URL (/ru/p/…); other languages the person has a name in are ?lang=xx.
+  // Every UI language has its own URL (/ru/p/…). Other languages the person has
+  // a name in (?lang=ja) keep an English interface, so they stay out of the
+  // index and out of the hreflang set; so do people with no bio and few works.
   const languages: Record<string, string> = {}
-  for (const l of langs) languages[l] = pageUrl(path, l, locale)
   for (const l of LOCALES) languages[l] = localeUrl(path, l)
   languages['x-default'] = localeUrl(path, 'en')
+  const noindex = isContentLangVariant(lang) || isThinPerson(d.person.bio, distinctWorks(d).length)
 
   return {
     title,
     description,
+    ...robotsFor(noindex),
     alternates: { canonical: url, languages },
     openGraph: {
       title,
@@ -102,7 +105,7 @@ export async function buildPersonMetadata(uuid: string, rawLang?: string | strin
       images: [ogImage],
       type: 'profile',
       locale: OG_LOCALES[lang || locale] ?? OG_LOCALE[locale],
-      alternateLocale: [...new Set([...LOCALES, ...langs])]
+      alternateLocale: LOCALES
         .filter((l) => l !== (lang || locale) && OG_LOCALES[l])
         .map((l) => OG_LOCALES[l]),
     },

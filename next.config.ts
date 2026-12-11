@@ -1,5 +1,17 @@
 import type { NextConfig } from "next";
 
+// One canonical host: www.<host> permanently redirects to <host> (path and query
+// kept), so every page has a single address instead of being crawled twice.
+const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://someshelf.com')
+const wwwRedirects = siteUrl.hostname.startsWith('www.')
+  ? []
+  : [{
+      source: '/:path*',
+      has: [{ type: 'host' as const, value: `www.${siteUrl.hostname}` }],
+      destination: `${siteUrl.origin}/:path*`,
+      permanent: true,
+    }]
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // A self-contained server bundle (.next/standalone) for the Docker image: it
@@ -11,6 +23,9 @@ const nextConfig: NextConfig = {
   env: { HORIZON_ON: process.env.HORIZON_ON ?? '0' },
   // /sitemap.xml is the sitemap index, served by the /sitemaps/[name] route like
   // every other sitemap file (see lib/sitemap.ts).
+  async redirects() {
+    return wwwRedirects
+  },
   async rewrites() {
     return [{ source: '/sitemap.xml', destination: '/sitemaps/index.xml' }]
   },

@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPublicMedia, getPublicCredits, getPublicRating, getPublicRecommendations } from './serverApi'
 import { toMediaItem, type BackendMedia } from './mediaMap'
-import { loadLocalizations, localizedFor, availableLangs } from './mediaLocalize'
+import { loadLocalizations, localizedFor } from './mediaLocalize'
 import { mediaJsonLd } from './jsonld'
 import MediaOne from '@/screens/MediaOne'
 import { LOCALES, OG_LOCALE, type Locale } from './i18n'
 import { getLocale, localeUrl, pageUrl, wantedLang } from './seo'
+import { isContentLangVariant, isThinMedia, robotsFor } from './thin'
 
 // Shared server-side rendering for the public book (/b) and film (/m) pages.
 // Both routes are identical at the data level — the catalog row's `type` drives
@@ -46,7 +47,6 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
   if (!m) return { title: 'Not found | SomeShelf', robots: { index: false, follow: false } }
 
   const [loc, rating] = await Promise.all([loadLocalizations(m, id), getPublicRating(String(m.id))])
-  const langs = availableLangs(m, loc)
   const want = wantedLang(rawLang, locale)
   const localized = localizedFor(m, loc, want)
   const lang = localized ? want : ''
@@ -80,15 +80,18 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
     alt: byline ? `${name} by ${byline}` : name,
   }
 
-  // Every UI language has its own URL (/ru/b/…); other catalog languages are ?lang=xx.
+  // Every UI language has its own URL (/ru/b/…). Other catalog languages
+  // (?lang=ja) keep an English interface, so they stay out of the index and
+  // out of the hreflang set; so do pages with no description and no rating.
   const languages: Record<string, string> = {}
-  for (const l of langs) languages[l] = pageUrl(path, l, locale)
   for (const l of LOCALES) languages[l] = localeUrl(path, l)
   languages['x-default'] = localeUrl(path, 'en')
+  const noindex = isContentLangVariant(lang) || isThinMedia(localized?.description || m.description, rating.count)
 
   return {
     title,
     description,
+    ...robotsFor(noindex),
     alternates: { canonical: url, languages },
     openGraph: {
       title,
@@ -98,7 +101,7 @@ export async function buildMediaMetadata(id: string, rawLang?: string | string[]
       images: [ogImage],
       type: m.type === 'book' ? 'book' : 'website',
       locale: OG_LOCALES[lang || locale] ?? OG_LOCALE[locale],
-      alternateLocale: [...new Set([...LOCALES, ...langs])]
+      alternateLocale: LOCALES
         .filter((l) => l !== (lang || locale) && OG_LOCALES[l])
         .map((l) => OG_LOCALES[l]),
     },
