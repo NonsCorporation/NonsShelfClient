@@ -110,8 +110,8 @@ export default function Header() {
         <HeaderSnow />
         <div className="relative mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-8 xl:gap-9">
           <Link to="/" className="flex flex-shrink-0 items-center gap-2.5">
-            <ShelfLogo className="h-7 w-7 text-[var(--text)]" />
-            <span className="font-title whitespace-nowrap text-[19px] font-semibold tracking-tight text-[var(--text)]">
+            <ShelfLogo className="h-6 w-6 text-[var(--text)]" />
+            <span className="whitespace-nowrap text-[17px] font-semibold tracking-tight text-[var(--text)]">
               SomeShelf
             </span>
           </Link>
