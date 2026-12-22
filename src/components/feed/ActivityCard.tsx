@@ -360,7 +360,7 @@ export default function ActivityCard({
               </p>
             )}
 
-            <p className="mt-1 text-xs uppercase tracking-wide text-[var(--text-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {typeLabel}
               {a.mediaYear ? ` · ${a.mediaYear}` : ''}
             </p>

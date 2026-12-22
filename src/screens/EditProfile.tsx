@@ -71,7 +71,7 @@ export default function EditProfile() {
         {/* Title and tabs share a row on wide screens, so the content starts
             higher and there's less to scroll. */}
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t('editProfileTitle')}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">{t('editProfileTitle')}</h1>
 
           {/* Tabs — segmented, same look as the other pill controls. */}
           <div className="flex gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-1 sm:w-[30rem]" role="tablist">

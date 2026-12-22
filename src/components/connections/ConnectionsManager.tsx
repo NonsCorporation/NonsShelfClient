@@ -138,7 +138,7 @@ export default function ConnectionsManager({ item }: { item: MediaItem }) {
               }
             }}
           >
-            <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
               {r.kind}
               {r.direction === 'incoming' ? ' ←' : ' →'}
             </span>
@@ -322,7 +322,7 @@ function AdaptationFinder({ mediaId, mediaType, onDone }: { mediaId: number; med
                 {c.title}
                 {c.year ? ` (${c.year})` : ''}
                 {c.type && (
-                  <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-muted)]">
                     {c.type}
                   </span>
                 )}
@@ -372,7 +372,7 @@ function Group({ icon, title, children }: { icon: React.ReactNode; title: string
     <div>
       <div className="mb-2 flex items-center gap-2">
         {icon}
-        <h4 className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{title}</h4>
+        <h4 className="text-xs font-semibold text-[var(--text-muted)]">{title}</h4>
       </div>
       <div className="flex flex-col gap-2">{children}</div>
     </div>

@@ -155,7 +155,7 @@ export default function SuggestionsPage() {
   return (
     <Layout>
       <div className="mx-auto max-w-3xl">
-        <h1 className="mb-5 text-2xl font-bold tracking-tight text-[var(--text)]">{t('siteSuggestionsTitle')}</h1>
+        <h1 className="mb-5 text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">{t('siteSuggestionsTitle')}</h1>
 
         {/* New idea */}
         <div className="mb-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3">
@@ -353,7 +353,7 @@ function IdeaCard({
 
         {idea.reply && (
           <div className="mt-2 rounded-xl border-l-[3px] border-nonsprimary bg-[var(--surface)] px-3 py-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">{t('ideaTeamReply')}</p>
+            <p className="text-xs font-semibold text-nonsprimary">{t('ideaTeamReply')}</p>
             <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--text)]">{idea.reply}</p>
           </div>
         )}

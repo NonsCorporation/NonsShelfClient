@@ -371,7 +371,7 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
 
       {/* Top bar — minimal, home-page feel: the scope segmented control leads. */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-bold tracking-tight text-[var(--text)]">{t('discover')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">{pageTabs.find((tb) => tb.key === pageTab)?.label}</h1>
         {/* Always rendered (just hidden off the discover tab) so this row's
             height stays constant — conditionally unmounting it shrank the row
             and shifted the page tabs below whenever you switched tabs. */}
@@ -495,7 +495,7 @@ export default function DiscoverPage({ initialDiscover }: { initialDiscover?: In
           <div className="mb-8 h-52 rounded-2xl bg-[var(--surface)]" />
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-xl bg-[var(--surface)]" />
+              <div key={i} className="aspect-[2/3] rounded-[5px] bg-[var(--surface)]" />
             ))}
           </div>
         </div>
@@ -616,7 +616,7 @@ function HeroCarousel({
       <div className="relative flex items-center gap-4 p-4 sm:gap-6 sm:p-5">
         <Link
           to={mediaPath(item)}
-          className="group relative aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] shadow-xl transition-transform hover:scale-[1.02] sm:w-32"
+          className="group relative aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-[5px] bg-[var(--container-2)] shadow-xl transition-transform hover:scale-[1.02] sm:w-32"
         >
           <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} loading="eager" />
           <TypeBadge type={item.type} />

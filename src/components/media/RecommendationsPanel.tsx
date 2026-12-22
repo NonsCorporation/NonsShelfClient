@@ -156,7 +156,7 @@ export default function RecommendationsPanel({
                 tuneOpen && knobs.length > 0 ? (
                   <div className="mb-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      <span className="text-xs font-semibold text-[var(--text-muted)]">
                         {t('tuneRecommendations')} · WALRUS
                       </span>
                       <button
@@ -218,7 +218,7 @@ export default function RecommendationsPanel({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">
+                  <p className="text-xs font-semibold text-nonsprimary">
                     {t('whyThis')} · WALRUS
                   </p>
                   <h3 className="mt-0.5 truncate text-base font-bold text-[var(--text)]">
@@ -320,9 +320,9 @@ function RecommendationRail({
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-[var(--text-muted)]" />
-          <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{label}</h3>
+          <h3 className="text-xs text-[var(--text-muted)]">{label}</h3>
           {badge && (
-            <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-nonsprimary">
+            <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-nonsprimary">
               {badge}
             </span>
           )}
@@ -380,7 +380,7 @@ function RecommendationCard({
   return (
     <div className="flex w-28 flex-shrink-0 flex-col">
       <Link to={to} className="group block" title={item.reason || m.title}>
-        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5">
+        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5">
           {m.cover_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={m.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -415,7 +415,7 @@ function RecommendationsSkeleton() {
       <div className="flex gap-3">
         {[1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="w-28 flex-shrink-0">
-            <div className="aspect-[2/3] w-full animate-pulse rounded-xl bg-[var(--container-2)]" />
+            <div className="aspect-[2/3] w-full animate-pulse rounded-[5px] bg-[var(--container-2)]" />
           </div>
         ))}
       </div>

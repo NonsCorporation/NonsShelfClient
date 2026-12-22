@@ -56,7 +56,7 @@ export default function ConnectionsPanel({ mediaId }: { mediaId: string }) {
     <section className="flex flex-col gap-6">
       <div className="flex items-center gap-2">
         <IoGitNetworkOutline className="h-4 w-4 text-[var(--text-muted)]" />
-        <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+        <h3 className="text-xs text-[var(--text-muted)]">
           {t('connectionsTitle') || 'Connections'}
         </h3>
       </div>
@@ -74,7 +74,7 @@ export default function ConnectionsPanel({ mediaId }: { mediaId: string }) {
             className="group flex items-center justify-between gap-3 bg-gradient-to-r from-[var(--primary-soft)] to-[var(--surface)] px-4 py-3"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className="flex-shrink-0 text-[10px] font-medium uppercase tracking-widest text-[var(--text-muted)]">Universe</span>
+              <span className="flex-shrink-0 text-xs font-medium text-[var(--text-muted)]">Universe</span>
               <span className="text-[var(--border-strong)]">·</span>
               <span className="truncate text-sm font-semibold text-[var(--text)] group-hover:text-nonsprimary">{f.franchise.name}</span>
             </span>
@@ -116,7 +116,7 @@ export default function ConnectionsPanel({ mediaId }: { mediaId: string }) {
                       <p className="flex items-center gap-1.5 truncate text-sm font-medium text-[var(--text)] group-hover:text-nonsprimary">
                         {s.name}
                         {s.role && s.role !== 'main' && (
-                          <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                          <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-muted)]">
                             {t(`role_${s.role}`) || s.role}
                           </span>
                         )}
@@ -138,7 +138,7 @@ export default function ConnectionsPanel({ mediaId }: { mediaId: string }) {
       {/* ── Typed edges (adaptations, remakes…) ── */}
       {relationGroups.map((g) => (
         <div key={g.label}>
-          <h4 className="mb-2 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{g.label}</h4>
+          <h4 className="mb-2 text-xs text-[var(--text-muted)]">{g.label}</h4>
           <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
             {g.items.map((r) => (
               <RelatedCard key={r.id} r={r} />
@@ -168,11 +168,11 @@ function SeriesCard({ m, entries, mediaId }: { m: SeriesMembership; entries?: Se
         className="group flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--container)] px-4 py-3"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <span className="flex-shrink-0 text-[10px] font-medium uppercase tracking-widest text-[var(--text-muted)]">Series</span>
+          <span className="flex-shrink-0 text-xs font-medium text-[var(--text-muted)]">Series</span>
           <span className="text-[var(--border-strong)]">·</span>
           <span className="truncate text-sm font-semibold text-[var(--text)] group-hover:text-nonsprimary">{m.series.name}</span>
           {m.series.role && m.series.role !== 'main' && (
-            <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="flex-shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
               {t(`role_${m.series.role}`) || m.series.role}
             </span>
           )}
@@ -216,7 +216,7 @@ function SeriesCard({ m, entries, mediaId }: { m: SeriesMembership; entries?: Se
                 title={it.media.title}
               >
                 <div
-                  className={`relative aspect-[2/3] w-full overflow-hidden rounded-lg border bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5 ${
+                  className={`relative aspect-[2/3] w-full overflow-hidden rounded-[5px] border bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5 ${
                     current ? 'border-nonsprimary ring-2 ring-nonsprimary/40' : 'border-[var(--border-subtle)]'
                   }`}
                 >
@@ -227,7 +227,7 @@ function SeriesCard({ m, entries, mediaId }: { m: SeriesMembership; entries?: Se
                     {it.label ? '★' : it.position}
                   </span>
                   {current && (
-                    <span className="absolute inset-x-0 bottom-0 bg-nonsprimary py-0.5 text-center text-[9px] font-bold uppercase tracking-wide text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-nonsprimary py-0.5 text-center text-xs font-bold text-white">
                       {t('thisTitle') || 'This'}
                     </span>
                   )}
@@ -253,7 +253,7 @@ function RelatedCard({ r }: { r: WorkRelationView }) {
   const m = r.media
   return (
     <Link to={mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })} className="group w-28 flex-shrink-0" title={m.title}>
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)] transition-transform group-hover:-translate-y-0.5">
         {m.cover_url && <img src={m.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
         {typeof r.part === 'number' && r.part > 0 && (
           <span className="absolute bottom-1.5 right-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">

@@ -201,11 +201,11 @@ export function UserPreview({ card }: { card: CardData }) {
 
       {progress.items.length > 0 && (
         <div className="px-3 pb-3 pt-3">
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t('shelfActive')}</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">{t('shelfActive')}</p>
           <div className="flex items-start gap-2">
             {progress.items.map((it) => (
               <Link key={it.id} to={mediaPath(it)} title={it.title} className="w-[3.4rem] flex-shrink-0">
-                <span className="relative block aspect-[2/3] overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--container-2)]">
+                <span className="relative block aspect-[2/3] overflow-hidden rounded-[3px] bg-[var(--container-2)]">
                   <BookCover url={it.coverUrl} title={it.title} author={it.author} alt={it.title} />
                 </span>
                 <span className="mt-1 line-clamp-2 block text-[10px] leading-tight text-[var(--text)]">{it.title}</span>

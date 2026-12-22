@@ -352,7 +352,7 @@ function BookPeek({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          {prompt && <p className="mb-0.5 line-clamp-2 text-[10px] font-medium uppercase tracking-wide text-white/55">{prompt}</p>}
+          {prompt && <p className="mb-0.5 line-clamp-2 text-xs font-medium text-white/55">{prompt}</p>}
           <p className="line-clamp-2 text-sm font-semibold leading-snug text-white">{art.title}</p>
           {art.credit && <p className="mt-0.5 truncate text-xs text-white/70">{art.credit}</p>}
           <p className="mt-1 flex items-center gap-1.5 text-[11px] text-white/50">

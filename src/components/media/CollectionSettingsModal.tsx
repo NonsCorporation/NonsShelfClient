@@ -237,7 +237,7 @@ export default function CollectionSettingsModal({
             <section className="px-5 py-5">
               <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">Folder</p>
+                  <p className="text-xs text-[var(--text-muted)]">Folder</p>
                   <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-sm text-[var(--text)]">
                     <IoFolderOutline className="h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)]" />
                     <span className="truncate">{currentParent ? currentParent.name : (t('topLevel') || 'Top level')}</span>

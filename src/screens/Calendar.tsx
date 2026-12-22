@@ -593,7 +593,7 @@ export default function CalendarPage() {
                 <div className={`rounded-2xl bg-[var(--container)] p-2 md:border md:border-[var(--border-subtle)] md:p-4${viewMode === 'github' ? ' w-fit' : ''}`}>
                     {viewMode === 'calendar' ? (
                         <>
-                            <div className="mb-2 grid grid-cols-7 text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)] md:text-[10px]">
+                            <div className="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-[var(--text-muted)] md:text-xs">
                                 <div>{t('mon')}</div>
                                 <div>{t('tue')}</div>
                                 <div>{t('wed')}</div>
@@ -792,7 +792,7 @@ export default function CalendarPage() {
                         {books.length > 0 ? (
                             <>
                                 <div className="mb-2.5 flex items-center justify-between gap-3">
-                                    <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                                    <h3 className="text-xs font-semibold text-[var(--text-muted)]">
                                         {t('legend')}
                                     </h3>
                                     <button

@@ -166,7 +166,7 @@ function Editor({
 
       {/* Items */}
       <div className="border-t border-[var(--border-subtle)] pt-3">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
           {t('seriesEntries', { n: items.length })}
         </p>
         <div className="flex flex-col gap-2">

@@ -60,7 +60,7 @@ export default function FranchiseScreen({ initialData }: { initialData?: Franchi
           <IoSparklesOutline className="h-5 w-5 text-nonsprimary" />
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('franchiseTitle') || 'Universe'}</p>
+          <p className="text-xs text-[var(--text-muted)]">{t('franchiseTitle') || 'Universe'}</p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[var(--text)]">{franchise.name}</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{t('franchiseWorks', { n: data.members.length })}</p>
           {franchise.description && (
@@ -72,7 +72,7 @@ export default function FranchiseScreen({ initialData }: { initialData?: Franchi
       {/* Sibling series */}
       {series.length > 0 && (
         <div className="mb-8">
-          <h2 className="mb-2.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          <h2 className="mb-2.5 text-xs font-semibold text-[var(--text-muted)]">
             {t('spinoffsAndMore') || 'Series in this universe'}
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -107,10 +107,10 @@ export default function FranchiseScreen({ initialData }: { initialData?: Franchi
                 className="group"
                 title={m.media.title}
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)]">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)]">
                   {m.media.cover_url && <img src={m.media.cover_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" />}
                   {m.role && m.role !== 'main' && (
-                    <span className="absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white backdrop-blur-sm">
+                    <span className="absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-xs font-bold text-white backdrop-blur-sm">
                       {m.role}
                     </span>
                   )}

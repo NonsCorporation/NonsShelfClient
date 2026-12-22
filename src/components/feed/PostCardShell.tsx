@@ -125,41 +125,41 @@ export default function PostCardShell({
   }
 
   return (
-    <article>
+    <article className="border-b border-[var(--border-subtle)] pb-5">
       {/* Floating author row on the page canvas, above the post card */}
       <div className="mb-2 px-0.5">
         {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {a.official ? (
             <Link
               to="/official"
               className="flex-shrink-0 overflow-hidden rounded-full transition-opacity hover:opacity-90"
-              style={{ width: 32, height: 32 }}
+              style={{ width: 40, height: 40 }}
               title="SomeShelf"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/shelf.svg" alt="SomeShelf" className="h-8 w-8 rounded-full object-cover" />
+              <img src="/shelf.svg" alt="SomeShelf" className="h-10 w-10 rounded-full object-cover" />
             </Link>
           ) : (
             <UserHoverCard username={a.user.handle}>
               <Link
                 to={profileTo}
                 className="flex-shrink-0 overflow-hidden rounded-full"
-                style={{ width: 32, height: 32 }}
+                style={{ width: 40, height: 40 }}
                 title={a.user.name}
               >
                 {a.user.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
+                  <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-10 w-10 rounded-full object-cover" />
                 ) : (
-                  <BoringAvatar size={32} name={`user-${a.userId}`} />
+                  <BoringAvatar size={40} name={`user-${a.userId}`} />
                 )}
               </Link>
             </UserHoverCard>
           )}
 
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-5 text-[var(--text)]">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] leading-5 text-[var(--text)]">
             {a.official ? (
               <>
                 <Link to="/official" className="flex-shrink-0 font-semibold hover:underline">
@@ -202,15 +202,15 @@ export default function PostCardShell({
       </div>
 
       {/* Optional commentary floating between author and attachment card */}
-      {aboveCard && <div className="mb-2.5 px-0.5">{aboveCard}</div>}
+      {aboveCard && <div className="mb-2.5 px-0.5 sm:pl-[54px]">{aboveCard}</div>}
 
-      {/* Single card surface for the attached media / challenge / bingo */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5 sm:p-4">
+      {/* The post itself, in line with the author's name */}
+      <div className="px-0.5 sm:pl-[54px]">
         {children}
       </div>
 
       {/* Footer & comments directly beneath the card */}
-      <div className="mt-1.5 px-0.5">
+      <div className="mt-2 px-0.5 sm:pl-[54px]">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (

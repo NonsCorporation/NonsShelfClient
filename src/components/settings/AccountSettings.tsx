@@ -63,7 +63,7 @@ export default function AccountSettings() {
   return (
     <div className="flex flex-col gap-3">
       <section className={`${card} flex flex-col gap-4`}>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{t('settingsPreferences')}</h3>
+        <h3 className="text-xs font-semibold text-[var(--text-muted)]">{t('settingsPreferences')}</h3>
         <div className={line}>
           <span className={label}>{t('settingsTheme')}</span>
           <div className="sm:w-[26rem]"><SegmentedSelect options={THEME_OPTIONS} value={theme} onChange={setTheme} /></div>
@@ -91,7 +91,7 @@ export default function AccountSettings() {
       </section>
 
       <section className={card}>
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">{t('settingsFeedLayout')}</h3>
+        <h3 className="text-xs font-semibold text-[var(--text-muted)]">{t('settingsFeedLayout')}</h3>
         <p className="mt-1 mb-4 text-xs text-[var(--text-muted)]">{t('settingsFeedLayoutHint')}</p>
         <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
           {FEED_BLOCKS.map((block) => (

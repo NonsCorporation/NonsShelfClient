@@ -26,7 +26,7 @@ type Props = {
   options?: string[]
   /** Label of the "no choice" entry (value ''); omit to not offer one. */
   emptyLabel?: string
-  /** `inline`: small uppercase text link (page meta rows). `field`: a form field. */
+  /** `inline`: small text link (page meta rows). `field`: a form field. */
   variant?: 'inline' | 'field'
   /** Text size of the inline variant. */
   size?: 'sm' | 'md'

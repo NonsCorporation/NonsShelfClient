@@ -42,7 +42,7 @@ export default function About() {
     <Layout>
       <div className="mx-auto max-w-xl">
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-[var(--text)]">{t('aboutTitle')}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">{t('aboutTitle')}</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{t('aboutSubtitle')}</p>
         </div>
 
@@ -51,7 +51,7 @@ export default function About() {
           <p className="text-sm leading-relaxed text-[var(--text)]">{t('aboutIntro2')}</p>
         </div>
 
-        <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <p className="mb-2 px-1 text-xs font-semibold text-[var(--text-muted)]">
           {t('aboutFaqTitle')}
         </p>
         <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">

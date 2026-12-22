@@ -16,6 +16,7 @@ import {
   IoCloseCircleOutline,
   IoHeartOutline,
   IoStar,
+  IoSwapVerticalOutline,
   IoChatbubbleOutline,
   IoFolderOutline,
   IoSettingsOutline,
@@ -43,6 +44,7 @@ import CollectionSettingsModal from '@/components/media/CollectionSettingsModal'
 import AddToCollectionModal from '@/components/media/AddToCollectionModal'
 import DatePicker from '@/components/ui/DatePicker'
 import PersonSelectFilter from '@/components/person/PersonSelectFilter'
+import DropdownMenu from '@/components/ui/DropdownMenu'
 import Pagination from '@/components/ui/Pagination'
 import InfoTooltip from '@/components/ui/InfoTooltip'
 import { libraryService } from '../services/libraryService.ts'
@@ -1089,12 +1091,12 @@ export default function LibraryScreen() {
 
   return (
     <Layout>
-      <div className="flex gap-6">
+      <div className="flex gap-10">
 
       {/* ── Desktop sidebar ── */}
-      <aside className="hidden lg:flex w-52 flex-shrink-0 flex-col gap-0.5 self-start sticky top-24">
+      <aside className="hidden lg:flex w-56 flex-shrink-0 flex-col gap-0.5 self-start sticky top-24">
         {/* Shelf status nav */}
-        <p className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <p className="mb-1.5 px-2 text-xs font-semibold text-[var(--text-muted)]">
           {t('library')}
         </p>
         {shelfNav.map((s) => {
@@ -1127,7 +1129,7 @@ export default function LibraryScreen() {
         {(!readOnly || visibleCollections.length > 0) && (
           <div className="mt-4">
             <div className="mb-1.5 flex items-center gap-1 px-2">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
                 {t('collections') || 'Collections'}
               </p>
               {(visibleCollections.length + lists.length > 1) && (
@@ -1228,7 +1230,7 @@ export default function LibraryScreen() {
             per item). Distinct from Collections: each has its own page. */}
         {!readOnly && (
           <div className="mt-4">
-            <p className="mb-1.5 flex items-center gap-1 px-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-1.5 flex items-center gap-1 px-2 text-xs font-semibold text-[var(--text-muted)]">
               Lists
               <InfoTooltip text={t('listsInfoTooltip')} />
               <Link
@@ -1294,7 +1296,7 @@ export default function LibraryScreen() {
       <div className="mb-2.5 sm:mb-4">
         <div className="flex items-center justify-between gap-2">
           <h1
-            className={`min-w-0 flex-wrap items-center gap-1.5 text-lg font-bold tracking-tight text-[var(--text)] sm:flex sm:gap-2 sm:text-xl ${
+            className={`min-w-0 flex-wrap items-center gap-1.5 text-2xl font-bold tracking-tight text-[var(--text)] sm:flex sm:gap-2.5 md:text-[1.75rem] md:leading-9 ${
               mobileSearchOpen ? 'hidden' : 'flex'
             }`}
           >
@@ -1307,7 +1309,7 @@ export default function LibraryScreen() {
               </span>
             )}
             {TypeFilterIcon && <TypeFilterIcon className="h-4 w-4 text-[var(--text-muted)]" />}
-            <span className="text-sm font-medium text-[var(--text-muted)] sm:text-base">({shelfCount})</span>
+            <span className="text-sm font-medium text-[var(--text-muted)] sm:text-base">{shelfCount}</span>
           </h1>
           {/* Mobile search — inline with the title, expands full-width when focused */}
           <div
@@ -1353,7 +1355,7 @@ export default function LibraryScreen() {
       </div>
 
       {/* Shelf tabs — mobile only */}
-      <div className="mb-2 flex flex-wrap items-center gap-1.5 lg:hidden">
+      <div className="no-scrollbar -mx-4 mb-2 flex items-center gap-1.5 overflow-x-auto px-4 [&>*]:flex-shrink-0 lg:hidden">
         {shelfNav.map((s) => {
           const active = shelf === s.key
           const Icon = s.icon
@@ -1536,76 +1538,78 @@ export default function LibraryScreen() {
         </div>
       )}
 
-      {/* Stats strip — desktop only */}
-      <div className="mb-6 hidden grid-cols-3 gap-3 sm:grid md:grid-cols-5">
+      {/* The whole library in one line */}
+      <p className="-mt-2 mb-6 hidden flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--text-muted)] sm:flex">
         {statCards.map((s) => (
-          <div
-            key={s.label}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 py-3"
-          >
-            <p className="text-xl font-bold text-[var(--text)]">{s.value}</p>
-            <p className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">{s.label}</p>
-          </div>
+          <span key={s.label}>
+            <span className="font-semibold tabular-nums text-[var(--text)]">{s.value}</span> {s.label.toLowerCase()}
+          </span>
         ))}
+      </p>
+
+      {/* Type tabs */}
+      <div className="mb-4 flex items-end justify-between gap-4 border-b border-[var(--border-subtle)]">
+        <div role="tablist" className="no-scrollbar flex gap-5 overflow-x-auto sm:gap-7">
+          {(['all', 'book', 'movie', 'series'] as const).map((f) => (
+            <button
+              key={f}
+              role="tab"
+              aria-selected={typeFilter === f}
+              onClick={() => setTypeFilterParam(f)}
+              className={`relative whitespace-nowrap pb-2.5 pt-1 text-[15px] transition-colors ${
+                typeFilter === f ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              {f === 'all' ? t('all') : f === 'book' ? t('books') : f === 'movie' ? t('movies') : t('seriesPlural')}
+              {typeFilter === f && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-nonsprimary" />}
+            </button>
+          ))}
+        </div>
+        <span className="hidden flex-shrink-0 pb-2.5 text-sm text-[var(--text-muted)] md:block">
+          {filtered.length !== (canUseServerSearch ? total : items.length) &&
+            t('showing', { n: filtered.length, total: canUseServerSearch ? total : items.length })}
+        </span>
       </div>
 
       {/* Toolbar */}
-      <div className="mb-3.5 flex flex-wrap items-center gap-1.5 sm:mb-6 sm:gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-1 sm:mb-7 sm:gap-2">
         {/* Local library search — desktop (on mobile it sits inline in the header) */}
-        <div className="relative hidden sm:block sm:w-56">
+        <div className="relative hidden min-w-[12rem] flex-1 sm:block">
           <IoSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchLibrary')}
-            className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--input)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
+            className="h-10 w-full rounded-lg bg-[var(--surface)] pl-9 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--placeholder)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-ring)]"
           />
-        </div>
-
-        {/* Type chips */}
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-0.5 sm:p-1">
-          {(['all', 'book', 'movie', 'series'] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setTypeFilterParam(f)}
-              className="relative rounded-lg px-2.5 py-1 text-xs font-medium sm:px-3 sm:py-1.5"
-            >
-              <span
-                className={`absolute inset-0 origin-center rounded-lg bg-[var(--surface-active)] transition-all duration-200 ease-out ${
-                  typeFilter === f ? 'scale-100 opacity-100' : 'scale-[0.8] opacity-0'
-                }`}
-              />
-              <span className={`relative transition-colors duration-200 ${typeFilter === f ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}>
-                {f === 'all' ? t('all') : f === 'book' ? t('books') : f === 'movie' ? t('movies') : t('seriesPlural')}
-              </span>
-            </button>
-          ))}
         </div>
 
         {/* Quick filters: only rated / only reviewed (combine for "reviews with a rating") */}
         <button
           onClick={toggleRatedParam}
           title={t('hasRating')}
-          className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
+          aria-label={t('hasRating')}
+          aria-pressed={hasRating}
+          className={`flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
             hasRating
-              ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
-              : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+              ? 'bg-[var(--primary-soft)] text-[var(--text)]'
+              : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
           }`}
         >
-          <IoStar className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{t('hasRating')}</span>
+          <IoStar className="h-4 w-4" />
         </button>
         <button
           onClick={toggleReviewedParam}
           title={t('hasReview')}
-          className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
+          aria-label={t('hasReview')}
+          aria-pressed={hasReview}
+          className={`flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:h-10 sm:px-3 ${
             hasReview
-              ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
-              : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
+              ? 'bg-[var(--primary-soft)] text-[var(--text)]'
+              : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
           }`}
         >
-          <IoChatbubbleOutline className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{t('hasReview')}</span>
+          <IoChatbubbleOutline className="h-4 w-4" />
         </button>
 
         {/* Sort + direction */}
@@ -1616,10 +1620,10 @@ export default function LibraryScreen() {
               setShowSortMenu((v) => !v)
               setShowFilterMenu(false)
             }}
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:gap-2 sm:px-3 sm:text-sm"
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--surface)] px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:gap-2 sm:px-3 sm:text-sm"
           >
             <span className="hidden sm:inline">{sortLabels[sort]}</span>
-            <span className="sm:hidden">{t('sortBy')}</span>
+            <IoSwapVerticalOutline className="h-4 w-4 sm:hidden" aria-label={t('sortBy')} />
             <IoChevronDown className="h-3.5 w-3.5" />
           </button>
           {showSortMenu && (
@@ -1628,7 +1632,7 @@ export default function LibraryScreen() {
               {/* Mobile: bottom sheet, offset above the floating bottom nav pill */}
               <div className="fixed inset-x-4 bottom-24 z-40 rounded-2xl border border-[var(--border)] bg-[var(--container-2)] pb-3 pt-3 shadow-2xl sm:hidden">
                 <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-subtle)]" />
-                <p className="mb-1 px-4 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{t('sortBy')}</p>
+                <p className="mb-1 px-4 text-xs font-semibold text-[var(--text-muted)]">{t('sortBy')}</p>
                 {(Object.keys(sortLabels) as SortKey[]).map((k) => (
                   <button
                     key={k}
@@ -1664,7 +1668,7 @@ export default function LibraryScreen() {
         <button
           onClick={toggleDir}
           title={sortDir === 'desc' ? 'Sort ascending' : 'Sort descending'}
-          className={`flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors sm:h-10 sm:w-10 ${
+          className={`flex h-9 w-8 items-center justify-center rounded-lg transition-colors sm:h-10 sm:w-10 ${
             sortDir === 'asc'
               ? 'bg-[var(--surface-active)] text-[var(--text)]'
               : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
@@ -1682,7 +1686,7 @@ export default function LibraryScreen() {
               setShowSortMenu(false)
             }}
             title={t('filters')}
-            className={`flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] transition-colors sm:h-10 sm:w-10 ${
+            className={`flex h-9 w-8 items-center justify-center rounded-lg transition-colors sm:h-10 sm:w-10 ${
               showFilterMenu || hasAdvanced
                 ? 'bg-[var(--surface-active)] text-[var(--text)]'
                 : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
@@ -1825,19 +1829,20 @@ export default function LibraryScreen() {
           <button
             onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
             title={t('batchSelect')}
-            className={`flex h-9 items-center gap-2 rounded-xl border px-2.5 text-sm transition-colors sm:h-10 sm:px-3 ${
+            aria-label={t('batchSelect')}
+            className={`${selectMode ? 'flex' : 'hidden sm:flex'} h-9 items-center gap-2 rounded-lg px-2 text-sm transition-colors sm:h-10 sm:px-3 ${
               selectMode
-                ? 'border-transparent bg-[var(--primary-soft)] text-[var(--text)]'
-                : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                ? 'bg-[var(--primary-soft)] text-[var(--text)]'
+                : 'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
             }`}
           >
             <IoCheckmarkCircleOutline className="h-4 w-4" />
-            <span className="hidden sm:inline">{selectMode ? t('cancel') : t('batchSelect')}</span>
+            {selectMode && <span className="hidden sm:inline">{t('cancel')}</span>}
           </button>
         )}
 
         {/* View toggle */}
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-0.5 sm:p-1">
+        <div className="flex rounded-lg bg-[var(--surface)] p-0.5 sm:p-1">
           <button onClick={() => setView('grid')} title={t('gridView')} className="relative rounded-lg p-1.5">
             <span
               className={`absolute inset-0 origin-center rounded-lg bg-[var(--surface-active)] transition-all duration-200 ease-out ${
@@ -1856,39 +1861,18 @@ export default function LibraryScreen() {
           </button>
         </div>
 
-        {/* Import (Goodreads CSV, etc.) — own library only */}
+        {/* Adding and moving books: less often needed, so in one menu */}
         {!readOnly && (
-          <>
-            <button
-              onClick={() => setShowScan(true)}
-              title={t('scanBarcode')}
-              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
-            >
-              <IoBarcodeOutline className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('scanBarcode')}</span>
-            </button>
-            <button
-              onClick={() => setShowImport(true)}
-              title={t('importLibrary') || 'Import'}
-              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
-            >
-              <IoCloudUploadOutline className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('import') || 'Import'}</span>
-            </button>
-            <button
-              onClick={() => setShowExport(true)}
-              title={t('exportLibrary')}
-              className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] sm:h-10 sm:px-3"
-            >
-              <IoDownloadOutline className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('exportLabel')}</span>
-            </button>
-          </>
+          <DropdownMenu
+            buttonClassName="flex h-9 w-8 items-center justify-center !rounded-lg bg-[var(--surface)] sm:h-10 sm:w-10"
+            items={[
+              { label: selectMode ? t('cancel') : t('batchSelect'), icon: <IoCheckmarkCircleOutline className="h-4 w-4" />, onClick: () => (selectMode ? exitSelect() : setSelectMode(true)) },
+              { label: t('scanBarcode'), icon: <IoBarcodeOutline className="h-4 w-4" />, onClick: () => setShowScan(true) },
+              { label: t('importLibrary') || 'Import', icon: <IoCloudUploadOutline className="h-4 w-4" />, onClick: () => setShowImport(true) },
+              { label: t('exportLibrary'), icon: <IoDownloadOutline className="h-4 w-4" />, onClick: () => setShowExport(true) },
+            ]}
+          />
         )}
-
-        <div className="ml-auto hidden text-sm text-[var(--text-muted)] md:block">
-          {t('showing', { n: filtered.length, total: canUseServerSearch ? total : items.length })}
-        </div>
       </div>
 
       <MediaModal
@@ -1946,9 +1930,9 @@ export default function LibraryScreen() {
         const showCollectionAddCard = !!activeCollection && !readOnly && !selectMode
         if (loading) {
           return (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] animate-pulse rounded-2xl bg-[var(--surface)]" />
+                <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-[var(--surface)]" />
               ))}
             </div>
           )
@@ -1967,7 +1951,7 @@ export default function LibraryScreen() {
         if (view === 'grid') {
           return (
             <>
-              <div className="grid animate-fade-up grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="grid animate-fade-up grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 md:grid-cols-4 xl:grid-cols-5">
                 {paged.map((it) => (
                   <MediaCard
                     key={it.id}
@@ -1991,7 +1975,7 @@ export default function LibraryScreen() {
                   <button
                     type="button"
                     onClick={() => setShowAddToCol(true)}
-                    className="group flex min-h-[180px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface)]/30 p-4 text-center transition-colors hover:border-nonsprimary hover:bg-[var(--surface-hover)]"
+                    className="group flex aspect-[2/3] flex-col items-center justify-center gap-1.5 self-start rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--surface)]/30 p-4 text-center transition-colors hover:border-nonsprimary hover:bg-[var(--surface-hover)]"
                   >
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--container-2)] text-[var(--text-muted)] transition-colors group-hover:bg-nonsprimary group-hover:text-white">
                       <IoAdd className="h-4 w-4" />

@@ -87,7 +87,7 @@ function PosterTile({
   const [busy, setBusy] = useState(false)
   return (
     <div className="w-28 flex-shrink-0 snap-start sm:w-32">
-      <div className="group relative aspect-[2/3] overflow-hidden rounded-lg bg-[var(--container-2)] shadow-sm">
+      <div className="group relative aspect-[2/3] overflow-hidden rounded-[5px] bg-[var(--container-2)] shadow-sm">
         <Link to={mediaPath(item)} title={item.title} className="block h-full w-full">
           <BookCover url={item.coverUrl} title={item.title} author={creditOf(item)} alt={item.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
         </Link>
@@ -317,7 +317,7 @@ export function FriendPicksRail({ picks, t }: { picks: FriendPick[]; t: Translat
               to={mediaPath({ type: p.mediaType, uuid: p.mediaUuid, id: String(p.mediaId) })}
               className="flex w-64 flex-shrink-0 snap-start items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 transition-colors hover:border-[var(--border)]"
             >
-              <div className="relative aspect-[2/3] w-14 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)]">
+              <div className="relative aspect-[2/3] w-14 flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--container-2)]">
                 <BookCover url={p.coverUrl} title={p.title} author={p.credit} />
               </div>
               <div className="min-w-0 flex-1">
@@ -357,7 +357,7 @@ export function RailSkeleton() {
       <div className="flex gap-3 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="w-28 flex-shrink-0 sm:w-32">
-            <div className="aspect-[2/3] rounded-lg bg-[var(--surface-active)]" />
+            <div className="aspect-[2/3] rounded-[5px] bg-[var(--surface-active)]" />
             <div className="mt-2 h-3 w-24 rounded bg-[var(--surface-active)]" />
           </div>
         ))}

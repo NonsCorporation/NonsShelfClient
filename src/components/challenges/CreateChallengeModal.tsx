@@ -319,13 +319,13 @@ export default function CreateChallengeModal({ isOpen, onClose, onSaved, challen
         {/* Date window */}
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
               {t('startDate')}
             </p>
             <DatePicker value={startDate} onChange={setStartDate} max={endDate || undefined} placeholder="—" />
           </div>
           <div className="flex flex-col gap-1">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
               {t('endDate')}
             </p>
             <DatePicker value={endDate} onChange={setEndDate} min={startDate || undefined} placeholder="—" />
@@ -334,7 +334,7 @@ export default function CreateChallengeModal({ isOpen, onClose, onSaved, challen
 
         {/* Optional filters */}
         <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">
             {t('optionalFilters')}
           </p>
 

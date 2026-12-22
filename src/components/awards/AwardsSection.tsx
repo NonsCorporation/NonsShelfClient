@@ -84,11 +84,11 @@ export default function AwardsSection({ subject, subjectId, canEdit = false, lay
   return (
     <div>
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('awards')}</h3>
+        <h3 className="text-lg font-semibold text-[var(--text)]">{t('awards')}</h3>
         {canEdit && (
           <button
             onClick={() => setAdding(true)}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-nonsprimary hover:underline"
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-nonsprimary hover:underline"
           >
             <IoAddOutline className="h-3.5 w-3.5" />
             {t('addAward')}
@@ -97,7 +97,7 @@ export default function AwardsSection({ subject, subjectId, canEdit = false, lay
         {canEdit && (
           <button
             onClick={() => setImporting(true)}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-nonsprimary hover:underline"
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-nonsprimary hover:underline"
           >
             <IoCloudDownloadOutline className="h-3.5 w-3.5" />
             {t('awardAutoImport')}
@@ -139,7 +139,7 @@ export default function AwardsSection({ subject, subjectId, canEdit = false, lay
                   )
                 )}
                 {!winner && (
-                  <span className="rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  <span className="rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-muted)]">
                     {t('awardNominee')}
                   </span>
                 )}

@@ -1,19 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Onest:wght@100..900&display=swap');
 @import "tailwindcss";
 
+/* Literata (OFL): the face for titles. A book typeface, in latin, latin-ext and cyrillic. */
+@font-face { font-family: 'Literata'; src: url('/fonts/literata-latin-wght-normal.woff2') format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Literata'; src: url('/fonts/literata-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Literata'; src: url('/fonts/literata-cyrillic-wght-normal.woff2') format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+
 @theme {
   /* Brand — primary kept from nons-client, neutrals re-tuned with a faint
      indigo cast so the library feels like its own product (a quiet reading
      room / screening room) rather than a clone of the main client. */
-  --color-nonsprimary: #6768ab;
-  --color-nonsprimaryfocus: #7c7dca;
-  --color-nonsprimarydeep: #4e4f86;
+  --color-nonsprimary: #6466cc;
+  --color-nonsprimaryfocus: #7678de;
+  --color-nonsprimarydeep: #4a4ba0;
+  /* As words and icons the brand colour is lighter on dark and deeper on light, so it can be read. */
+  --text-color-nonsprimary: var(--primary-text);
+  --text-color-nonsprimaryfocus: var(--primary-text);
 
-  --color-nonsdarkbg: #0d0d0e;
-  --color-nonswhitetext: #f5f5f5;
+  --font-title: 'Literata', Georgia, serif;
+
+  --color-nonsdarkbg: #0f0f0f;
+  --color-nonswhitetext: #f3f3f3;
   --color-nonwhitishgray: #dadada;
-  --color-nonscontainerbg: #1c1c1f;
-  --color-nonscontainer2bg: #252528;
+  --color-nonscontainerbg: #1a1a1a;
+  --color-nonscontainer2bg: #252525;
   --color-nonslightred: #ff7a85;
 
   /* Shelf accents (kept neutral-ish, all in the primary's family) */
@@ -23,16 +33,21 @@
   --color-nonslibrarian: #4169e1;
 
   /* Light theme colors */
-  --color-nonslightbg: #f4f4f4;
-  --color-nonslighttext: #1a1a1a;
-  --color-nonslightgray: #6e6e6e;
+  --color-nonslightbg: #f7f7f7;
+  --color-nonslighttext: #181818;
+  --color-nonslightgray: #636363;
   --color-nonslightcontainer: #ffffff;
   --color-nonslightborder: rgba(0, 0, 0, 0.1);
 }
 
-*, *::before, *::after {
-  font-family: 'Onest', 'Cormorant Garamond', Georgia, serif;
-  font-weight: 500;
+/* In the base layer, so font-title, font-mono and the weight classes can say otherwise. */
+@layer base {
+  *, *::before, *::after {
+    font-family: 'Onest', system-ui, sans-serif;
+  }
+  h1, h1 * {
+    font-family: var(--font-title);
+  }
 }
 
 /* Dark theme (default) */
@@ -62,22 +77,23 @@ body {
 html, html[data-theme="dark"] {
   --bg: var(--color-nonsdarkbg);
   --text: var(--color-nonswhitetext);
-  --text-muted: #9b9b9b;
+  --text-muted: #a3a3a3;
+  --primary-text: #a9abf7;
   --container: var(--color-nonscontainerbg);
   --container-2: var(--color-nonscontainer2bg);
-  --sidebar: #141417;
+  --sidebar: #141414;
   --border: rgba(255, 255, 255, 0.1);
-  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-subtle: rgba(255, 255, 255, 0.055);
   --border-strong: rgba(255, 255, 255, 0.2);
-  --surface: rgba(255, 255, 255, 0.04);
-  --surface-hover: rgba(255, 255, 255, 0.07);
-  --surface-active: rgba(255, 255, 255, 0.1);
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-hover: rgba(255, 255, 255, 0.085);
+  --surface-active: rgba(255, 255, 255, 0.12);
   --input: rgba(255, 255, 255, 0.05);
-  --overlay: rgba(6, 6, 10, 0.7);
+  --overlay: rgba(0, 0, 0, 0.7);
   --divider: rgba(255, 255, 255, 0.06);
-  --placeholder: rgba(255, 255, 255, 0.25);
-  --primary-soft: rgba(103, 104, 171, 0.14);
-  --primary-ring: rgba(103, 104, 171, 0.45);
+  --placeholder: rgba(255, 255, 255, 0.45);
+  --primary-soft: rgba(118, 120, 222, 0.16);
+  --primary-ring: rgba(118, 120, 222, 0.6);
   --nav-bg: color-mix(in srgb, var(--bg) 50%, var(--container) 50%);
 }
 
@@ -85,21 +101,22 @@ html[data-theme="light"] {
   --bg: var(--color-nonslightbg);
   --text: var(--color-nonslighttext);
   --text-muted: var(--color-nonslightgray);
+  --primary-text: #5052b8;
   --container: var(--color-nonslightcontainer);
   --border: rgba(0, 0, 0, 0.1);
   --border-subtle: rgba(0, 0, 0, 0.05);
   --border-strong: rgba(0, 0, 0, 0.2);
-  --surface: rgba(0, 0, 0, 0.02);
-  --surface-hover: rgba(0, 0, 0, 0.04);
-  --surface-active: rgba(0, 0, 0, 0.08);
-  --container-2: #f3f3f6;
-  --sidebar: #ececef;
+  --surface: rgba(0, 0, 0, 0.045);
+  --surface-hover: rgba(0, 0, 0, 0.075);
+  --surface-active: rgba(0, 0, 0, 0.11);
+  --container-2: #eeeeee;
+  --sidebar: #ffffff;
   --input: rgba(0, 0, 0, 0.05);
   --overlay: rgba(0, 0, 0, 0.4);
   --divider: rgba(0, 0, 0, 0.06);
-  --placeholder: rgba(0, 0, 0, 0.3);
-  --primary-soft: rgba(103, 104, 171, 0.1);
-  --primary-ring: rgba(103, 104, 171, 0.4);
+  --placeholder: rgba(0, 0, 0, 0.55);
+  --primary-soft: rgba(100, 102, 204, 0.11);
+  --primary-ring: rgba(100, 102, 204, 0.5);
   --nav-bg: color-mix(in srgb, var(--bg) 50%, var(--container) 50%);
   background-color: var(--color-nonslightbg);
   color-scheme: light;
@@ -110,20 +127,9 @@ body {
   color: var(--text);
 }
 
-/* Ambient primary glow anchored to the top-left, behind the sidebar — gives
-   the dark theme some depth without distracting from the covers. */
-.app-ambient::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(60rem 40rem at -10% -10%, rgba(255, 255, 255, 0.035), transparent 60%);
-}
-html[data-theme="light"] .app-ambient::before {
-  background:
-    radial-gradient(60rem 40rem at -10% -10%, rgba(0, 0, 0, 0.025), transparent 60%);
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary-ring);
+  outline-offset: 2px;
 }
 
 /* Header snow (25 Dec – 13 Jan, desktop) — see components/layout/HeaderSnow.tsx. Flakes
@@ -151,6 +157,12 @@ html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
   .header-snow { display: none; }
 }
 
+/* Panels that stay dark in both themes need the light version of the brand colour. */
+.always-dark { --primary-text: #a9abf7; }
+
+html, html[data-theme="dark"] { --cover-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.6); }
+html[data-theme="light"] { --cover-shadow: 0 6px 14px -5px rgba(0, 0, 0, 0.4); }
+
 @keyframes nons-fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -174,7 +186,7 @@ html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
    --text/--surface tokens into this feature; on the light theme they assume a
    light backdrop and would render invisible (dark text) on this dark one. */
 :root {
-  --find-bg: color-mix(in srgb, #050507 96%, var(--color-nonsprimary) 4%);
+  --find-bg: #0a0a0a;
   --find-surface: rgba(255, 255, 255, 0.045);
   --find-surface-hover: rgba(255, 255, 255, 0.085);
   --find-surface-active: rgba(255, 255, 255, 0.1);
@@ -320,7 +332,7 @@ html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
 .review-editor p + p,
 .review-content p + p { margin-top: 0.6em; }
 .review-editor a,
-.review-content a { color: var(--color-nonsprimary); text-decoration: none; }
+.review-content a { color: var(--primary-text); text-decoration: none; }
 .review-editor a:hover,
 .review-content a:hover { text-decoration: underline; }
 .review-editor ul,
@@ -338,7 +350,7 @@ html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
   padding: 0.4em 1.6em 0.4em 0.75em;
   border-radius: 0 8px 8px 0;
   border-left: 3px solid var(--color-nonsprimary);
-  background: color-mix(in srgb, var(--color-nonsprimary) 10%, transparent);
+  background: var(--surface);
   color: var(--text);
 }
 .review-editor blockquote::after,
@@ -350,7 +362,7 @@ html[data-theme="light"] { --snow: rgba(120, 140, 175, 0.9); }
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 1.6em;
   line-height: 1;
-  color: var(--color-nonsprimary);
+  color: var(--primary-text);
   opacity: 0.55;
 }
 .review-editor blockquote p,

@@ -53,7 +53,7 @@ export default function SeriesScreen({ initialData }: { initialData?: SeriesPage
           <IoLayersOutline className="h-5 w-5 text-nonsprimary" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {t('seriesTitle') || 'Series'}
             {series.role && series.role !== 'main' ? ` · ${t(`role_${series.role}`) || series.role}` : ''}
           </p>
@@ -98,7 +98,7 @@ export default function SeriesScreen({ initialData }: { initialData?: SeriesPage
                 </div>
                 <div className="min-w-0 flex-1">
                   {it.label && (
-                    <span className="mb-0.5 inline-block rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                    <span className="mb-0.5 inline-block rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
                       {t(`role_${it.label}`) || it.label}
                     </span>
                   )}

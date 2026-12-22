@@ -66,7 +66,7 @@ const PRESETS: [number, number][] = [[3, 3], [4, 4], [5, 5], [7, 7], [10, 10]]
 type Tab = 'catalog' | 'text' | 'paste'
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{children}</p>
+  return <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">{children}</p>
 }
 
 // Create / edit a bingo. Mounted only while open, so the draft state simply

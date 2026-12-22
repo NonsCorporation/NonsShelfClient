@@ -40,7 +40,6 @@ import {
   IoCheckmark, IoBookOutline, IoSettingsOutline, IoBulb, IoSparklesOutline, IoTimeOutline,
 } from 'react-icons/io5'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
-import TypeBadge from '@/components/badges/TypeBadge'
 import { ActivityCardSkeleton } from '@/components/ui/Skeletons'
 import FeedSettingsModal from '@/components/settings/FeedSettingsModal'
 import {
@@ -443,7 +442,7 @@ export default function FeedPage() {
       {/* Desktop: friends' activity on the left from the very top, your own
           things (in progress, challenge, talked about) in a sticky column on
           the right. Phones: your things first as a swipe row, then the feed. */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
       <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
       {/* Currently watching / reading */}
       {!isFeedLoading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
@@ -496,9 +495,9 @@ export default function FeedPage() {
         <div className="mb-5 flex items-center justify-between gap-3 px-0.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
             {isFeedLoading ? (
-              <div className="h-4 w-36 animate-pulse rounded bg-[var(--surface-active)]" />
+              <div className="h-8 w-64 animate-pulse rounded bg-[var(--surface-active)]" />
             ) : (
-              <h1 className="text-sm font-medium text-[var(--text-muted)]">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">
                 {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
               </h1>
             )}
@@ -532,19 +531,19 @@ export default function FeedPage() {
         {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
         {!isFeedLoading && (
           <div className="mb-5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
-          <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
+          <div role="tablist" className="no-scrollbar flex gap-6 overflow-x-auto">
             {(['foryou', 'friends'] as const).map((k) => (
               <button
                 key={k}
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => goToTab(k)}
-                className={`relative px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+                className={`relative px-0 pb-2.5 pt-1 text-[15px] font-medium transition-colors ${
                   tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {t(k === 'foryou' ? 'feedTabForYou' : 'feedTabFriends')}
-                {tab === k && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-nonsprimary" />}
+                {tab === k && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-nonsprimary" />}
               </button>
             ))}
           </div>
@@ -614,7 +613,7 @@ export default function FeedPage() {
               if (row.kind === 'divider') {
                 // Whisper-quiet day label — no pill box or heavy rule.
                 return (
-                  <p key={`day-${row.bucket}`} className="px-0.5 pt-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]/60">
+                  <p key={`day-${row.bucket}`} className="px-0.5 pt-1 text-xs font-medium text-[var(--text-muted)]/60">
                     {t(BUCKET_LABEL[row.bucket])}
                   </p>
                 )
@@ -792,7 +791,7 @@ function InProgressSection({
 
     <section className="hidden lg:flex lg:flex-col lg:gap-3">
       {visibleBlocks.progress && (
-        <div className="rounded-2xl bg-[var(--surface)] p-4">
+        <div className="rounded-xl bg-[var(--container)] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COLOR.active }} />
             {t('shelfActive')}
@@ -867,7 +866,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
   if (!challenge) {
     return (
       <div className="flex items-center gap-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex aspect-[2/3] w-14 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--primary-soft)]">
+        <div className="flex aspect-[2/3] w-14 flex-shrink-0 items-center justify-center rounded-[5px] bg-[var(--primary-soft)]">
           <IoBookOutline className="h-6 w-6 text-nonsprimary" />
         </div>
         <div className="min-w-0">
@@ -891,17 +890,17 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
     <Link
       to={`/challenge/${challenge.uuid}`}
       className={`group block rounded-2xl border p-4 transition-colors hover:border-nonsprimary ${
-        hasGoal ? 'border-transparent bg-[var(--surface)]' : 'border-dashed border-[var(--border)]'
+        hasGoal ? 'border-transparent bg-[var(--container)]' : 'border-dashed border-[var(--border)]'
       }`}
     >
       <div className="flex items-center gap-4">
         <div
-          className="relative flex aspect-[2/3] w-14 flex-shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg text-white shadow-sm"
+          className="relative flex aspect-[2/3] w-14 flex-shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[5px] text-white shadow-sm"
           style={{ backgroundImage: `linear-gradient(to bottom right, ${coverFrom}, ${coverTo})` }}
         >
           <IoBookOutline className="h-5 w-5 opacity-80" />
           <span className="text-xl font-black leading-none">{year}</span>
-          <span className="px-1 text-center text-[7px] font-semibold uppercase leading-tight tracking-wider opacity-80">
+          <span className="px-1 text-center text-[7px] font-semibold leading-tight opacity-80">
             {t('readingChallenge')}
           </span>
           {hasGoal && done && (
@@ -911,7 +910,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">{t('readingChallenge')}</span>
+          <span className="text-xs font-semibold text-nonsprimary">{t('readingChallenge')}</span>
           <h3 className="truncate text-base font-bold text-[var(--text)]">{title}</h3>
           {!hasGoal && <p className="mt-0.5 truncate text-sm text-[var(--text-muted)]">{t('joinReadingChallenge')}</p>}
           {hasGoal && (
@@ -940,7 +939,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
 function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) {
   const [featured, ...rest] = items
   return (
-    <div className="rounded-2xl bg-[var(--surface)] p-4">
+    <div className="rounded-xl bg-[var(--container)] p-4">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{t('talkedAbout')}</h2>
       <div className="flex items-stretch gap-2.5">
         <Link to={mediaPath(featured)} className="group flex w-1/2 flex-shrink-0 flex-col">
@@ -958,7 +957,7 @@ function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) 
         <div className="grid w-1/2 grid-cols-2 gap-2">
           {rest.map((it) => (
             <Link key={it.id} to={mediaPath(it)} className="group min-w-0">
-              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[var(--container-2)]">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[3px] bg-[var(--container-2)]">
                 <BookCover url={it.coverUrl} title={it.title} author={it.author} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
               </div>
               <p className="mt-1 truncate text-[11px] font-medium text-[var(--text)] group-hover:text-nonsprimary">{it.title}</p>
@@ -1001,7 +1000,7 @@ function MobileProgressChip({ item, refreshKey, onEditProgress }: { item: MediaI
       onClick={onEditProgress}
       className="flex w-[210px] flex-shrink-0 snap-start items-center gap-2.5 rounded-2xl bg-[var(--surface)] p-2 text-left transition-colors active:bg-[var(--surface-hover)]"
     >
-      <span className="relative block aspect-[2/3] w-9 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)]">
+      <span className="relative block aspect-[2/3] w-9 flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--container-2)]">
         <BookCover url={item.coverUrl} title={item.title} author={item.author} />
       </span>
       <span className="min-w-0 flex-1">
@@ -1044,9 +1043,8 @@ function InProgressCard({
 
   return (
     <div className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-      <Link to={mediaPath(item)} className="relative aspect-[2/3] w-12 flex-shrink-0">
-        <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} className="h-full w-full rounded-md object-cover" />
-        <TypeBadge type={item.type} position="top-1 right-1" size="h-6 w-6" iconSize="h-3 w-3" />
+      <Link to={mediaPath(item)} className="relative aspect-[2/3] w-14 flex-shrink-0">
+        <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} className="h-full w-full rounded-[3px] object-cover shadow-[var(--cover-shadow)]" />
       </Link>
       <div className="min-w-0 flex-1">
         <Link to={mediaPath(item)}>

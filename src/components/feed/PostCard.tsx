@@ -160,7 +160,7 @@ export default function PostCard({
           <div ref={bodyRef}>
             <ReviewContent
               content={body}
-              className={`text-[15px] leading-6 text-[var(--text)] ${expanded ? '' : 'line-clamp-8'}`}
+              className={`text-base leading-[1.65] text-[var(--text)] ${expanded ? '' : 'line-clamp-8'}`}
             />
             {!expanded && clamped && (
               <button
@@ -175,10 +175,7 @@ export default function PostCard({
 
           {/* Mentions: linked books, films, and series */}
           {mentions.length > 0 && (
-            <div className="mt-3.5 border-t border-[var(--divider)] pt-3">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                {t('postMentions')}
-              </p>
+            <div className="mt-3 rounded-lg bg-[var(--surface)] px-3 py-2.5" aria-label={t('postMentions')}>
               <div className="flex flex-col divide-y divide-[var(--divider)]">
                 {mentions.map((m) => {
                   const to = mediaPath({ type: m.type, uuid: m.uuid, id: String(m.id) })
@@ -188,13 +185,13 @@ export default function PostCard({
 
                   return (
                     <div key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                      <Link to={to} className="relative block aspect-[2/3] w-9 flex-shrink-0">
+                      <Link to={to} className="relative block aspect-[2/3] w-11 flex-shrink-0">
                         <BookCover
                           url={m.coverUrl}
                           title={m.title}
                           author={m.author}
                           alt={m.title}
-                          className="h-full w-full rounded-md object-cover shadow-sm"
+                          className="h-full w-full rounded-[3px] object-cover shadow-sm"
                         />
                         <TypeBadge type={m.type} position="top-0.5 right-0.5" size="h-3.5 w-3.5" iconSize="h-2 w-2" />
                       </Link>
@@ -219,7 +216,7 @@ export default function PostCard({
                               {' · '}
                             </>
                           )}
-                          <span className="uppercase tracking-wide">
+                          <span>
                             {typeLabel}
                             {m.year ? ` · ${m.year}` : ''}
                           </span>

@@ -214,7 +214,7 @@ function LibrarianEditContent({ id, suggestionMode }: { id: string; suggestionMo
           {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-muted)]">
             {typeLabel}
             {item.year ? ` · ${item.year}` : ''}
           </p>

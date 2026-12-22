@@ -88,7 +88,7 @@ export default function ListsScreen() {
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--text)]">
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">
               {t('lists')}
               <InfoTooltip text={t('listsInfoTooltip')} />
             </h1>

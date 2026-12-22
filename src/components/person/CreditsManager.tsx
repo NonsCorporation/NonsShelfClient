@@ -131,7 +131,7 @@ export default function CreditsManager({
 
       {byRole.map((g) => (
         <div key={g.role}>
-          <h4 className="mb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{roleLabel(t, g.role)}</h4>
+          <h4 className="mb-1.5 text-xs text-[var(--text-muted)]">{roleLabel(t, g.role)}</h4>
           <div className="flex flex-wrap gap-2">
             {g.items.map((c) => (
               <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] py-1 pl-3 pr-1.5 text-sm text-[var(--text)]">

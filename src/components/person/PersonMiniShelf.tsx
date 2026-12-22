@@ -73,7 +73,7 @@ export default function PersonMiniShelf({ personUuid }: { personUuid: string }) 
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('personYourShelf')}</h3>
+        <h3 className="text-xs text-[var(--text-muted)]">{t('personYourShelf')}</h3>
         {(canScroll.back || canScroll.forward) && (
           <div className="flex items-center gap-1">
             {([-1, 1] as const).map((dir) => {
@@ -101,7 +101,7 @@ export default function PersonMiniShelf({ personUuid }: { personUuid: string }) 
             to={`${w.type === 'book' ? '/b' : '/m'}/${w.uuid}`}
             className="group flex w-24 flex-shrink-0 flex-col gap-1.5 sm:w-28"
           >
-            <div className="aspect-[2/3] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--container-2)]">
+            <div className="aspect-[2/3] overflow-hidden rounded-[5px] bg-[var(--container-2)]">
               {w.cover_url ? (
                 <img
                   src={w.cover_url}

@@ -306,7 +306,7 @@ export default function SearchPage() {
       </div>
 
       <div className="mb-6">
-        <h1 className="text-xl font-bold tracking-tight text-[var(--text)]">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">
           {q ? t('searchResults', { q }) : t('search')}
         </h1>
         {q && <p className="mt-1 text-sm text-[var(--text-muted)]">{t('searchSubtitle')}</p>}
@@ -470,7 +470,7 @@ export default function SearchPage() {
           ) : loading ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] animate-pulse rounded-xl bg-[var(--surface)]" />
+                <div key={i} className="aspect-[2/3] animate-pulse rounded-[5px] bg-[var(--surface)]" />
               ))}
             </div>
           ) : importing ? (

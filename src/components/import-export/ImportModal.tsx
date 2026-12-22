@@ -217,7 +217,7 @@ export default function ImportModal({ isOpen, onClose, onImported }: Props) {
         {/* Step 2b — Book Diary Pro format submenu */}
         {step === 'bookdiary' && (
           <div className="flex flex-col gap-2">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Book Diary Pro</p>
+            <p className="mb-1 text-xs font-medium text-[var(--text-muted)]">Book Diary Pro</p>
             <button onClick={() => pick('bookdiarycsv')} className={row}>
               <span>
                 <span className="block font-medium text-[var(--text)]">CSV export</span>

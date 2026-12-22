@@ -97,7 +97,7 @@ export default function ChatInvite() {
           </div>
         ) : (
           <>
-            <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('chatInviteHeading')}</p>
+            <p className="text-xs font-medium text-[var(--text-muted)]">{t('chatInviteHeading')}</p>
             <div className="mt-4 flex justify-center">
               <ChatAvatar chat={asChat} meId={user?.id ?? 0} size={72} />
             </div>

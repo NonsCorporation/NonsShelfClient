@@ -5,7 +5,7 @@ import type { BingoKind } from '@/lib/bingo'
 import { useLanguage } from '@/contexts/LanguageContext'
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">{children}</h3>
+  return <h3 className="mb-3 text-sm font-semibold text-[var(--text-muted)]">{children}</h3>
 }
 
 export function KindTag({ kind }: { kind: BingoKind }) {

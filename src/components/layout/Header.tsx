@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from '@/lib/router'
 import {
   IoBookOutline,
@@ -20,6 +20,7 @@ import {
   IoSearchOutline,
   IoShieldCheckmarkOutline,
   IoStatsChartOutline,
+  IoTrophyOutline,
 } from 'react-icons/io5'
 import type { IconType } from 'react-icons'
 import { useLanguage } from '../../contexts/LanguageContext'
@@ -38,12 +39,11 @@ import TypeBadge from '@/components/badges/TypeBadge'
 import ShelfLogo from '@/components/branding/ShelfLogo'
 import InfinityLoader from '@/components/ui/InfinityLoader'
 import { useLogoutConfirm } from '@/components/auth/useLogoutConfirm'
-import { useRotatingPlaceholder } from '@/lib/useRotatingPlaceholder'
 import { searchParamsFor } from '@/lib/searchParams'
 import BookCover from '@/components/media/BookCover'
 import HeaderSnow from '@/components/layout/HeaderSnow'
 
-type NavItem = { to: string; label: string; icon: IconType; match: (p: string) => boolean }
+type NavItem = { to: string; label: string; icon: IconType; match: (path: string, tab: string | null) => boolean }
 
 export default function Header() {
   const location = useLocation()
@@ -56,7 +56,6 @@ export default function Header() {
 
   const [accountOpen, setAccountOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const hidden = useHideOnScroll(accountOpen || profileOpen)
 
   const display = user
     ? {
@@ -70,18 +69,13 @@ export default function Header() {
 
   const path = location.pathname
 
-  const nav: NavItem[] = useMemo(() => {
-    const items: NavItem[] = [
-      { to: '/', label: t('home'), icon: IoHomeOutline, match: (p) => p === '/' },
-      { to: '/library', label: t('library'), icon: IoLibraryOutline, match: (p) => p === '/library' },
-      { to: '/discover', label: t('discover'), icon: IoCompassOutline, match: (p) => p === '/discover' },
-      { to: '/statistics', label: t('statistics'), icon: IoStatsChartOutline, match: (p) => p === '/statistics' },
-    ]
-    if (isLibrarian(user?.role)) {
-      items.push({ to: '/librarians', label: t('librarians'), icon: IoBookOutline, match: (p) => p.startsWith('/librarian') })
-    }
-    return items
-  }, [t, user?.role])
+  const nav: NavItem[] = [
+    { to: '/', label: t('home'), icon: IoHomeOutline, match: (p) => p === '/' },
+    { to: '/library', label: t('library'), icon: IoLibraryOutline, match: (p) => p === '/library' },
+    { to: '/discover', label: t('discover'), icon: IoCompassOutline, match: (p, tab) => p === '/discover' && tab !== 'challenges' },
+    { to: '/discover?tab=challenges', label: t('challenges'), icon: IoTrophyOutline, match: (p, tab) => p.startsWith('/challenge') || (p === '/discover' && tab === 'challenges') },
+    { to: '/statistics', label: t('statistics'), icon: IoStatsChartOutline, match: (p) => p === '/statistics' },
+  ]
 
   const accountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -111,62 +105,36 @@ export default function Header() {
   return (
     <>
       {/* ── Top header (desktop only) ── */}
-      <header
-        className={`sticky top-0 z-40 hidden bg-gradient-to-b from-[var(--bg)] via-[var(--bg)]/85 to-transparent transition-transform duration-300 will-change-transform lg:block ${
-          hidden ? '-translate-y-full' : 'translate-y-0'
-        }`}
-      >
+      <header className="sticky top-0 z-40 hidden border-b border-[var(--border-subtle)] bg-[var(--bg)] lg:block">
         {/* Holiday snow (25 Dec – 13 Jan) — falls over the header and a bit below it. */}
         <HeaderSnow />
-        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:px-8">
-          {/* Brand */}
-          <Link to="/" className="group flex flex-shrink-0 items-center gap-2">
-            <ShelfLogo className="h-5 w-5 text-[var(--text)]" />
-            <span className="whitespace-nowrap text-[15px] font-bold tracking-tight text-[var(--text)]">
+        <div className="relative mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-8 xl:gap-9">
+          <Link to="/" className="flex flex-shrink-0 items-center gap-2.5">
+            <ShelfLogo className="h-7 w-7 text-[var(--text)]" />
+            <span className="font-title whitespace-nowrap text-[19px] font-semibold tracking-tight text-[var(--text)]">
               SomeShelf
             </span>
           </Link>
 
-          {/* Centered rounded nav pill — solid tactile surface, text-only links,
-              crisp inverted active state, and inline expandable search. */}
-          <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--container)] p-1 shadow-sm">
-            <nav className="flex items-center gap-0.5">
-              {nav.map((item) => {
-                const active = item.match(path)
-                const Icon = item.icon
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] transition-colors ${
-                      active
-                        ? 'bg-[var(--container-2)] font-semibold text-[var(--text)]'
-                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    <Icon className="h-[15px] w-[15px]" />
-                    <span>{item.label}</span>
-                  </Link>
-                )
-              })}
-            </nav>
+          <Suspense fallback={<HeaderNav items={nav} path={path} tab={null} />}>
+            <HeaderNavWithTab items={nav} path={path} />
+          </Suspense>
 
-            <div className="mx-0.5 h-4 w-px flex-shrink-0 bg-[var(--border-subtle)]" />
-
-            <Suspense fallback={<div className="h-8 w-8" />}>
+          <div className="ml-auto min-w-0 max-w-[19rem] flex-1">
+            <Suspense fallback={<div className="h-10" />}>
               <HeaderSearch />
             </Suspense>
           </div>
 
           {/* Right cluster */}
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="-ml-2 flex flex-shrink-0 items-center gap-1 xl:-ml-4">
             {isAuthenticated && (
               <Link
                 to="/messages"
                 aria-label={t('chatTitle')}
-                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoChatbubbleOutline className="h-[18px] w-[18px]" />
+                <IoChatbubbleOutline className="h-5 w-5" />
                 {chatUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {chatUnread > 99 ? '99+' : chatUnread}
@@ -177,10 +145,10 @@ export default function Header() {
             {isAuthenticated && (
               <Link
                 to="/notifications"
-                aria-label="Notifications"
-                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--container)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--container)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                aria-label={t('notifications')}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
-                <IoNotificationsOutline className="h-[18px] w-[18px]" />
+                <IoNotificationsOutline className="h-5 w-5" />
                 {totalUnread > 0 && (
                   <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-nonsprimary px-1 text-[10px] font-bold leading-none text-white">
                     {totalUnread > 99 ? '99+' : totalUnread}
@@ -206,7 +174,7 @@ export default function Header() {
                 </button>
 
                 {accountOpen && (
-                  <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_94%,transparent)] shadow-2xl backdrop-blur-xl">
+                  <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] shadow-2xl">
                     <Link
                       to={userPath(display.profileId)}
                       onClick={() => setAccountOpen(false)}
@@ -214,8 +182,8 @@ export default function Header() {
                     >
                       <Avatar display={display} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--text)]">{display.name}</span>
-                        <span className="block truncate text-[11px] text-[var(--text-muted)]">@{display.handle}</span>
+                        <span className="block truncate text-sm font-semibold leading-tight text-[var(--text)]">{display.name}</span>
+                        <span className="block truncate text-xs text-[var(--text-muted)]">@{display.handle}</span>
                       </span>
                     </Link>
 
@@ -224,7 +192,7 @@ export default function Header() {
                     <Link
                       to={`${userPath(display.profileId)}/edit`}
                       onClick={() => setAccountOpen(false)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoPencilOutline className="h-4 w-4" />
                       {t('editProfile')}
@@ -232,16 +200,26 @@ export default function Header() {
                     <Link
                       to="/friends"
                       onClick={() => setAccountOpen(false)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoPeopleOutline className="h-4 w-4" />
                       {t('friendsLabel')}
                     </Link>
+                    {isLibrarian(user?.role) && (
+                      <Link
+                        to="/librarians"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      >
+                        <IoBookOutline className="h-4 w-4" />
+                        {t('librarians')}
+                      </Link>
+                    )}
                     {user?.role === 'admin' && (
                       <Link
                         to="/admin"
                         onClick={() => setAccountOpen(false)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                       >
                         <IoShieldCheckmarkOutline className="h-4 w-4" />
                         {t('adminPanel')}
@@ -251,7 +229,7 @@ export default function Header() {
                     <div className="h-px bg-[var(--border-subtle)]" />
 
                     <div className="px-2.5 py-2">
-                      <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                      <p className="px-1 pb-1 text-xs font-semibold text-[var(--text-muted)]">
                         {t('language')}
                       </p>
                       <LanguageSelect value={language} onChange={setLanguage} />
@@ -263,7 +241,7 @@ export default function Header() {
                       <Link
                         to="/horizon"
                         onClick={() => setAccountOpen(false)}
-                        className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                       >
                         <GlowingHorizon />
                         {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
@@ -273,7 +251,7 @@ export default function Header() {
                     <Link
                       to="/about"
                       onClick={() => setAccountOpen(false)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoInformationCircleOutline className="h-4 w-4" />
                       {t('about') || 'About'}
@@ -283,7 +261,7 @@ export default function Header() {
 
                     <button
                       onClick={() => { setAccountOpen(false); askLogout() }}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoLogOutOutline className="h-4 w-4" />
                       {t('logout') || 'Log out'}
@@ -344,6 +322,7 @@ export default function Header() {
           <div ref={profileRef} className="relative">
             <button
               onClick={() => setProfileOpen((v) => !v)}
+              aria-expanded={profileOpen}
               className="relative flex flex-col items-center gap-1 rounded-2xl px-3 py-2"
             >
               <span
@@ -362,7 +341,7 @@ export default function Header() {
 
             {/* Compact popover */}
             {profileOpen && (
-              <div className="animate-fade-up absolute bottom-full right-0 mb-2.5 w-52 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_96%,transparent)] shadow-2xl backdrop-blur-xl">
+              <div className="animate-fade-up absolute bottom-full right-0 mb-2.5 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] shadow-2xl">
                 {isAuthenticated && display ? (
                   <Link
                     to={userPath(display.profileId)}
@@ -371,8 +350,8 @@ export default function Header() {
                   >
                     <Avatar display={display} />
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--text)]">{display.name}</span>
-                      <span className="block truncate text-[11px] text-[var(--text-muted)]">@{display.handle}</span>
+                      <span className="block truncate text-sm font-semibold leading-tight text-[var(--text)]">{display.name}</span>
+                      <span className="block truncate text-xs text-[var(--text-muted)]">@{display.handle}</span>
                     </span>
                   </Link>
                 ) : (
@@ -384,8 +363,8 @@ export default function Header() {
                       <IoPersonOutline className="h-4 w-4 text-[var(--text-muted)]" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-semibold leading-tight text-[var(--text)]">{t('login') || 'Sign in'}</span>
-                      <span className="block truncate text-[11px] text-[var(--text-muted)]">{t('loginSubtitle') || 'Sign in to your account.'}</span>
+                      <span className="block text-sm font-semibold leading-tight text-[var(--text)]">{t('login') || 'Sign in'}</span>
+                      <span className="block truncate text-xs text-[var(--text-muted)]">{t('loginSubtitle') || 'Sign in to your account.'}</span>
                     </span>
                   </button>
                 )}
@@ -397,7 +376,7 @@ export default function Header() {
                       <Link
                         to={`${userPath(display.profileId)}/edit`}
                         onClick={() => setProfileOpen(false)}
-                        className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                        className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                       >
                         <IoPencilOutline className="h-4 w-4" />
                         {t('editProfile')}
@@ -407,7 +386,7 @@ export default function Header() {
                       <Link
                         to="/admin"
                         onClick={() => setProfileOpen(false)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/admin' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                       >
                         <IoShieldCheckmarkOutline className="h-4 w-4" />
                         {t('adminPanel')}
@@ -416,7 +395,7 @@ export default function Header() {
                     <Link
                       to="/messages"
                       onClick={() => setProfileOpen(false)}
-                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
                         <IoChatbubbleOutline className="h-4 w-4" />
@@ -431,7 +410,7 @@ export default function Header() {
                     <Link
                       to="/notifications"
                       onClick={() => setProfileOpen(false)}
-                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                     >
                       <span className="relative flex items-center justify-center">
                         <IoNotificationsOutline className="h-4 w-4" />
@@ -446,7 +425,7 @@ export default function Header() {
                     <Link
                       to="/friends"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoPeopleOutline className="h-4 w-4" />
                       {t('friendsLabel')}
@@ -467,7 +446,7 @@ export default function Header() {
                   <Link
                     to="/librarians"
                     onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                   >
                     <IoBookOutline className="h-4 w-4" />
                     {t('librarians') || 'Librarians'}
@@ -478,7 +457,7 @@ export default function Header() {
                   <Link
                     to="/horizon"
                     onClick={() => setProfileOpen(false)}
-                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/horizon' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/horizon' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                   >
                     <GlowingHorizon />
                     {isHorizon(user?.horizon) ? t('horizonYou') : t('horizonJoin')}
@@ -488,7 +467,7 @@ export default function Header() {
                 <Link
                   to="/about"
                   onClick={() => setProfileOpen(false)}
-                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/about' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/about' ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
                 >
                   <IoInformationCircleOutline className="h-4 w-4" />
                   {t('about') || 'About'}
@@ -499,7 +478,7 @@ export default function Header() {
                     <div className="h-px bg-[var(--border-subtle)]" />
                     <button
                       onClick={() => { setProfileOpen(false); askLogout() }}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
                     >
                       <IoLogOutOutline className="h-4 w-4" />
                       {t('logout') || 'Log out'}
@@ -516,8 +495,7 @@ export default function Header() {
     </>
   )
 
-  function Avatar({ display, big, small }: { display: { id: number; handle: string; name: string; avatar: string }; big?: boolean; small?: boolean }) {
-    const px = big ? 36 : small ? 20 : 32
+  function Avatar({ display, px = 32 }: { display: { id: number; handle: string; name: string; avatar: string }; px?: number }) {
     return display.avatar ? (
       <img src={display.avatar} alt={display.name} style={{ width: px, height: px }} className="flex-shrink-0 rounded-full object-cover" />
     ) : (
@@ -528,27 +506,33 @@ export default function Header() {
   }
 }
 
-function useHideOnScroll(locked: boolean): boolean {
-  const [hidden, setHidden] = useState(false)
-  const lastY = useRef(0)
+function HeaderNav({ items, path, tab }: { items: NavItem[]; path: string; tab: string | null }) {
+  return (
+    <nav className="flex h-full items-stretch gap-5 xl:gap-7">
+      {items.map((item) => {
+        const active = item.match(path, tab)
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? 'page' : undefined}
+            className={`relative flex items-center whitespace-nowrap text-[15px] transition-colors ${
+              active ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            {item.label}
+            {active && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-nonsprimary" />}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
 
-  useEffect(() => {
-    const scrollTop = () =>
-      window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0
-    lastY.current = scrollTop()
-    const onScroll = () => {
-      const y = scrollTop()
-      const delta = y - lastY.current
-      if (Math.abs(delta) > 6) {
-        setHidden(delta > 0 && y > 80)
-        lastY.current = y
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-    return () => window.removeEventListener('scroll', onScroll, { capture: true })
-  }, [])
-
-  return locked ? false : hidden
+// Which nav item is current can depend on ?tab=, and reading it needs a Suspense boundary.
+function HeaderNavWithTab(props: { items: NavItem[]; path: string }) {
+  const [params] = useSearchParams()
+  return <HeaderNav {...props} tab={params.get('tab')} />
 }
 
 function HeaderSkeletons() {
@@ -595,8 +579,6 @@ function HeaderSearch() {
   const [params] = useSearchParams()
   const isSearchPage = pathname === '/search'
   const [value, setValue] = useState(params.get('q') ?? '')
-  const searchPlaceholder = useRotatingPlaceholder(t('searchFor'), t('searchForWords'), !value)
-  const [expanded, setExpanded] = useState(isSearchPage)
   const [open, setOpen] = useState(false)
   const [results, setResults] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -610,12 +592,17 @@ function HeaderSearch() {
     setValue(qParam)
   }, [qParam])
 
+  // "/" jumps to the search from anywhere, unless something is being written.
   useEffect(() => {
-    if (isSearchPage) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExpanded(true)
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return
+      e.preventDefault()
+      inputRef.current?.focus()
     }
-  }, [isSearchPage])
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     if (!value || !open) {
@@ -644,18 +631,11 @@ function HeaderSearch() {
     const onClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false)
-        if (!value && !isSearchPage) setExpanded(false)
       }
     }
     document.addEventListener('mousedown', onClick)
     return () => document.removeEventListener('mousedown', onClick)
-  }, [value, isSearchPage])
-
-  const expand = () => {
-    setExpanded(true)
-    setOpen(true)
-    setTimeout(() => inputRef.current?.focus(), 50)
-  }
+  }, [])
 
   const submit = () => {
     setOpen(false)
@@ -665,45 +645,36 @@ function HeaderSearch() {
   }
 
   return (
-    <div ref={containerRef} className="relative flex items-center">
-      {!expanded && (
+    <div ref={containerRef} className="relative">
+      <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--text-muted)]" />
+      <input
+        ref={inputRef}
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => { setValue(e.target.value); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') submit()
+          if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur() }
+        }}
+        placeholder={t('globalSearch')}
+        aria-label={t('globalSearch')}
+        className="h-10 w-full truncate rounded-lg bg-[var(--surface)] pl-10 pr-9 text-sm text-[var(--text)] transition-colors placeholder:text-[var(--placeholder)] hover:bg-[var(--surface-hover)] focus:bg-[var(--surface-hover)]"
+      />
+      {value ? (
         <button
-          onClick={expand}
-          aria-label={t('globalSearch')}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+          type="button"
+          onClick={() => { setValue(''); setResults([]); inputRef.current?.focus() }}
+          aria-label={t('clear') || 'Clear'}
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
         >
-          <IoSearchOutline className="h-[16px] w-[16px]" />
+          <IoClose className="h-4 w-4" />
         </button>
-      )}
-
-      {expanded && (
-        <div className="relative flex items-center">
-          <IoSearchOutline className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            ref={inputRef}
-            value={value}
-            onFocus={() => setOpen(true)}
-            onChange={(e) => { setValue(e.target.value); setOpen(true) }}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            placeholder={searchPlaceholder}
-            aria-label={t('globalSearch')}
-            className="h-8 w-56 rounded-full bg-[var(--surface)] pl-9 pr-7 text-[13px] text-[var(--text)] placeholder:text-[var(--placeholder)] focus:outline-none md:w-64"
-          />
-          {value && (
-            <button
-              type="button"
-              onClick={() => { setValue(''); setResults([]); inputRef.current?.focus() }}
-              aria-label={t('clear') || 'Clear'}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <IoClose className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      ) : (
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[var(--border)] px-1.5 text-xs leading-5 text-[var(--text-muted)] xl:block">/</kbd>
       )}
 
       {open && value && (
-        <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--container)_94%,transparent)] shadow-2xl backdrop-blur-xl">
+        <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-[24rem] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] shadow-2xl">
           <div className="max-h-[60vh] overflow-y-auto p-2">
             {loading && !importing && <HeaderSkeletons />}
 

@@ -199,7 +199,7 @@ export default function ExportModal({ collections, onClose }: Props) {
 
             {/* Format */}
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
                 {t('exportFormat')}
               </p>
               <div className="flex gap-2">
@@ -213,7 +213,7 @@ export default function ExportModal({ collections, onClose }: Props) {
 
             {/* Type */}
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
                 {t('exportType')}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -227,7 +227,7 @@ export default function ExportModal({ collections, onClose }: Props) {
 
             {/* Status */}
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
                 {t('exportStatus')}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -242,7 +242,7 @@ export default function ExportModal({ collections, onClose }: Props) {
             {/* Collection */}
             {collections.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
                   {t('exportCollection')}
                 </p>
                 <select
@@ -260,7 +260,7 @@ export default function ExportModal({ collections, onClose }: Props) {
 
             {/* Finished date range */}
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
                 {t('exportFinishedRange')}
               </p>
               <div className="flex items-center gap-2">
@@ -278,7 +278,7 @@ export default function ExportModal({ collections, onClose }: Props) {
                 className="flex w-full items-center justify-between px-3.5 py-2.5 text-left"
               >
                 <div>
-                  <span className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
                     {t('exportFields')}
                   </span>
                   <span className="ml-2 text-[11px] text-[var(--text-muted)]">
@@ -311,14 +311,14 @@ export default function ExportModal({ collections, onClose }: Props) {
 
                   {/* Table header */}
                   <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 px-3.5 py-1.5 border-b border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{t('exportColField')}</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{t('exportColKey')}</span>
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">{t('exportColField')}</span>
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">{t('exportColKey')}</span>
                     <span />
                   </div>
 
                   {/* Core fields — always included, checkbox locked */}
                   <div>
-                    <p className="px-3.5 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    <p className="px-3.5 pt-2.5 pb-1 text-xs font-semibold text-[var(--text-muted)]">
                       {t('exportGroupCore')}
                     </p>
                     {CORE_FIELDS.map((f, fi) => {
@@ -350,7 +350,7 @@ export default function ExportModal({ collections, onClose }: Props) {
                   {/* Optional fields grouped by category */}
                   {FIELD_GROUPS.map((group, gi) => (
                     <div key={group.labelKey}>
-                      <p className="px-3.5 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                      <p className="px-3.5 pt-2.5 pb-1 text-xs font-semibold text-[var(--text-muted)]">
                         {t(group.labelKey)}
                       </p>
                       {group.fields.map((f, fi) => {

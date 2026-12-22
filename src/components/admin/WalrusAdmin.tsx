@@ -125,7 +125,7 @@ export default function WalrusAdmin() {
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2 text-[var(--text)]">
               <div className="rounded-lg bg-[var(--container)] p-2">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Users</p>
+                <p className="text-xs text-[var(--text-muted)]">Users</p>
                 <p className="mt-0.5 text-sm font-semibold tabular-nums">
                   {report.users_accepted}
                   {report.users_rejected > 0 && (
@@ -134,7 +134,7 @@ export default function WalrusAdmin() {
                 </p>
               </div>
               <div className="rounded-lg bg-[var(--container)] p-2">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Media</p>
+                <p className="text-xs text-[var(--text-muted)]">Media</p>
                 <p className="mt-0.5 text-sm font-semibold tabular-nums">
                   {report.media_accepted}
                   {report.media_rejected > 0 && (
@@ -143,7 +143,7 @@ export default function WalrusAdmin() {
                 </p>
               </div>
               <div className="rounded-lg bg-[var(--container)] p-2">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Interactions</p>
+                <p className="text-xs text-[var(--text-muted)]">Interactions</p>
                 <p className="mt-0.5 text-sm font-semibold tabular-nums">
                   {report.interactions_accepted}
                   {report.interactions_rejected > 0 && (

@@ -346,7 +346,7 @@ export default function FindSomething({ t }: { t: Translate }) {
       {open && createPortal(
         // renders full-screen draw scene
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true">
-          <div className="animate-fade-up absolute inset-0 flex flex-col bg-[var(--find-bg)]">
+          <div className="animate-fade-up absolute inset-0 flex flex-col always-dark bg-[var(--find-bg)]">
             {/* renders ambient background effects */}
             <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
               <div className="animate-aurora absolute -top-1/4 left-1/3 h-[55vh] w-[55vh] rounded-full bg-nonsprimary/12 blur-3xl" />
@@ -357,7 +357,7 @@ export default function FindSomething({ t }: { t: Translate }) {
 
             {/* renders header and close button */}
             <div className="relative flex items-center justify-between px-5 pt-5 sm:px-8">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-[var(--find-text-muted)]">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--find-text-muted)]">
                 <IoSparkles className="h-3 w-3 text-nonsprimaryfocus" />
                 Discovery draw
               </span>
@@ -481,10 +481,9 @@ function FindBanner({ onOpen }: { onOpen: () => void }) {
     <section className="mb-8">
       <button
         onClick={onOpen}
-        className="group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl bg-[var(--find-bg)] p-5 text-left transition-transform hover:-translate-y-0.5 sm:gap-6 sm:p-7"
+        className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl always-dark bg-[#1a1a1a] p-5 text-left transition-transform hover:-translate-y-0.5 sm:gap-6 sm:p-7"
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="animate-glow-pulse absolute -bottom-24 right-10 h-56 w-56 rounded-full bg-nonsprimaryfocus/15 blur-3xl" />
           {SPARKS.map((s, i) => (
             <IoSparkles key={i} className="animate-twinkle absolute text-nonsprimaryfocus/70" style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: s.delay }} />
           ))}
@@ -499,7 +498,7 @@ function FindBanner({ onOpen }: { onOpen: () => void }) {
         </div>
 
         <div className="relative min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--find-surface)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-nonsprimaryfocus">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--find-surface)] px-2.5 py-1 text-xs font-semibold text-nonsprimaryfocus">
             <IoSparkles className="h-3 w-3" /> Discovery draw
           </span>
           <h2 className="mt-2 text-2xl font-black leading-tight tracking-tight text-[var(--find-text)] sm:text-3xl">Find something to fall for</h2>
@@ -547,7 +546,7 @@ function Stage({
   const meta = STAGE_META[stageKey]
   return (
     <div className="flex flex-col items-center">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-nonsprimaryfocus">
+      <p className="text-xs font-semibold text-nonsprimaryfocus">
         {String(stepIndex + 1).padStart(2, '0')} · {meta.kicker}
       </p>
       <h3 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[var(--find-text)] sm:text-5xl">
@@ -679,7 +678,7 @@ function GenreOption({
             </span>
           ))
         ) : (
-          <span className="flex h-14 w-10 items-center justify-center rounded-md bg-gradient-to-br from-nonsprimary to-nonsprimarydeep text-sm font-bold uppercase text-white/80 shadow-lg">
+          <span className="flex h-14 w-10 items-center justify-center rounded-md bg-gradient-to-br from-nonsprimary to-nonsprimarydeep text-sm font-bold text-white/80 shadow-lg">
             {label.charAt(0)}
           </span>
         )}
@@ -743,7 +742,7 @@ function CardsTable({
 
   return (
     <div className="flex w-full max-w-3xl flex-col items-center">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-nonsprimaryfocus">Your draw</p>
+      <p className="text-xs font-semibold text-nonsprimaryfocus">Your draw</p>
       <h3 className="mt-3 text-2xl font-black tracking-tight text-[var(--find-text)] sm:text-3xl">
         {allCentered ? 'Your hand' : 'Pick a card'}
       </h3>
@@ -814,7 +813,7 @@ function HandCard({
             <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-white/15 blur-md animate-sheen" />
             <span aria-hidden className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.45), transparent 45%)' }} />
             <IoSparkles className="relative h-10 w-10 text-white/85 drop-shadow" />
-            <span className="absolute bottom-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">SomeShelf</span>
+            <span className="absolute bottom-3 text-xs font-semibold text-white/45">SomeShelf</span>
           </div>
 
           {/* renders revealed back face */}

@@ -42,12 +42,12 @@ export default function ChallengeActivityCard({
     >
       {/* body: flat inside the single post card */}
       <Link to={to} className="group flex items-center gap-3">
-        <div className="flex aspect-[2/3] w-12 flex-shrink-0 items-center justify-center rounded-md bg-[var(--primary-soft)]">
+        <div className="flex aspect-[2/3] w-12 flex-shrink-0 items-center justify-center rounded-[3px] bg-[var(--primary-soft)]">
           <IoRibbonOutline className="h-5 w-5 text-nonsprimary" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold text-[var(--text)] transition-colors group-hover:text-nonsprimary">{title}</p>
-          <p className="mt-0.5 text-xs uppercase tracking-wide text-[var(--text-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
             {ch.official ? t('challengeOfficialBadge') : t('challenges')}
           </p>
           {goalText && (

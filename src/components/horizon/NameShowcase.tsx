@@ -44,16 +44,16 @@ export default function NameShowcase() {
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t('horizonNameWithout')}</p>
+          <p className="mb-3 text-xs font-semibold text-[var(--text-muted)]">{t('horizonNameWithout')}</p>
           <NameRow avatar={chaplin} name="Charlie Chaplin" horizon={false} />
         </div>
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t('horizonNameWith')}</p>
+          <p className="mb-3 text-xs font-semibold text-[var(--text-muted)]">{t('horizonNameWith')}</p>
           <NameRow avatar={chaplin} name="Charlie Chaplin" horizon />
         </div>
         {user && (
           <div className="rounded-2xl border border-nonsprimary/40 bg-[var(--primary-soft)] p-4 sm:col-span-2">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t('horizonNameYours')}</p>
+            <p className="mb-3 text-xs font-semibold text-[var(--text-muted)]">{t('horizonNameYours')}</p>
             <NameRow avatar={mine} name={user.name || user.username} horizon />
           </div>
         )}

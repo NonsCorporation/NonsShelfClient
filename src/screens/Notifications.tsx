@@ -198,7 +198,7 @@ export default function Notifications() {
     <Layout>
       <div className="mx-auto max-w-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-[var(--text)]">Notifications</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">Notifications</h1>
           {total > 0 && (
             <span className="text-sm text-[var(--text-muted)]">{total}</span>
           )}

@@ -305,7 +305,7 @@ function Section({
     <section className="mb-10">
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">
             {title}
           </h2>
           {typeof count === 'number' && count > 0 && (

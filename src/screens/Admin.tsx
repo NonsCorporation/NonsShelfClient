@@ -41,7 +41,7 @@ const money = (minor: number, currency: string) => {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{title}</h3>
+      <h3 className="mb-3 text-xs font-semibold text-[var(--text-muted)]">{title}</h3>
       {children}
     </section>
   )
@@ -133,7 +133,7 @@ export default function Admin() {
   return (
     <Layout>
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Admin panel</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">Admin panel</h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">Horizon billing, users and the home-page bubbles.</p>
 
         {/* Sections */}

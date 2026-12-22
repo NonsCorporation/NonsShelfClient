@@ -90,7 +90,7 @@ export default function BecauseYouLikedRail({
   }
 
   return (
-    <div className="rounded-2xl bg-[var(--surface)] p-4">
+    <div className="rounded-xl bg-[var(--container)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <Link to={mediaPath(seed)} className="group flex min-w-0 items-center gap-2.5" title={seed.title}>
           <div className="relative aspect-[2/3] w-6 flex-shrink-0 overflow-hidden rounded bg-[var(--container-2)]">
@@ -149,7 +149,7 @@ export default function BecauseYouLikedRail({
               className="group w-[96px] flex-shrink-0 snap-start"
               title={rec.reason ? `${m.title} — ${rec.reason}` : m.title}
             >
-              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[var(--container-2)]">
+              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)]">
                 <BookCover
                   url={m.cover_url}
                   title={m.title}

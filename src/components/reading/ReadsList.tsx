@@ -71,7 +71,7 @@ export default function ReadsList({ item, refreshKey = 0 }: { item: MediaItem; r
 
   return (
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-      <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+      <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
         <IoBookmarksOutline className="h-3.5 w-3.5" />
         {isBook ? t('yourReads') : t('yourWatches')}
         {finishedCount > 1 && (

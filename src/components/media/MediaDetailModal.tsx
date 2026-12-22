@@ -57,9 +57,9 @@ export default function MediaDetailModal({ item, onClose }: { item: MediaItem | 
         <div className="flex items-start gap-3">
           <Link to={mediaPath(item)} className="block w-16 flex-shrink-0">
             {item.coverUrl ? (
-              <img src={item.coverUrl} alt={item.title} className="aspect-[2/3] w-full rounded-lg object-cover" />
+              <img src={item.coverUrl} alt={item.title} className="aspect-[2/3] w-full rounded-[5px] object-cover" />
             ) : (
-              <div className="aspect-[2/3] w-full rounded-lg bg-[var(--container-2)]" />
+              <div className="aspect-[2/3] w-full rounded-[5px] bg-[var(--container-2)]" />
             )}
           </Link>
           <div className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export default function MediaDetailModal({ item, onClose }: { item: MediaItem | 
         {/* Review */}
         {hasReview && (
           <div>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">{t('yourReview')}</div>
+            <div className="mb-1 text-xs font-semibold text-[var(--text-muted)]">{t('yourReview')}</div>
             <ReviewContent content={item.review!} className="text-sm leading-6 text-[var(--text)]" />
           </div>
         )}
@@ -97,7 +97,7 @@ export default function MediaDetailModal({ item, onClose }: { item: MediaItem | 
         {/* Private note — only shown when the item is on the user's shelf */}
         {item.status && (
           <div className="group relative">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
               <FiClipboard className="h-3.5 w-3.5" />
               {t('privateNote')}
             </div>

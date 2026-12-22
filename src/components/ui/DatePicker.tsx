@@ -208,7 +208,7 @@ export default function DatePicker({ value, onChange, min, max, placeholder, ope
           {/* Day-of-week labels */}
           <div className="grid grid-cols-7 px-3 pb-1">
             {DAYS.map(d => (
-              <div key={d} className="py-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <div key={d} className="py-1 text-center text-xs font-semibold text-[var(--text-muted)]">
                 {d}
               </div>
             ))}

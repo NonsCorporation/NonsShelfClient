@@ -81,7 +81,7 @@ export default function UsersAdmin() {
       {notice && <p className="text-sm text-emerald-500">{notice}</p>}
 
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{query.trim() ? 'Results' : 'Newest accounts'}</h3>
+        <h3 className="mb-3 text-xs font-semibold text-[var(--text-muted)]">{query.trim() ? 'Results' : 'Newest accounts'}</h3>
         {users === null ? (
           <p className="text-sm text-[var(--text-muted)]">Loading…</p>
         ) : users.length === 0 ? (

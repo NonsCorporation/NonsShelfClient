@@ -50,7 +50,7 @@ export default function BingoAnswerModal({ prompt, mediaType, current, onAnswer,
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t('bingoAnswerTitle')}</p>
+            <p className="text-xs font-semibold text-[var(--text-muted)]">{t('bingoAnswerTitle')}</p>
             <h3 className="mt-0.5 text-lg font-semibold leading-snug text-[var(--text)]">{prompt}</h3>
           </div>
           <button

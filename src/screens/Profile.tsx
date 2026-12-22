@@ -871,7 +871,7 @@ export default function ProfilePage() {
                       </span>
                     )}
                   </Cover>
-                  <p className="mt-1.5 flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[var(--text-muted)]">
                     <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: STATUS_COLOR[status] }} />
                     <span className="truncate">{statusLabel(it.type, status, t)}</span>
                   </p>
@@ -899,7 +899,7 @@ export default function ProfilePage() {
                       <Icon className="h-4 w-4" style={{ color: meta.color }} />
                       {typeCounts[tp]}
                     </span>
-                    <span className="mt-1 text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{t(meta.labelKey)}</span>
+                    <span className="mt-1 text-xs text-[var(--text-muted)]">{t(meta.labelKey)}</span>
                   </div>
                 )
               })}
@@ -909,7 +909,7 @@ export default function ProfilePage() {
                   <IoStar className="h-4 w-4 text-nonsprimaryfocus" />
                   {ratedAvg.toFixed(1)}
                 </span>
-                <span className="mt-1 text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{t('statAvg')}</span>
+                <span className="mt-1 text-xs text-[var(--text-muted)]">{t('statAvg')}</span>
               </div>
             )}
           </div>
@@ -1047,7 +1047,7 @@ function myStatusItem(a: Activity, myStatuses: Map<string, ShelfStatus>): MediaI
 // (used for the rating chip on shelf items).
 function Cover({ item, children }: { item: MediaItem; children?: ReactNode }) {
   return (
-    <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] transition-colors group-hover:border-[var(--border)]">
+    <div className="relative aspect-[2/3] overflow-hidden rounded-[5px] bg-[var(--container-2)] transition-colors">
       <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} />
       <TypeBadge type={item.type} />
       {children}

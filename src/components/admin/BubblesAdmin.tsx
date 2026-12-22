@@ -185,7 +185,7 @@ export default function BubblesAdmin() {
 
       {editing === null && (
         <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">New bubble</h3>
+          <h3 className="mb-3 text-xs font-semibold text-[var(--text-muted)]">New bubble</h3>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
               <button
@@ -206,10 +206,10 @@ export default function BubblesAdmin() {
 
       {editing !== null && (
         <form onSubmit={save} className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{editing === 'new' ? 'New bubble' : 'Edit bubble'}</h3>
+          <h3 className="text-xs font-semibold text-[var(--text-muted)]">{editing === 'new' ? 'New bubble' : 'Edit bubble'}</h3>
 
           <div className="rounded-xl bg-[var(--container)] p-3">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Preview</p>
+            <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">Preview</p>
             <GreetingBubble
               text={draft.text || 'Your message'}
               href="#"
@@ -352,7 +352,7 @@ export default function BubblesAdmin() {
       )}
 
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">All bubbles</h3>
+        <h3 className="mb-3 text-xs font-semibold text-[var(--text-muted)]">All bubbles</h3>
         {bubbles === null ? (
           <p className="text-sm text-[var(--text-muted)]">Loading…</p>
         ) : bubbles.length === 0 ? (

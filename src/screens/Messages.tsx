@@ -133,8 +133,8 @@ export default function Messages() {
   // it. On desktop this page is exactly the viewport below the header (the
   // list and the thread scroll inside); on mobile the list is a normal page.
   return (
-    <div className="app-ambient relative min-h-screen lg:min-h-0">
-      <main className="relative z-10 mx-auto flex max-w-6xl flex-col px-4 pb-32 pt-6 md:px-8 lg:h-[calc(100dvh-4rem)] lg:pb-6">
+    <div className="relative min-h-screen lg:min-h-0">
+      <main className="relative z-10 mx-auto flex max-w-[1240px] flex-col px-4 pb-32 pt-5 md:px-8 lg:h-[calc(100dvh-4rem)] lg:pb-5">
       {notice && (
         <div className="mb-3 flex flex-shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-muted)]">
           <span className="flex-1">{notice}</span>

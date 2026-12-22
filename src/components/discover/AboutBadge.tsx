@@ -18,7 +18,7 @@ const FEATURES = [
 // screen's worth like the old hero did.
 export default function AboutBadge({ t }: { t: Translate }) {
   return (
-    <div className="mb-6 overflow-hidden rounded-2xl bg-black">
+    <div className="mb-6 overflow-hidden always-dark rounded-2xl bg-black">
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-white/10">

@@ -44,14 +44,14 @@ export default function ReadingDates({ item, onSaved }: { item: MediaItem; onSav
 
   return (
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-      <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+      <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
         <IoCalendarOutline className="h-3.5 w-3.5" />
         {isBook ? t('readingDates') : t('watchingDates')}
         {saving && <span className="ml-auto normal-case tracking-normal">{t('saving')}</span>}
       </div>
       <div className="flex flex-col gap-2">
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="mb-1 text-xs font-semibold text-[var(--text-muted)]">
             {isBook ? t('dateStarted') : t('dateStartedWatching')}
           </p>
           <DatePicker
@@ -62,7 +62,7 @@ export default function ReadingDates({ item, onSaved }: { item: MediaItem; onSav
           />
         </div>
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="mb-1 text-xs font-semibold text-[var(--text-muted)]">
             {isBook ? t('dateFinished') : t('dateFinishedWatching')}
           </p>
           <DatePicker

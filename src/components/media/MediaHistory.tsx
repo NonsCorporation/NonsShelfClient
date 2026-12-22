@@ -134,7 +134,7 @@ export default function MediaHistory({ item, refreshKey = 0 }: { item: MediaItem
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
       {/* The summary count ("Read 2×") now lives in the ReadsList section
           above; this stays the granular event-by-event timeline. */}
-      <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+      <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
         <IoTimeOutline className="h-3.5 w-3.5" />
         {t('historyTitle')}
       </div>

@@ -122,7 +122,7 @@ export default function ChallengeDetailScreen() {
     <Layout>
       {/* Header — matches the app's standard card treatment (Profile.tsx, ListDetail.tsx). */}
       <div className="mb-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-5 sm:p-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-nonsprimary">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-semibold text-nonsprimary">
           <IoTrophyOutline className="h-3 w-3" />
           {t('challenges')}
         </span>

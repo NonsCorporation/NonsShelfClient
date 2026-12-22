@@ -21,7 +21,7 @@ export default function Horizon() {
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center gap-3">
           <GlowingHorizon className="h-8 w-8" />
-          <h1 className="text-xl font-bold text-[var(--text)]">Horizon</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">Horizon</h1>
         </div>
         <p className="mb-4 text-sm leading-relaxed text-[var(--text)]">{t('horizonDesc')}</p>
         {/* Join, your status, manage the subscription, payment history */}

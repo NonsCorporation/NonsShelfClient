@@ -56,7 +56,7 @@ function ReviewCard({ review: r }: { review: PopularReview }) {
       className="flex w-72 flex-shrink-0 snap-start flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5 transition-colors hover:border-[var(--border)] sm:w-80"
     >
       <div className="flex items-center gap-3">
-        <div className="relative aspect-[2/3] w-11 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)]">
+        <div className="relative aspect-[2/3] w-11 flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--container-2)]">
           <BookCover url={r.media.coverUrl} title={r.media.title} author={r.media.author} />
           <TypeBadge type={r.media.type} position="top-1 right-1" size="h-4 w-4" iconSize="h-2.5 w-2.5" className="pointer-events-none" />
         </div>

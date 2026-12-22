@@ -236,12 +236,12 @@ export default function ProgressModal({ isOpen, item, total: totalProp, customPa
             to={mediaPath(item)}
             onClick={onClose}
             aria-label={item.title}
-            className="relative aspect-[2/3] w-10 flex-shrink-0 overflow-hidden rounded-md bg-[var(--container-2)] shadow-sm"
+            className="relative aspect-[2/3] w-10 flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--container-2)] shadow-sm"
           >
             <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} className="h-full w-full object-cover" />
           </Link>
           <div className="min-w-0 flex-1">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h3 className="text-xs font-semibold text-[var(--text-muted)]">
               {t('updateProgress')}
             </h3>
             <Link

@@ -128,7 +128,7 @@ export default function WikidataImportModal({ isOpen, subject, subjectId, onClos
 
               {preview.unmatched.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('awardImportUnmatched')}</span>
+                  <span className="text-xs text-[var(--text-muted)]">{t('awardImportUnmatched')}</span>
                   {preview.unmatched.map((u, i) => (
                     <div key={i} className="rounded-lg border border-dashed border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-muted)]">
                       {u.label} {u.year ? `· ${u.year}` : ''} — {u.reason}

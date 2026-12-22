@@ -126,7 +126,7 @@ const Cell = memo(function Cell({ i, cell, art, free, done, selected, prompt, mi
     content = (
       <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-[var(--primary-soft)] text-nonsprimary ring-1 ring-inset ring-[var(--primary-ring)]">
         {!dense && <IoStar className={small ? 'h-2.5 w-2.5' : 'h-5 w-5'} />}
-        {!small && <span className="text-[9px] font-bold uppercase tracking-wider sm:text-[10px]">{freeLabel}</span>}
+        {!small && <span className="text-xs font-bold sm:text-xs">{freeLabel}</span>}
       </span>
     )
   } else if (art) {

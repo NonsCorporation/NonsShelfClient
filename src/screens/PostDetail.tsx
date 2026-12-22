@@ -388,7 +388,7 @@ export default function PostDetail() {
 
             {mentions.length > 0 && (
               <div className="mt-5 border-t border-[var(--divider)] pt-4">
-                <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                <p className="mb-2.5 text-xs font-semibold text-[var(--text-muted)]">
                   {t('postMentions')}
                 </p>
                 <div className="flex flex-col divide-y divide-[var(--divider)]">
@@ -431,7 +431,7 @@ export default function PostDetail() {
                                 {' · '}
                               </>
                             )}
-                            <span className="uppercase tracking-wide">
+                            <span className="">
                               {typeLabel}
                               {m.year ? ` · ${m.year}` : ''}
                             </span>

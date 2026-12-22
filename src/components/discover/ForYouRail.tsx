@@ -154,7 +154,7 @@ export default function ForYouRail() {
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-nonsprimary" />
           <h2 className="text-base font-bold tracking-tight text-[var(--text)]">{t('forYou')}</h2>
-          <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-nonsprimary">
+          <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-nonsprimary">
             WALRUS
           </span>
         </div>
@@ -263,7 +263,7 @@ export default function ForYouRail() {
           const creator = m.author || m.director
           return (
             <div key={m.id} className="flex w-[128px] flex-shrink-0 flex-col sm:w-[144px]">
-              <Link to={to} className="group relative block aspect-[2/3] w-full overflow-hidden rounded-xl bg-[var(--container-2)]">
+              <Link to={to} className="group relative block aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)]">
                 <BookCover
                   url={m.cover_url}
                   title={m.title}
@@ -316,7 +316,7 @@ export default function ForYouRail() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">
+                  <p className="text-xs font-semibold text-nonsprimary">
                     {t('whyThis')} · WALRUS
                   </p>
                   <h3 className="mt-0.5 truncate text-base font-bold text-[var(--text)]">

@@ -119,8 +119,8 @@ export const metadata: Metadata = {
 // the page background in each color scheme.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0d0d0e" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f4f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f7" },
   ],
 };
 

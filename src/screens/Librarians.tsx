@@ -98,7 +98,7 @@ export default function LibrariansPage() {
   return (
     <Layout>
       <div className="mb-6">
-        <h1 className="text-xl font-bold tracking-tight text-[var(--text)]">{t('librarianDashboard')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">{t('librarianDashboard')}</h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">{t('editMetadataSubtitle')}</p>
       </div>
 
@@ -347,7 +347,7 @@ function CatalogTab() {
                     <TypeBadge type={item.type} position="top-1 right-1" size="h-6 w-6" iconSize="h-3 w-3" />
                   </div>
                   <div className="flex min-w-0 flex-col">
-                    <div className="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-widest text-[var(--text-muted)] sm:text-[11px]">
+                    <div className="mb-1 flex items-center gap-2 text-xs text-[var(--text-muted)] sm:text-xs">
                       <span>{item.type === 'book' ? t('book') : item.type === 'series' ? t('series') : t('film')}</span>
                       {item.year && (
                         <>
@@ -916,7 +916,7 @@ function SuggestionBody({ sg }: { sg: Suggestion }) {
             {p.name && (
               <p className="font-medium text-[var(--text)]">
                 {p.name}
-                {p.name_lang && <span className="ml-1.5 text-[10px] font-normal uppercase text-[var(--text-muted)]">{p.name_lang}</span>}
+                {p.name_lang && <span className="ml-1.5 text-xs font-normal text-[var(--text-muted)]">{p.name_lang}</span>}
               </p>
             )}
             {p.birth_date && <p className="text-xs text-[var(--text-muted)]">b. {p.birth_date}</p>}
@@ -980,7 +980,7 @@ function SuggestionBody({ sg }: { sg: Suggestion }) {
           ) : (
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{r.from_title ?? '—'}</span>
           )}
-          <span className="flex-shrink-0 rounded-full bg-[var(--container-2)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+          <span className="flex-shrink-0 rounded-full bg-[var(--container-2)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
             {r.direction_label ?? r.kind ?? '→'}
           </span>
           {r.to_uuid && r.to_type ? (
@@ -1009,7 +1009,7 @@ function SuggestionBody({ sg }: { sg: Suggestion }) {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-[var(--text-muted)]">Remove</span>
-          {r.kind && <span className="rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs font-medium uppercase text-[var(--text-muted)]">{r.kind}</span>}
+          {r.kind && <span className="rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">{r.kind}</span>}
           {r.other_title && <span className="text-sm text-[var(--text)]">{r.other_title}</span>}
         </div>
         <WorkLink uuid={workUUID(tid)} />

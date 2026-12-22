@@ -260,7 +260,7 @@ export default function FinishModal({ isOpen, item, onClose, onFinished }: Props
               <div className="mt-2 flex max-h-64 flex-col gap-3 overflow-y-auto pr-1">
                 {taxonomy.map((group) => (
                   <div key={group.key}>
-                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--text-muted)]">
                       {group.label}
                     </p>
                     <div className="flex flex-col gap-2">
@@ -283,7 +283,7 @@ export default function FinishModal({ isOpen, item, onClose, onFinished }: Props
         <div className={hasStartDate ? 'grid grid-cols-2 gap-3' : ''}>
           {hasStartDate && (
             <div className="flex flex-col gap-1">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
                 {t('dateStarted') || 'Date started'}
               </p>
               <DatePicker
@@ -296,7 +296,7 @@ export default function FinishModal({ isOpen, item, onClose, onFinished }: Props
             </div>
           )}
           <div className="flex flex-col gap-1">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
               {finishedLabel}
             </p>
             <DatePicker

@@ -496,7 +496,7 @@ export default function Statistics() {
             wash behind the headline count, the top titles fanned out like a
             hand of cards, and the period's day-by-day rhythm along the bottom.
             Always dark, so it reads (and screenshots) the same in either theme. */}
-        <div className="relative mb-5 overflow-hidden rounded-2xl border border-white/10 bg-[#0f0e15]">
+        <div className="relative mb-5 overflow-hidden rounded-2xl border border-white/10 bg-[#111111] always-dark">
           {heroCovers[0] && (
             <img
               key={heroCovers[0].item.id}
@@ -505,18 +505,18 @@ export default function Statistics() {
               className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-60 blur-3xl saturate-150"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0f0e15]/90 via-[#0f0e15]/60 to-[#0f0e15]/30" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#111111]/90 via-[#111111]/60 to-[#111111]/30" />
           <div className="relative z-10">
             {recap.counts.total === 0 ? (
               <div className="p-5 sm:p-7">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">{recapLabel}</p>
+                <p className="text-xs font-semibold text-white/50">{recapLabel}</p>
                 <p className="mt-2 text-sm text-white/70">{t('recapEmpty')}</p>
               </div>
             ) : (
               <>
                 <div className="flex flex-col gap-7 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">{recapLabel}</p>
+                    <p className="text-xs font-semibold text-white/55">{recapLabel}</p>
                     <div className="mt-2 flex items-baseline gap-3">
                       <p className="text-6xl font-bold leading-none tracking-tight text-white">{recap.counts.total}</p>
                       <p className="text-sm text-white/60">{t('recapFinishedTotal')}</p>
@@ -560,7 +560,7 @@ export default function Statistics() {
                           <Link
                             to={mediaPath({ type: item.type, uuid: item.uuid, id: item.id })}
                             title={item.title}
-                            className="relative block aspect-[2/3] overflow-hidden rounded-lg shadow-[0_12px_28px_-8px_rgba(0,0,0,0.85)] ring-1 ring-white/15 transition-transform duration-200 ease-out hover:-translate-y-2"
+                            className="relative block aspect-[2/3] overflow-hidden rounded-[5px] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.85)] ring-1 ring-white/15 transition-transform duration-200 ease-out hover:-translate-y-2"
                           >
                             <FinishedCover url={item.coverUrl} title={item.title} author={item.author} type={item.type} badge={false} />
                           </Link>
@@ -608,7 +608,7 @@ export default function Statistics() {
             {/* Highest rated — a ranked row, the numeral doing the talking. */}
             {recap.topRated.length > 0 && (
               <div className="pb-4">
-                <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                   <IoStar className="h-3.5 w-3.5" /> {t('recapTopRated')}
                 </p>
                 <ol className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -618,7 +618,7 @@ export default function Statistics() {
                         <span className="w-5 flex-shrink-0 text-center text-2xl font-bold leading-none text-[var(--border-strong)] transition-colors group-hover/top:text-[var(--text-muted)]">
                           {k + 1}
                         </span>
-                        <span className="relative block aspect-[2/3] w-10 flex-shrink-0 overflow-hidden rounded-md ring-1 ring-black/5">
+                        <span className="relative block aspect-[2/3] w-10 flex-shrink-0 overflow-hidden rounded-[3px] ring-1 ring-black/5">
                           <FinishedCover url={i.coverUrl} title={i.title} author={i.author} type={i.type} badge={false} />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -638,7 +638,7 @@ export default function Statistics() {
             {/* Most-read author */}
             {recap.authors.length > 0 && (
               <div className="py-4">
-                <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                   <IoPersonOutline className="h-3.5 w-3.5" /> {t('recapMostReadAuthor')}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -687,7 +687,7 @@ export default function Statistics() {
             {/* Cover grid of what was finished, grouped by month when the period
                 covers more than one — a shelf, not a spreadsheet row. */}
             <div className="pt-4">
-              <p className="mb-3 flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              <p className="mb-3 flex items-baseline gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 {t('recapWhatYouFinished')}
                 <span className="text-[var(--placeholder)]">· {recap.items.length}</span>
               </p>
@@ -704,7 +704,7 @@ export default function Statistics() {
                           to={mediaPath({ type: i.type, uuid: i.uuid, id: i.id })}
                           className="group/cover flex flex-col gap-1.5"
                         >
-                          <span className="relative block aspect-[2/3] overflow-hidden rounded-lg shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover/cover:-translate-y-1 group-hover/cover:shadow-md">
+                          <span className="relative block aspect-[2/3] overflow-hidden rounded-[5px] shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover/cover:-translate-y-1 group-hover/cover:shadow-md">
                             <FinishedCover url={i.coverUrl} title={i.title} author={i.author} type={i.type} />
                             {typeof i.rating === 'number' && i.rating > 0 && (
                               <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
@@ -830,7 +830,7 @@ export default function Statistics() {
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--border-subtle)] shadow-sm sm:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="bg-[var(--container)] px-4 py-3.5 transition-colors hover:bg-[var(--container-2)]">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
+            <p className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <c.icon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: c.color }} />
               <span className="truncate">{c.label}</span>
             </p>
@@ -953,7 +953,7 @@ export default function Statistics() {
           </div>
           {/* Shelf composition */}
           <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('shelves')}</p>
+            <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">{t('shelves')}</p>
             <ShelfBar wishlist={totals.wishlist} reading={totals.reading} done={totals.finished} t={t} />
           </div>
         </section>
@@ -1043,7 +1043,7 @@ function BarChart({ values, labels, color }: { values: number[]; labels: string[
                 }}
               />
             </div>
-            <span className={`mt-1.5 text-[9px] uppercase sm:text-[10px] ${peak ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
+            <span className={`mt-1.5 text-xs sm:text-xs ${peak ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)]'}`}>
               {labels[i]}
             </span>
           </div>
@@ -1090,7 +1090,7 @@ function RatingDonut({ buckets, centerValue, centerLabel }: { buckets: number[];
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-2xl font-bold text-[var(--text)]">{centerValue}</span>
-        <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{centerLabel}</span>
+        <span className="text-xs text-[var(--text-muted)]">{centerLabel}</span>
       </div>
     </div>
   )

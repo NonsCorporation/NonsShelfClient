@@ -146,7 +146,7 @@ export default function PersonPage({ initialData, initialLang = '' }: { initialD
       <div className="flex flex-col gap-8 md:flex-row md:gap-10">
         {/* ── Left: portrait ── */}
         <div className="w-full flex-shrink-0 md:w-56">
-          <div className="aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
+          <div className="aspect-[2/3] overflow-hidden rounded-[5px]">
             {person.photo_url ? (
               <img src={person.photo_url} alt={person.name} className="h-full w-full object-cover" />
             ) : (
@@ -226,7 +226,7 @@ export default function PersonPage({ initialData, initialLang = '' }: { initialD
 
           {person.bio && (
             <div>
-              <h3 className="mb-2 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('about') || 'About'}</h3>
+              <h3 className="mb-2 text-xs text-[var(--text-muted)]">{t('about') || 'About'}</h3>
               <p className="text-sm leading-7 text-[var(--text-muted)]">{person.bio}</p>
             </div>
           )}
@@ -246,7 +246,7 @@ export default function PersonPage({ initialData, initialLang = '' }: { initialD
 
           {grouped.map(({ role, items }) => (
             <div key={role}>
-              <h3 className="mb-3 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+              <h3 className="mb-3 text-xs text-[var(--text-muted)]">
                 {ROLE_LABEL[role] || role}
               </h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -256,7 +256,7 @@ export default function PersonPage({ initialData, initialLang = '' }: { initialD
                     to={mediaHref(c.media)}
                     className="group flex flex-col gap-2"
                   >
-                    <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)]">
+                    <div className="aspect-[2/3] overflow-hidden rounded-[5px] bg-[var(--container-2)]">
                       {c.media.cover_url ? (
                         <img
                           src={c.media.cover_url}

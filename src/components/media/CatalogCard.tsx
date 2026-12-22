@@ -29,12 +29,10 @@ export default function CatalogCard({ item, inLibrary, onAdd, showReason, shelfS
   return (
     <div className="flex w-full flex-col">
       <Link to={mediaPath(item)} className="group block" title={item.title}>
-        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container-2)] transition-colors group-hover:border-[var(--border)]">
+        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[5px] bg-[var(--container-2)] transition-colors">
           <BookCover url={item.coverUrl} title={item.title} author={credit} alt={item.title} />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
-
           {item.communityRating > 0 && (
-            <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[11px] font-semibold text-white">
+            <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
               <IoStar className="h-3 w-3 text-nonsprimaryfocus" />
               {item.communityRating.toFixed(1)}
             </div>

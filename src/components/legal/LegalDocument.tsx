@@ -33,7 +33,7 @@ export default function LegalDocument({
         <p className="mt-1 text-sm text-[var(--text-muted)]">Last updated {updated}</p>
 
         <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">In short</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">In short</p>
           <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-[var(--text)]">
             {summary.map((item, i) => (
               <li key={i}>{item}</li>

@@ -553,7 +553,7 @@ function AltTitlesSection({ mediaId }: { mediaId: string }) {
                 onClick={() => setExpanded(expanded === t.id ? null : t.id)}
                 className="flex w-full items-center gap-3 px-3 py-1.5 text-left text-xs hover:bg-[var(--surface-hover)]"
               >
-                <span className="w-8 flex-shrink-0 font-mono font-semibold uppercase text-[var(--text-muted)]">
+                <span className="w-8 flex-shrink-0 font-mono font-semibold text-[var(--text-muted)]">
                   {t.language || t.country_code}
                 </span>
                 <span className="flex-1 text-[var(--text)]">{t.title}</span>

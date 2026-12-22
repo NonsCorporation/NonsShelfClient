@@ -356,7 +356,7 @@ export default function PersonModal({ isOpen, person, initialName, onClose, onSa
                 {/* P badge for primary, trash for the rest */}
                 {i === 0 ? (
                   <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center">
-                    <span className="select-none text-[10px] font-bold uppercase tracking-widest text-nonsprimary">P</span>
+                    <span className="select-none text-xs font-bold text-nonsprimary">P</span>
                   </div>
                 ) : (
                   <button
@@ -585,7 +585,7 @@ function MergePersonModal({
             {/* bio picker — only when both sides have a bio */}
             {hasBothBios && (
               <div className="flex flex-col gap-2">
-                <p className="text-[10px] font-medium uppercase tracking-widest text-[var(--text-muted)]">Which bio to keep?</p>
+                <p className="text-xs font-medium text-[var(--text-muted)]">Which bio to keep?</p>
                 {([
                   { value: 'keep' as const, label: survivor.name, bio: survivorBio },
                   { value: 'dup' as const, label: picked.name, bio: dupBio! },

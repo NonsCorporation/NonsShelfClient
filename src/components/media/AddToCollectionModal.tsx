@@ -278,7 +278,7 @@ export default function AddToCollectionModal({ collection, onClose, onChanged }:
             <>
               {hasLibrary && (
                 <div>
-                  <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  <p className="mb-1 px-2 text-xs font-semibold text-[var(--text-muted)]">
                     {t('mentionFromLibrary')}
                   </p>
                   <div className="flex flex-col gap-0.5">
@@ -297,7 +297,7 @@ export default function AddToCollectionModal({ collection, onClose, onChanged }:
 
               {hasGlobal && (
                 <div className={hasLibrary ? 'mt-2.5 border-t border-[var(--border-subtle)] pt-2.5' : ''}>
-                  <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                  <p className="mb-1 px-2 text-xs font-semibold text-[var(--text-muted)]">
                     {t('mentionGlobalSearch')}
                   </p>
                   {loadingGlobal ? (

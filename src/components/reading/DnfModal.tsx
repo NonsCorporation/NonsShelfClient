@@ -97,7 +97,7 @@ export default function DnfModal({ isOpen, item, onClose, onDone }: Props) {
         </div>
 
         <div className="flex flex-col gap-1">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">
             {isBook ? t('dnfDateStopped') : t('dnfDateStoppedWatching')}
           </p>
           <DatePicker value={date} onChange={setDate} max={today()} placeholder="—" openUp={true} />

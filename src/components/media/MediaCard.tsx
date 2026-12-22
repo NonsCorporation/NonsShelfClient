@@ -15,7 +15,6 @@ import type { MediaItem, ShelfStatus } from '@/types'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { statusLabel, STATUS_COLOR } from '@/lib/shelf'
 import { mediaPath } from '@/lib/paths'
-import TypeBadge from '@/components/badges/TypeBadge'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import ReviewContent from '@/components/review/ReviewContent'
 import BookCover from '@/components/media/BookCover'
@@ -160,16 +159,16 @@ export default function MediaCard({
       <Link
         to={mediaPath(item)}
         onClick={handleCardClick}
-        className={`group flex flex-col gap-2.5 rounded-2xl border bg-[var(--container)] p-3 transition-colors hover:bg-[var(--surface-hover)] ${
-          selected ? 'border-nonsprimary ring-1 ring-nonsprimary' : 'border-[var(--border-subtle)] hover:border-[var(--border)]'
+        className={`group flex flex-col gap-2.5 rounded-2xl p-3 transition-colors hover:bg-[var(--surface)] ${
+          selected ? 'bg-[var(--primary-soft)] ring-2 ring-nonsprimary' : ''
         }`}
       >
         {/* While selecting, inner buttons (byline, history, …) are muted so any
             click on the row toggles selection via the Link's handler. */}
         <div className={`flex items-start gap-4 ${selectable ? '[&_a]:pointer-events-none [&_button]:pointer-events-none' : ''}`}>
           {selectable && <div className="flex flex-shrink-0 items-center self-center">{selectBox}</div>}
-          <div className="relative h-28 w-[74px] flex-shrink-0 overflow-hidden rounded-lg">
-            <Cover item={item} fill className="rounded-lg" />
+          <div className="relative h-28 w-[74px] flex-shrink-0 overflow-hidden rounded-[4px] shadow-[var(--cover-shadow)]">
+            <Cover item={item} fill />
             {/* item type badge */}
             <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white/90">
               <TypeIcon className="h-3 w-3" />
@@ -312,118 +311,94 @@ export default function MediaCard({
     )
   }
 
-  // grid view layout
+  // grid view layout: the cover, then title, author and one line with the status,
+  // rating and history. The type sits on the cover, shown on hover (always on touch).
+  // Tapping the status or type filters by it.
+  const label = statusLabel(item.type, status, t)
+  const typeName = t(isBook ? 'book' : item.type === 'series' ? 'series' : 'film')
+  const rated = typeof item.rating === 'number' && item.rating > 0
+  const latest = latestEvent(item)
+  const statusBadge = (
+    <>
+      {item.private ? (
+        <TbSpy className="h-3.5 w-3.5 flex-shrink-0 text-[var(--text-muted)]" />
+      ) : (
+        <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: STATUS_COLOR[status] }} />
+      )}
+      <span className="truncate">{progress ? progress.label : label}</span>
+    </>
+  )
   return (
-    <Link
-      to={mediaPath(item)}
-      onClick={handleCardClick}
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-[var(--container)] transition-colors duration-200 ${
-        selected ? 'border-nonsprimary ring-2 ring-nonsprimary' : 'border-[var(--border-subtle)] hover:border-[var(--border)]'
-      }`}
-    >
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--container-2)]">
-        <Cover item={item} fill className="transition-transform duration-500 group-hover:scale-105" />
-        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-        {selectable && (
+    <Link to={mediaPath(item)} onClick={handleCardClick} data-media-card className="group flex min-w-0 flex-col">
+      <div
+        className={`relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[var(--container-2)] ${
+          selected ? 'ring-[3px] ring-nonsprimary' : ''
+        }`}
+      >
+        <div className={`h-full w-full transition-transform duration-300 ${selectable ? '' : 'group-hover:scale-[1.03]'}`}>
+          <Cover item={item} fill />
+        </div>
+        {selectable ? (
           <>
             {/* Dim unselected covers slightly so the selected ones pop. */}
             {!selected && <div className="absolute inset-0 z-10 bg-black/25" />}
-            <span className="absolute right-2.5 top-2.5 z-20">{selectBox}</span>
+            <span className="absolute right-2 top-2 z-20">{selectBox}</span>
           </>
-        )}
-
-        {/* top-left status zone */}
-        {(() => {
-          const badgeCls = 'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white'
-          const style = { backgroundColor: item.private ? 'rgba(120,120,128,0.85)' : `${STATUS_COLOR[status]}d0` }
-          const label = statusLabel(item.type, status, t)
-          const badges = (
-            <div className="flex flex-col items-start gap-1">
-              <span className={badgeCls} style={style}>
-                {item.private && <TbSpy className="h-3 w-3" />}
-                {label}
-              </span>
-              {progress && (
-                <span className="rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white/90">
-                  {progress.label}
-                </span>
-              )}
-            </div>
-          )
-          return onFilterStatus ? (
-            <button
-              onClick={(e) => { stop(e); onFilterStatus(status) }}
-              title={label}
-              className="absolute left-0 top-0 z-10 flex w-1/2 items-start justify-start p-2.5"
-            >
-              {badges}
-            </button>
-          ) : (
-            <span className="absolute left-2.5 top-2.5">{badges}</span>
-          )
-        })()}
-
-        {/* top-right type zone */}
-        {onFilterType ? (
+        ) : onFilterType ? (
           <button
             onClick={(e) => { stop(e); onFilterType(item.type) }}
-            title={t(item.type === 'book' ? 'book' : item.type === 'series' ? 'series' : 'film')}
-            className="absolute right-0 top-0 z-10 flex h-1/4 w-1/2 items-start justify-end p-2.5"
+            title={typeName}
+            aria-label={typeName}
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white transition-opacity focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/80 transition-colors group-hover:text-white">
-              <TypeIcon className="h-3.5 w-3.5" />
-            </span>
+            <TypeIcon className="h-3.5 w-3.5" />
           </button>
-        ) : selectable ? null : (
-          <TypeBadge type={item.type} position="top-2.5 right-2.5" />
+        ) : (
+          <span title={typeName} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
+            <TypeIcon className="h-3.5 w-3.5" />
+          </span>
         )}
-
-        {/* bottom-left detail zone */}
-        {onOpenDetail && (() => {
-          const rated = typeof item.rating === 'number' && item.rating > 0
-          const reviewed = !!item.review?.trim()
-          const latest = latestEvent(item)
-          if (!rated && !reviewed && !latest) return null
-          return (
-            <button
-              onClick={openDetail}
-              title={t('historyTitle')}
-              className="absolute bottom-0 left-0 z-10 flex h-1/4 w-1/2 flex-col items-start justify-end gap-1 p-2.5"
-            >
-              {(rated || reviewed) && (
-                <span className="flex items-center gap-1">
-                  {rated && (
-                    <span className="flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                      <IoStar className="h-3 w-3 text-nonsprimaryfocus" />
-                      {(item.rating! / 2).toFixed(1)}
-                    </span>
-                  )}
-                  {reviewed && (
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white">
-                      <IoChatbubbleOutline className="h-3 w-3" />
-                    </span>
-                  )}
-                </span>
-              )}
-              {latest && (
-                <span className="flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white/90 w-max">
-                  <IoTimeOutline className="h-3 w-3" />
-                  {shortDate(latest.date)}
-                </span>
-              )}
-            </button>
-          )
-        })()}
-        <p className="absolute bottom-2.5 right-2.5 z-10 flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] bg-black/55">
-          {item.year ?? '—'}
-        </p>
+        {progress && progress.pct > 0 && (
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+            <div className="h-full bg-nonsprimaryfocus" style={{ width: `${progress.pct}%` }} />
+          </div>
+        )}
       </div>
 
-      <div className={`relative flex flex-1 flex-col gap-1 p-3 ${selectable ? '[&_button]:pointer-events-none' : ''}`}>
-        <h3 className="truncate text-[15px] font-semibold leading-snug text-[var(--text)]" title={item.title}>
+      <div className={`min-w-0 pt-2.5 ${selectable ? '[&_button]:pointer-events-none' : ''}`}>
+        <h3 className="truncate text-[15px] font-semibold leading-snug text-[var(--text)]" title={item.year ? `${item.title} (${item.year})` : item.title}>
           {item.title}
         </h3>
         {byline}
+        <div className="mt-1.5 flex min-w-0 items-center gap-2.5 text-[13px] text-[var(--text-muted)]">
+          {onFilterStatus ? (
+            <button
+              onClick={(e) => { stop(e); onFilterStatus(status) }}
+              title={label}
+              className="-my-1 flex min-w-0 items-center gap-1.5 py-1 hover:text-[var(--text)]"
+            >
+              {statusBadge}
+            </button>
+          ) : (
+            <span className="flex min-w-0 items-center gap-1.5" title={label}>{statusBadge}</span>
+          )}
+          {rated && (
+            <span className="flex flex-shrink-0 items-center gap-1 text-[var(--text)]">
+              <IoStar className="h-3 w-3 text-nonsprimary" />
+              {(item.rating! / 2).toFixed(1)}
+            </span>
+          )}
+          {onOpenDetail && latest && (
+            <button
+              onClick={openDetail}
+              title={`${t('historyTitle')} · ${shortDate(latest.date)}${item.review?.trim() ? ` · ${t('hasReview')}` : ''}`}
+              aria-label={t('historyTitle')}
+              className="-my-1.5 -mr-1.5 ml-auto flex-shrink-0 p-1.5 hover:text-[var(--text)]"
+            >
+              {item.review?.trim() ? <IoChatbubbleOutline className="h-4 w-4" /> : <IoTimeOutline className="h-4 w-4" />}
+            </button>
+          )}
+        </div>
       </div>
     </Link>
   )

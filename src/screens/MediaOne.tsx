@@ -698,7 +698,7 @@ export default function MediaOnePage({
   const crewSection = (label: string, entries?: { person: CreditPerson }[]) =>
     entries && entries.length > 0 ? (
       <div>
-        <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{label}</h3>
+        <h3 className="mb-2.5 text-lg font-semibold text-[var(--text)]">{label}</h3>
         <div className="flex flex-wrap gap-2">{entries.map((e) => personChip(e.person))}</div>
       </div>
     ) : null
@@ -850,7 +850,7 @@ export default function MediaOnePage({
             </div>
 
             <div className="flex items-center gap-5">
-              <div className="relative aspect-[2/3] w-[116px] flex-shrink-0 overflow-hidden rounded-xl bg-[var(--container-2)] shadow-2xl ring-1 ring-white/15 sm:w-[136px]">
+              <div className="relative aspect-[2/3] w-[116px] flex-shrink-0 overflow-hidden rounded-[5px] bg-[var(--container-2)] shadow-2xl ring-1 ring-white/15 sm:w-[136px]">
                 <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
                 <TypeBadge type={item.type} position="top-2 right-2" />
               </div>
@@ -1026,12 +1026,11 @@ export default function MediaOnePage({
       </div>
 
       {/* ── Classic two-column desktop layout + mobile body below ── */}
-      <div className="flex flex-col gap-8 md:flex-row md:gap-10">
+      <div className="flex flex-col gap-8 md:flex-row md:gap-12">
         {/* ── Left: desktop sticky cover + shelf + actions + history ── */}
-        <div className="flex w-full flex-shrink-0 flex-col gap-3 md:sticky md:top-[88px] md:w-64 md:self-start">
-          <div className="relative hidden aspect-[2/3] overflow-hidden rounded-2xl bg-[var(--container-2)] shadow-2xl ring-1 ring-white/10 md:block">
+        <div className="flex w-full flex-shrink-0 flex-col gap-3 md:sticky md:top-[88px] md:w-[17rem] md:self-start">
+          <div className="relative hidden aspect-[2/3] overflow-hidden rounded-[6px] bg-[var(--container-2)] shadow-[var(--cover-shadow)] md:block">
             <BookCover url={coverUrl} title={displayTitle} author={item.author} alt={displayTitle} loading="eager" />
-            <TypeBadge type={item.type} position="top-2.5 right-2.5" />
           </div>
 
           {canInteract ? (
@@ -1116,9 +1115,9 @@ export default function MediaOnePage({
         </div>
 
         {/* ── Right: desktop title + synopsis + details + reviews ── */}
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-9">
           <div className="hidden md:block">
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-[var(--text-muted)]">
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
               <Icon className="h-3.5 w-3.5" />
               <span>{typeLabel}</span>
               {item.year && (
@@ -1156,13 +1155,13 @@ export default function MediaOnePage({
             </div>
 
             <div className="mb-2">
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-[var(--text)] md:text-[2.6rem]">
+              <h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-[var(--text)] md:text-[3rem]">
                 {displayTitle}
               </h1>
             </div>
 
             {hasByline && (
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="text-lg text-[var(--text-muted)]">
                 {isBook ? t('writtenBy') : t('directedBy')}{' '}
                 {makers && makers.length > 0 ? (
                   makers.map((m, i) => (
@@ -1186,7 +1185,7 @@ export default function MediaOnePage({
           </div>
 
           <div id="section-about" className="flex scroll-mt-20 flex-col gap-5">
-            <p className="max-w-2xl text-[15px] leading-7 text-[var(--text)]/85">
+            <p className="max-w-[68ch] text-[17px] leading-[1.7] text-[var(--text)]/90">
               {selectedEdition?.description || altTitleEntry?.overview || item.description || t('noDescription')}
             </p>
 
@@ -1195,7 +1194,7 @@ export default function MediaOnePage({
                 {genres.map((g) => (
                   <span
                     key={g}
-                    className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs text-[var(--text-muted)]"
+                    className="rounded-full bg-[var(--surface)] px-3 py-1 text-sm text-[var(--text-muted)]"
                   >
                     {g}
                   </span>
@@ -1216,7 +1215,7 @@ export default function MediaOnePage({
               outline red). */}
           {appliedTags.length > 0 && (
             <div>
-              <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+              <h3 className="mb-2.5 text-lg font-semibold text-[var(--text)]">
                 {t('userOpinions') || 'User opinions'}
               </h3>
               {!tagsExpanded ? (
@@ -1239,7 +1238,7 @@ export default function MediaOnePage({
                     }, {}),
                   ).map(([facetKey, tags]) => (
                     <div key={facetKey}>
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+                      <p className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
                         {tags[0].facetLabel}
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -1272,7 +1271,7 @@ export default function MediaOnePage({
               actor strings only when credits haven't loaded. */}
           {credits && credits.cast.length > 0 && (
             <div id="section-cast" className="scroll-mt-20">
-              <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('cast')}</h3>
+              <h3 className="mb-2.5 text-lg font-semibold text-[var(--text)]">{t('cast')}</h3>
               <div className="flex flex-wrap gap-2">
                 {(castExpanded || credits.cast.length - 7 <= 1 ? credits.cast : credits.cast.slice(0, 7)).map((c) =>
                   personChip(c.person, c.character),
@@ -1294,7 +1293,7 @@ export default function MediaOnePage({
 
           {!credits && !isBook && item.actors && item.actors.length > 0 && (
             <div id="section-cast" className="scroll-mt-20">
-              <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('cast')}</h3>
+              <h3 className="mb-2.5 text-lg font-semibold text-[var(--text)]">{t('cast')}</h3>
               <div className="flex flex-wrap gap-2">
                 {item.actors.map((actor) => (
                   <span
@@ -1350,7 +1349,7 @@ export default function MediaOnePage({
                     {nextEpisode ? (
                       <>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-nonsprimary">{t('epNextUp')}</span>
+                          <span className="block text-xs font-semibold text-nonsprimary">{t('epNextUp')}</span>
                           <span className="block truncate text-sm text-[var(--text)]">
                             <span className="text-[var(--text-muted)]">S{nextEpisode.season} · E{nextEpisode.number} </span>
                             {nextEpisode.title || `${t('season')} ${nextEpisode.season}`}
@@ -1485,7 +1484,7 @@ export default function MediaOnePage({
             if (rows.length === 0) return null
             return (
               <div>
-                <h3 className="mb-2.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('details') || 'Details'}</h3>
+                <h3 className="mb-2.5 text-lg font-semibold text-[var(--text)]">{t('details') || 'Details'}</h3>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
                   {rows.map(([k, v]) => (
                     <Fragment key={k}>
@@ -1514,7 +1513,7 @@ export default function MediaOnePage({
             return (
               <div id="section-editions" className="scroll-mt-20">
                 <div className="mb-2.5 flex items-center justify-between gap-3">
-                  <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                  <h3 className="text-lg font-semibold text-[var(--text)]">
                     {t('editions') || 'Editions'} ({editionsTotal})
                   </h3>
                   <input
@@ -1558,7 +1557,7 @@ export default function MediaOnePage({
                                   cover still shows one instead of a blank box. */}
                               <BookCover url={e.cover_url || item.coverUrl} title={e.title || item.title} author={item.author} />
                               {e.language && (
-                                <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
+                                <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-xs font-bold text-white backdrop-blur-sm">
                                   {e.language}
                                 </span>
                               )}
@@ -1621,7 +1620,7 @@ export default function MediaOnePage({
               <div className="-mx-4 md:mx-0 rounded-none md:rounded-2xl border-y md:border border-[var(--border-subtle)] bg-[var(--surface)] p-0 md:p-5">
                 <div className="px-4 py-4 md:p-0">
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t('yourReview')}</h3>
+                    <h3 className="text-lg font-semibold text-[var(--text)]">{t('yourReview')}</h3>
                   </div>
 
                   <div
@@ -1687,7 +1686,7 @@ export default function MediaOnePage({
               {status !== null && (
                 <div id="private-note-section" className="group relative -mx-4 md:mx-0 rounded-none md:rounded-2xl border-y md:border border-[var(--border-subtle)] bg-[var(--surface)] p-0 md:p-5">
                   <div className="px-4 py-4 md:p-0">
-                    <div className="mb-3 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                    <div className="mb-3 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                       <FiClipboard className="h-3.5 w-3.5" />
                       {t('privateNote')}
                     </div>
@@ -1747,7 +1746,7 @@ export default function MediaOnePage({
               {/* ── Friends rating ── */}
               <div className="-mx-4 md:mx-0 rounded-none md:rounded-2xl border-y md:border border-[var(--border-subtle)] bg-[var(--surface)] p-0 md:p-5">
                 <div className="px-4 py-4 md:p-0">
-                  <h3 className="mb-3 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Friends</h3>
+                  <h3 className="mb-3 text-lg font-semibold text-[var(--text)]">Friends</h3>
                   {!friendsLoaded ? (
                     <p className="text-sm text-[var(--placeholder)]">{t('loading')}</p>
                   ) : friendReviews.length === 0 && friendStatuses.length === 0 ? (
@@ -1795,7 +1794,7 @@ export default function MediaOnePage({
                 {/* title + avg side by side; avg floats right below the title */}
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div className="flex flex-col gap-3">
-                    <h3 className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Community</h3>
+                    <h3 className="text-lg font-semibold text-[var(--text)]">Community</h3>
                     {/* sort chips + checkbox */}
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(['newest', 'oldest', 'high', 'low'] as const).map((s) => (
