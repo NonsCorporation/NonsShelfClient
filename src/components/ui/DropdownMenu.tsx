@@ -17,6 +17,8 @@ interface DropdownMenuProps {
   buttonClassName?: string
   menuClassName?: string
   align?: 'left' | 'right'
+  /** What opens the menu, in place of the three dots; styled by `buttonClassName` alone. */
+  trigger?: ReactNode
 }
 
 // Three-dots overflow menu (ported from nons-client). Closes on outside click;
@@ -27,6 +29,7 @@ export default function DropdownMenu({
   buttonClassName = '',
   menuClassName = '',
   align = 'right',
+  trigger,
 }: DropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -54,9 +57,10 @@ export default function DropdownMenu({
           e.stopPropagation()
           setIsOpen(!isOpen)
         }}
-        className={`rounded-full p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--border-subtle)] hover:text-[var(--text)] ${buttonClassName}`}
+        aria-expanded={isOpen}
+        className={trigger ? buttonClassName : `rounded-full p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--border-subtle)] hover:text-[var(--text)] ${buttonClassName}`}
       >
-        <BsThreeDots className="h-4 w-4" />
+        {trigger ?? <BsThreeDots className="h-4 w-4" />}
       </button>
 
       {isOpen && (

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@/lib/router'
-import { IoCloseOutline } from 'react-icons/io5'
+import { IoAddCircleOutline, IoArrowUndoOutline, IoCheckmarkOutline, IoChevronDown, IoCloseOutline, IoSearchOutline } from 'react-icons/io5'
+import DropdownMenu from '@/components/ui/DropdownMenu'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { userPath } from '@/lib/paths'
@@ -33,6 +34,19 @@ function timeAgo(at: number): string {
 
 type PostFn = (body: string, parentId?: number) => Promise<void>
 
+type Sort = 'activity' | 'newest' | 'oldest'
+const SORTS: { key: Sort; label: string }[] = [
+  { key: 'activity', label: 'commentSortActivity' },
+  { key: 'newest', label: 'commentSortNewest' },
+  { key: 'oldest', label: 'commentSortOldest' },
+]
+// The reader's choice, kept for the next thread they open.
+const SORT_KEY = 'commentSort'
+const savedSort = (): Sort => {
+  const v = typeof window === 'undefined' ? null : localStorage.getItem(SORT_KEY)
+  return v === 'activity' || v === 'newest' ? v : 'oldest'
+}
+
 // Threaded comments on one item (nons-style: avatar, byline, reply, nested
 // replies). The item is either a feed post (postId) or a media-page review
 // (reviewId) — the two are separate threads server-side. The flat list from the
@@ -50,6 +64,9 @@ export default function CommentThread({ postId, reviewId, onCountChange }: Props
   const [body, setBody] = useState('')
   const [posting, setPosting] = useState(false)
   const [replyTo, setReplyTo] = useState<number | null>(null)
+  const [sort, setSort] = useState<Sort>(savedSort)
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
 
   useEffect(() => {
     // The thread is mounted for one fixed target, so loading starts true (above)
@@ -77,14 +94,45 @@ export default function CommentThread({ postId, reviewId, onCountChange }: Props
   }, [comments.length, loading])
 
   const childrenOf = useMemo(() => {
+    // Searching keeps each match and the comments it answers, so it reads in context.
+    let shown = comments
+    if (needle) {
+      const all = new Map(comments.map((c) => [c.id, c]))
+      const keep = new Set<number>()
+      for (const c of comments) {
+        if (![c.body, c.author.name, c.author.username].some((s) => s.toLowerCase().includes(needle))) continue
+        for (let at: FeedComment | undefined = c; at && !keep.has(at.id); at = at.parent_id != null ? all.get(at.parent_id) : undefined) keep.add(at.id)
+      }
+      shown = comments.filter((c) => keep.has(c.id))
+    }
     const map = new Map<number | null, FeedComment[]>()
-    for (const c of comments) {
+    for (const c of shown) {
       const arr = map.get(c.parent_id) ?? []
       arr.push(c)
       map.set(c.parent_id, arr)
     }
+    // Every level follows the chosen order. "Recent activity" goes by the newest
+    // comment anywhere under each one, so a freshly answered thread comes first.
+    const latest = new Map<number, number>()
+    const latestOf = (c: FeedComment): number => {
+      let at = latest.get(c.id)
+      if (at === undefined) {
+        at = Math.max(c.created_at, ...(map.get(c.id) ?? []).map(latestOf))
+        latest.set(c.id, at)
+      }
+      return at
+    }
+    for (const arr of map.values()) {
+      arr.sort((a, b) =>
+        sort === 'oldest'
+          ? a.created_at - b.created_at || a.id - b.id
+          : sort === 'newest'
+            ? b.created_at - a.created_at || b.id - a.id
+            : latestOf(b) - latestOf(a) || b.id - a.id,
+      )
+    }
     return map
-  }, [comments])
+  }, [comments, sort, needle])
 
   // So a reply can show "@parent-author" derived from the tree, without that
   // mention ever being baked into the stored comment body.
@@ -128,8 +176,43 @@ export default function CommentThread({ postId, reviewId, onCountChange }: Props
     <div className="mt-3 flex flex-col gap-3">
       {loading ? (
         <p className="text-xs text-[var(--text-muted)]">{t('loading')}</p>
-      ) : topLevel.length > 0 ? (
+      ) : comments.length > 0 ? (
         <div className="flex flex-col gap-3">
+          {comments.length > 1 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                <span>{t('commentSortBy')}</span>
+                <DropdownMenu
+                  align="left"
+                  buttonClassName="flex items-center gap-1 rounded-full px-2 py-1.5 font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)]"
+                  trigger={
+                    <>
+                      {t(SORTS.find((s) => s.key === sort)!.label)}
+                      <IoChevronDown aria-hidden className="h-3 w-3" />
+                    </>
+                  }
+                  items={SORTS.map((s) => ({
+                    label: t(s.label),
+                    // An unchosen row keeps the tick's room, so the labels line up.
+                    icon: <IoCheckmarkOutline className={`h-4 w-4 ${sort === s.key ? 'text-[var(--text)]' : 'invisible'}`} />,
+                    onClick: () => { setSort(s.key); localStorage.setItem(SORT_KEY, s.key) },
+                  }))}
+                />
+              </div>
+              <label className="flex h-8 w-56 max-w-full items-center gap-2 rounded-full border border-[var(--border)] px-3 text-[var(--text-muted)] focus-within:border-[var(--border-strong)]">
+                <IoSearchOutline aria-hidden className="h-3.5 w-3.5 flex-shrink-0" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setQuery('') }}
+                  placeholder={t('commentSearch')}
+                  aria-label={t('commentSearch')}
+                  className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text)] outline-none! placeholder:text-[var(--text-muted)]"
+                />
+              </label>
+            </div>
+          )}
+          {topLevel.length === 0 && <p className="text-xs text-[var(--text-muted)]">{t('commentNoMatch')}</p>}
           {topLevel.map((c) => (
             <CommentNode
               key={c.id}
@@ -143,6 +226,7 @@ export default function CommentThread({ postId, reviewId, onCountChange }: Props
               onDelete={remove}
               posting={posting}
               meId={user?.id}
+              searching={!!needle}
             />
           ))}
         </div>
@@ -151,7 +235,7 @@ export default function CommentThread({ postId, reviewId, onCountChange }: Props
       {/* New top-level comment */}
       {user && (
         <div className="flex items-start gap-2.5">
-          <Avatar id={user.id} name={user.name || user.username} username={user.username} avatar={user.avatar_url} />
+          <Avatar id={user.id} name={user.name || user.username} username={user.username} avatar={user.avatar_url} small />
           <div className="min-w-0 flex-1">
             <textarea
               value={body}
@@ -208,6 +292,7 @@ function CommentNode({
   onDelete,
   posting,
   meId,
+  searching,
 }: {
   comment: FeedComment
   childrenOf: Map<number | null, FeedComment[]>
@@ -219,9 +304,11 @@ function CommentNode({
   onDelete: (id: number) => void
   posting: boolean
   meId?: number
+  searching: boolean
 }) {
   const { t } = useLanguage()
   const [replyBody, setReplyBody] = useState('')
+  const [collapsed, setCollapsed] = useState(false)
   const replies = childrenOf.get(comment.id) ?? []
   const replying = replyTo === comment.id
   const isOwn = meId != null && comment.author.id === meId
@@ -243,6 +330,7 @@ function CommentNode({
           <Avatar id={comment.author.id} name={comment.author.name} username={comment.author.username} avatar={comment.author.avatar_url} small />
         </UserHoverCard>
         <div className="min-w-0 flex-1">
+          <div className="rounded-xl rounded-tl-[4px] bg-[var(--surface)] px-3 py-2">
           <div className="flex items-start justify-between gap-1">
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
               <UserHoverCard username={comment.author.username}>
@@ -262,7 +350,7 @@ function CommentNode({
               onDelete={isOwn ? () => onDelete(comment.id) : undefined}
             />
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--text)]">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 text-[var(--text)]">
             {replyingToUsername && replyingToComment && (
               <UsernameCommentHover comment={replyingToComment}>
                 <Link to={userPath(replyingToUsername)} className="mr-1 font-medium text-nonsprimary hover:underline">
@@ -272,12 +360,14 @@ function CommentNode({
             )}
             {comment.body}
           </p>
+          </div>
 
-          <div className="mt-1 flex items-center gap-3 text-xs">
+          <div className="mt-1 flex items-center gap-3 px-1">
             <button
               onClick={() => setReplyTo(replying ? null : comment.id)}
-              className="font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
             >
+              <IoArrowUndoOutline aria-hidden className="h-3.5 w-3.5" />
               {t('reply')}
             </button>
           </div>
@@ -313,7 +403,7 @@ function CommentNode({
                   {t('cancel')}
                 </button>
                 <button
-                  onClick={async () => { await onReply(replyBody, comment.id); setReplyBody('') }}
+                  onClick={async () => { await onReply(replyBody, comment.id); setReplyBody(''); setCollapsed(false) }}
                   disabled={posting || !replyBody.trim()}
                   className="rounded-lg bg-nonsprimary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-nonsprimaryfocus disabled:opacity-50"
                 >
@@ -329,8 +419,32 @@ function CommentNode({
           column) so indentation is controlled here and capped: within the depth
           limit they indent under a thread line; past it they render flush, at
           the same level as the comment they reply to. */}
-      {replies.length > 0 && (
-        <div className={`mt-3 flex flex-col gap-3 ${childIndent ? 'ml-3.5 border-l border-[var(--border-subtle)] pl-3' : ''}`}>
+      {replies.length > 0 && (collapsed && !searching ? (
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          aria-expanded={false}
+          className="ml-9 mt-1 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+        >
+          <IoAddCircleOutline aria-hidden className="h-3.5 w-3.5" />
+          {t('commentShowReplies', { count: countReplies(comment.id, childrenOf) })}
+        </button>
+      ) : (
+        <div className={`relative mt-3 flex flex-col gap-3 ${childIndent ? 'ml-3.5 pl-3' : ''}`}>
+          {/* The thread line, as on Reddit: click it to fold the replies away.
+              The button is wider than the line, so it's easy to hit. */}
+          {childIndent && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-expanded
+              aria-label={t('commentCollapse')}
+              title={t('commentCollapse')}
+              className="group/line absolute -left-2 bottom-0 top-0 w-4 cursor-pointer"
+            >
+              <span className="absolute bottom-0 left-2 top-0 w-px bg-[var(--border)] transition-colors group-hover/line:w-0.5 group-hover/line:bg-nonsprimary group-focus-visible/line:bg-nonsprimary" />
+            </button>
+          )}
           {replies.map((r) => (
             <CommentNode
               key={r.id}
@@ -344,10 +458,16 @@ function CommentNode({
               onDelete={onDelete}
               posting={posting}
               meId={meId}
+              searching={searching}
             />
           ))}
         </div>
-      )}
+      ))}
     </div>
   )
+}
+
+// Everything nested under a comment, for the "show replies" count.
+function countReplies(id: number, childrenOf: Map<number | null, FeedComment[]>): number {
+  return (childrenOf.get(id) ?? []).reduce((n, c) => n + 1 + countReplies(c.id, childrenOf), 0)
 }
