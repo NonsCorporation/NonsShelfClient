@@ -81,12 +81,32 @@ export default function Header() {
   const path = location.pathname
 
   const [scrolled, setScrolled] = useState(false)
+  const [scrolledAway, setScrolledAway] = useState(false)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4)
+    let last = window.scrollY
+    setScrolledAway(false)
+    const onScroll = () => {
+      const y = window.scrollY
+      setScrolled(y > 4)
+      if (y <= 64) setScrolledAway(false)
+      // Ignore jitter; slow scrolling still adds up, as `last` waits for it.
+      if (Math.abs(y - last) > 6) {
+        setScrolledAway(y > last && y > 64)
+        last = y
+      }
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [path])
+
+  const nav: NavItem[] = [
+    { to: '/', label: t('home'), icon: PiHouse, activeIcon: PiHouseFill, match: (p) => p === '/' },
+    { to: '/library', label: t('library'), icon: PiBooks, activeIcon: PiBooksFill, match: (p) => p === '/library' },
+    { to: '/discover', label: t('discover'), icon: PiCompass, activeIcon: PiCompassFill, match: (p, tab) => p === '/discover' && tab !== 'challenges' },
+    { to: '/discover?tab=challenges', label: t('challenges'), icon: PiTrophy, activeIcon: PiTrophyFill, match: (p, tab) => p.startsWith('/challenge') || (p === '/discover' && tab === 'challenges') },
+    { to: '/statistics', label: t('statistics'), icon: PiChartBar, activeIcon: PiChartBarFill, match: (p) => p === '/statistics' },
+  ]
 
   const accountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -116,7 +136,14 @@ export default function Header() {
   return (
     <>
       {/* ── Top header (desktop only) ── */}
-      <header className={`sticky top-0 z-40 hidden border-b bg-[var(--bg)] transition-colors lg:block ${scrolled ? 'border-[var(--border-subtle)]' : 'border-transparent'}`}>
+      <header
+        className={`sticky top-0 z-40 hidden border-b bg-[var(--bg)] transition-[translate,opacity,border-color] duration-200 lg:block ${scrolled ? 'border-[var(--border-subtle)]' : 'border-transparent'} ${
+          // An open menu keeps it, as does typing in the search or tabbing into it.
+          scrolledAway && !accountOpen
+            ? 'pointer-events-none -translate-y-full opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0 has-[:focus-visible]:opacity-100'
+            : ''
+        }`}
+      >
         {/* Holiday snow (25 Dec – 13 Jan) — falls over the header and a bit below it. */}
         <HeaderSnow />
         <div className="relative mx-auto flex h-16 max-w-[1240px] items-center gap-7 px-8 xl:gap-10">
@@ -606,7 +633,7 @@ function HeaderSearch() {
       const el = e.target as HTMLElement
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return
       e.preventDefault()
-      inputRef.current?.focus()
+      inputRef.current?.focus({ preventScroll: true })
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
