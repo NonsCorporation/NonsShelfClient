@@ -7,10 +7,10 @@ import { useLanguage } from '@/contexts/LanguageContext'
 // the app-wide auth gate (RequireAuth) — so entering the app shows content-
 // shaped placeholders instead of a bare "Loading…".
 
-// Mirrors ActivityCard: author row, media and footer inside one card.
+// Mirrors ActivityCard: floating author row above a single content card.
 export function ActivityCardSkeleton() {
   return (
-    <article className="animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+    <article className="animate-pulse rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
       <div className="mb-3 flex items-center gap-3">
         <div className="h-10 w-10 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
         <div className="h-3.5 w-40 rounded bg-[var(--surface-active)]" />
@@ -18,7 +18,7 @@ export function ActivityCardSkeleton() {
       </div>
       <div>
         <div className="flex gap-4">
-          <div className="aspect-[2/3] w-[84px] flex-shrink-0 rounded-lg bg-[var(--surface-active)] sm:w-[96px]" />
+          <div className="aspect-[2/3] w-[84px] flex-shrink-0 rounded-[4px] bg-[var(--surface-active)] sm:w-[92px]" />
           <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
             <div className="space-y-2">
               <div className="h-4 w-3/4 rounded bg-[var(--surface-active)]" />
@@ -29,7 +29,7 @@ export function ActivityCardSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-3">
+      <div className="mt-4 flex items-center gap-4">
         <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
         <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
       </div>

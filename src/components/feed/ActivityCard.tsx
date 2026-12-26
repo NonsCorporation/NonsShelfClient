@@ -73,11 +73,11 @@ function Stars({ rating }: { rating: number }) {
         const isFull = rating >= starValue
         const isHalf = rating === starValue - 1
         return isFull ? (
-          <IoMdStar key={i} className="h-4 w-4" />
+          <IoMdStar key={i} className="h-3.5 w-3.5" />
         ) : isHalf ? (
-          <IoMdStarHalf key={i} className="h-4 w-4" />
+          <IoMdStarHalf key={i} className="h-3.5 w-3.5" />
         ) : (
-          <IoMdStarOutline key={i} className="h-4 w-4 text-[var(--placeholder)]" />
+          <IoMdStarOutline key={i} className="h-3.5 w-3.5 text-[var(--placeholder)]" />
         )
       })}
     </span>
@@ -253,7 +253,14 @@ export default function ActivityCard({
       onDeleted={onDeleted}
       onCountChange={onCountChange}
       onShare={openShare}
-      headerContent={<span className="flex-shrink-0 text-[var(--text-muted)]">{t(VERB_KEY[a.type])}</span>}
+      headerContent={
+        // The author's rating reads with the verb, in the same place on every post.
+        // One unit, so a long name wraps them together instead of splitting them.
+        <span className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap">
+          <span className="text-[var(--text-muted)]">{t(VERB_KEY[a.type])}</span>
+          {showStars && <Stars rating={a.rating!} />}
+        </span>
+      }
       aboveCard={
         isEpisodeListOnly ? (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -278,11 +285,6 @@ export default function ActivityCard({
           </div>
         ) : hasReview ? (
           <div ref={reviewRef}>
-            {showStars && (
-              <div className="mb-1.5 flex items-center">
-                <Stars rating={a.rating!} />
-              </div>
-            )}
             <ReviewContent
               content={a.text!}
               className={`text-[15px] leading-6 text-[var(--text)] ${reviewOpen ? '' : 'line-clamp-6'}`}
@@ -330,18 +332,18 @@ export default function ActivityCard({
     >
       {/* Media details — constant cover size across all activity types */}
       <div className="flex gap-4">
-        <Link to={to} className="relative block aspect-[2/3] w-[84px] flex-shrink-0 self-start sm:w-[96px]">
+        <Link to={to} className="relative block aspect-[2/3] w-[84px] flex-shrink-0 self-start sm:w-[92px]">
           <BookCover
             url={a.coverUrl}
             title={a.mediaTitle}
             author={a.mediaAuthor}
             alt={a.mediaTitle}
-            className="h-full w-full rounded-lg object-cover shadow-sm"
+            className="h-full w-full rounded-[4px] object-cover"
           />
           <TypeBadge type={a.mediaType} position="top-1 right-1" size="h-5 w-5" iconSize="h-2.5 w-2.5" />
         </Link>
 
-        <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div>
             <Link to={to} className="block text-base font-bold leading-snug text-[var(--text)] hover:text-nonsprimary sm:text-[17px]">
               {a.mediaTitle}
@@ -365,28 +367,19 @@ export default function ActivityCard({
               {a.mediaYear ? ` · ${a.mediaYear}` : ''}
             </p>
 
-            {/* Rating anchored inside the card when there's no review text above */}
-            {showStars && !hasReview && (
-              <div className="mt-1.5 flex items-center">
-                <Stars rating={a.rating!} />
-              </div>
-            )}
-
             {/* Reading progress bar for progress updates */}
             {showProgressBlock && (
-              <div className="mt-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[var(--text-muted)]">{pageLabel}</span>
-                  {progressPct !== undefined && (
-                    <span className="font-semibold tabular-nums text-nonsprimary">{progressPct}%</span>
-                  )}
-                </div>
+              <div className="mt-2.5 max-w-xs">
+                {pageLabel && <p className="mb-1 text-xs text-[var(--text-muted)]">{pageLabel}</p>}
                 {progressPct !== undefined && (
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-active)]">
-                    <div
-                      className="h-full rounded-full bg-nonsprimary transition-all"
-                      style={{ width: `${Math.min(100, Math.max(2, progressPct))}%` }}
-                    />
+                  <div className="flex items-center gap-2">
+                    <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--surface-active)]">
+                      <div
+                        className="h-full rounded-full bg-nonsprimary transition-all"
+                        style={{ width: `${Math.min(100, Math.max(2, progressPct))}%` }}
+                      />
+                    </div>
+                    <span className="text-xs tabular-nums text-[var(--text-muted)]">{progressPct}%</span>
                   </div>
                 )}
               </div>

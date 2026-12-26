@@ -125,8 +125,8 @@ export default function PostCardShell({
   }
 
   return (
-    <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
-      {/* Author row */}
+    <article className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2.5 pt-4">
+      {/* Floating author row on the page canvas, above the post card */}
       <div className="mb-3">
         {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
 
@@ -193,7 +193,7 @@ export default function PostCardShell({
             )}
             {menuItems.length > 0 && (
               <DropdownMenu
-                className="flex-shrink-0"
+                className="-mr-2 flex-shrink-0"
                 items={menuItems}
               />
             )}
@@ -208,7 +208,7 @@ export default function PostCardShell({
       <div>{children}</div>
 
       {/* Footer & comments directly beneath the card */}
-      <div className="mt-3 border-t border-[var(--border-subtle)] pt-2">
+      <div className="mt-2">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (
