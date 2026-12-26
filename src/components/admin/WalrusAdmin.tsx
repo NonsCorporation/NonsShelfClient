@@ -59,7 +59,7 @@ export default function WalrusAdmin() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <IoSparklesOutline className="h-4 w-4 text-nonsprimary" />
-            <h2 className="text-sm font-semibold text-[var(--text)]">WALRUS Recommendation Engine</h2>
+            <h2 className="text-sm font-semibold text-[var(--text)]">Recommendation Engine</h2>
           </div>
           {enabled !== null && (
             <span
@@ -75,7 +75,7 @@ export default function WalrusAdmin() {
         </div>
 
         <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-          Pushes SomeShelf&apos;s embedded YAML schema to WALRUS and backfills all users, catalog media (with genres),
+          Pushes SomeShelf&apos;s embedded YAML schema to the recommendation engine and backfills all users, catalog media (with genres),
           shelf entries, ratings, favorites, and curated list items directly from Postgres.
         </p>
 
@@ -87,7 +87,7 @@ export default function WalrusAdmin() {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-nonsprimary px-4 text-sm font-semibold text-white transition-colors hover:bg-nonsprimaryfocus disabled:opacity-40"
           >
             <IoRefreshOutline className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-            <span>{syncing ? 'Syncing…' : 'Sync WALRUS now'}</span>
+            <span>{syncing ? 'Syncing…' : 'Sync now'}</span>
           </button>
 
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)]">

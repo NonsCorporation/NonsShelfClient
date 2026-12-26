@@ -13,6 +13,7 @@ import type { MediaType } from '@/types'
 import { mediaPath } from '@/lib/paths'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
+import InfoTooltip from '@/components/ui/InfoTooltip'
 import BookCover from '@/components/media/BookCover'
 import TypeBadge from '@/components/badges/TypeBadge'
 import { IoClose, IoOptionsOutline, IoRefreshOutline, IoSparklesOutline } from 'react-icons/io5'
@@ -154,9 +155,7 @@ export default function ForYouRail() {
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-nonsprimary" />
           <h2 className="text-base font-bold tracking-tight text-[var(--text)]">{t('forYou')}</h2>
-          <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-nonsprimary">
-            WALRUS
-          </span>
+          <InfoTooltip text={t('recommendationsInfo')} />
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -194,7 +193,7 @@ export default function ForYouRail() {
         </div>
       </div>
 
-      {/* User-tunable WALRUS Knobs panel */}
+      {/* User-tunable knobs panel */}
       {tuneOpen && knobs.length > 0 && (
         <div className="mb-4 rounded-xl bg-[var(--surface)] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -316,8 +315,9 @@ export default function ForYouRail() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-nonsprimary">
-                    {t('whyThis')} · WALRUS
+                  <p className="flex items-center gap-1 text-xs font-semibold text-nonsprimary">
+                    {t('whyThis')}
+                    <InfoTooltip text={t('recommendationsInfo')} />
                   </p>
                   <h3 className="mt-0.5 truncate text-base font-bold text-[var(--text)]">
                     {explainItem.media.title}

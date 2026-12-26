@@ -18,6 +18,7 @@ import {
   type WalrusKnob,
 } from '@/services/recommendationService'
 import { useLanguage } from '@/contexts/LanguageContext'
+import InfoTooltip from '@/components/ui/InfoTooltip'
 import TypeBadge from '@/components/badges/TypeBadge'
 import type { RecommendationItem } from '@/types'
 
@@ -132,7 +133,7 @@ export default function RecommendationsPanel({
           {data.system.length > 0 && (
             <RecommendationRail
               label={t('recommendationsSystem') || 'More like this'}
-              badge="WALRUS"
+              info={t('recommendationsInfo')}
               items={data.system}
               loading={tuning}
               onExplain={data.system_rec_id ? (it) => void openExplain(it) : undefined}
@@ -156,8 +157,9 @@ export default function RecommendationsPanel({
                 tuneOpen && knobs.length > 0 ? (
                   <div className="mb-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--text-muted)]">
-                        {t('tuneRecommendations')} · WALRUS
+                      <span className="flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)]">
+                        {t('tuneRecommendations')}
+                        <InfoTooltip text={t('recommendationsInfo')} />
                       </span>
                       <button
                         type="button"
@@ -218,8 +220,9 @@ export default function RecommendationsPanel({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-nonsprimary">
-                    {t('whyThis')} · WALRUS
+                  <p className="flex items-center gap-1 text-xs font-semibold text-nonsprimary">
+                    {t('whyThis')}
+                    <InfoTooltip text={t('recommendationsInfo')} />
                   </p>
                   <h3 className="mt-0.5 truncate text-base font-bold text-[var(--text)]">
                     {explainItem.media.title}
@@ -296,7 +299,7 @@ export default function RecommendationsPanel({
 // slider pattern as the book page's editions carousel.
 function RecommendationRail({
   label,
-  badge,
+  info,
   items,
   loading,
   headerRight,
@@ -304,7 +307,7 @@ function RecommendationRail({
   onExplain,
 }: {
   label: string
-  badge?: string
+  info?: string
   items: RecommendationItem[]
   loading?: boolean
   headerRight?: React.ReactNode
@@ -321,11 +324,7 @@ function RecommendationRail({
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-[var(--text-muted)]" />
           <h3 className="text-xs text-[var(--text-muted)]">{label}</h3>
-          {badge && (
-            <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-nonsprimary">
-              {badge}
-            </span>
-          )}
+          {info && <InfoTooltip text={info} />}
         </div>
         {headerRight}
       </div>

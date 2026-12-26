@@ -385,6 +385,7 @@ export const ru = {
   becauseYouLiked: 'Потому что вам понравилось',
   tuneRecommendations: 'Настроить',
   whyThis: 'Почему это',
+  recommendationsInfo: 'Подобрано нашей системой рекомендаций на основе оценок и полок.',
   mentionFromLibrary: 'Из вашей библиотеки',
   mentionGlobalSearch: 'Глобальный поиск',
   postDraft: 'Черновик',

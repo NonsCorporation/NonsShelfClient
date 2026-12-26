@@ -149,7 +149,7 @@ export default function Admin() {
                 tab === k ? 'bg-[var(--container)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              {k === 'horizon' ? 'Horizon' : k === 'users' ? 'Users' : k === 'bubbles' ? 'Bubbles' : 'WALRUS'}
+              {k === 'horizon' ? 'Horizon' : k === 'users' ? 'Users' : k === 'bubbles' ? 'Bubbles' : 'Recommendations'}
             </button>
           ))}
         </div>

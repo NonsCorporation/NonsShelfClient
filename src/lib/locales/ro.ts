@@ -385,6 +385,7 @@ export const ro = {
   becauseYouLiked: 'Pentru că ți-a plăcut',
   tuneRecommendations: 'Reglează',
   whyThis: 'De ce asta',
+  recommendationsInfo: 'Alese de sistemul nostru de recomandări, pe baza notelor și a rafturilor.',
   mentionFromLibrary: 'Din biblioteca ta',
   mentionGlobalSearch: 'Căutare globală',
   postDraft: 'Ciornă',

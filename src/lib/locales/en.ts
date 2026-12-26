@@ -385,6 +385,7 @@ export const en = {
   becauseYouLiked: 'Because you liked',
   tuneRecommendations: 'Tune',
   whyThis: 'Why this',
+  recommendationsInfo: 'Picked by our recommendation engine, based on ratings and shelves.',
   mentionFromLibrary: 'From your library',
   mentionGlobalSearch: 'Global search',
   postDraft: 'Draft',
