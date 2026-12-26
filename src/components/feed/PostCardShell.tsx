@@ -125,9 +125,9 @@ export default function PostCardShell({
   }
 
   return (
-    <article className="border-b border-[var(--border-subtle)] pb-5">
-      {/* Floating author row on the page canvas, above the post card */}
-      <div className="mb-2 px-0.5">
+    <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 sm:p-5">
+      {/* Author row */}
+      <div className="mb-3">
         {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
 
         <div className="flex items-center gap-3">
@@ -202,7 +202,7 @@ export default function PostCardShell({
       </div>
 
       {/* Optional commentary floating between author and attachment card */}
-      {aboveCard && <div className="mb-2.5 px-0.5 sm:pl-[54px]">{aboveCard}</div>}
+      {aboveCard && <div className="mb-3">{aboveCard}</div>}
 
       {/* The post itself, in line with the author's name */}
       <div className="px-0.5 sm:pl-[54px]">
@@ -210,7 +210,7 @@ export default function PostCardShell({
       </div>
 
       {/* Footer & comments directly beneath the card */}
-      <div className="mt-2 px-0.5 sm:pl-[54px]">
+      <div className="mt-3 border-t border-[var(--border-subtle)] pt-2">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (

@@ -149,7 +149,7 @@ export default function ForYouRail() {
   ]
 
   return (
-    <section className="mb-10">
+    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 sm:p-5">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-nonsprimary" />
@@ -196,7 +196,7 @@ export default function ForYouRail() {
 
       {/* User-tunable WALRUS Knobs panel */}
       {tuneOpen && knobs.length > 0 && (
-        <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
+        <div className="mb-4 rounded-xl bg-[var(--surface)] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {presets.map((p) => (

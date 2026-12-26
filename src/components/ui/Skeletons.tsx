@@ -29,7 +29,7 @@ export function ActivityCardSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mt-2 flex items-center gap-4 px-0.5">
+      <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-3">
         <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
         <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
       </div>

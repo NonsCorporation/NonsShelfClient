@@ -38,7 +38,7 @@ export function RailPanel({
   return (
     // Containerless section: header floats on --bg just like feed post authors,
     // so posters and cards inside the rail sit directly on the canvas with no nested boxes.
-    <section className="py-1">
+    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-0.5">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
@@ -315,7 +315,7 @@ export function FriendPicksRail({ picks, t }: { picks: FriendPick[]; t: Translat
             <Link
               key={p.mediaId}
               to={mediaPath({ type: p.mediaType, uuid: p.mediaUuid, id: String(p.mediaId) })}
-              className="flex w-64 flex-shrink-0 snap-start items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3 transition-colors hover:border-[var(--border)]"
+              className="flex w-64 flex-shrink-0 snap-start items-center gap-3 rounded-xl bg-[var(--surface)] p-3 transition-colors hover:bg-[var(--surface-hover)]"
             >
               <div className="relative aspect-[2/3] w-14 flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--container-2)]">
                 <BookCover url={p.coverUrl} title={p.title} author={p.credit} />
@@ -352,7 +352,7 @@ export function FriendPicksRail({ picks, t }: { picks: FriendPick[]; t: Translat
 // feed below doesn't jump when it arrives.
 export function RailSkeleton() {
   return (
-    <div className="animate-pulse py-1">
+    <div className="animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 sm:p-5">
       <div className="mb-3 h-4 w-32 rounded bg-[var(--surface-active)]" />
       <div className="flex gap-3 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (

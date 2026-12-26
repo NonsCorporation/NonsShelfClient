@@ -442,7 +442,7 @@ export default function FeedPage() {
       {/* Desktop: friends' activity on the left from the very top, your own
           things (in progress, challenge, talked about) in a sticky column on
           the right. Phones: your things first as a swipe row, then the feed. */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
+      <div className="lg:mx-auto lg:grid lg:max-w-[1040px] lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
       <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
       {/* Currently watching / reading */}
       {!isFeedLoading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
@@ -530,8 +530,8 @@ export default function FeedPage() {
 
         {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
         {!isFeedLoading && (
-          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
-          <div role="tablist" className="no-scrollbar flex gap-6 overflow-x-auto">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-1.5">
+          <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
             {(['foryou', 'friends'] as const).map((k) => (
               <button
                 key={k}
@@ -543,11 +543,10 @@ export default function FeedPage() {
                 }`}
               >
                 {t(k === 'foryou' ? 'feedTabForYou' : 'feedTabFriends')}
-                {tab === k && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-nonsprimary" />}
               </button>
             ))}
           </div>
-          <div className="mb-1 flex flex-shrink-0 items-center gap-1">
+          <div className="flex flex-shrink-0 items-center gap-1">
             <button
               onClick={() => setFeedOrder(feedOrder === 'relevance' ? 'chronological' : 'relevance')}
               title={t('feedOrderTitle')}
@@ -605,7 +604,7 @@ export default function FeedPage() {
           </button>
           </div>
         ) : (
-          <div className={`animate-fade-up flex flex-col gap-6 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
+          <div className={`animate-fade-up flex flex-col gap-4 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
             {!hasCards && (
               <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t(tab === 'friends' ? 'noResults' : 'feedForYouEmpty')}</p>
             )}
@@ -791,7 +790,7 @@ function InProgressSection({
 
     <section className="hidden lg:flex lg:flex-col lg:gap-3">
       {visibleBlocks.progress && (
-        <div className="rounded-xl bg-[var(--container)] p-4">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COLOR.active }} />
             {t('shelfActive')}
@@ -939,7 +938,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
 function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) {
   const [featured, ...rest] = items
   return (
-    <div className="rounded-xl bg-[var(--container)] p-4">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{t('talkedAbout')}</h2>
       <div className="flex items-stretch gap-2.5">
         <Link to={mediaPath(featured)} className="group flex w-1/2 flex-shrink-0 flex-col">
