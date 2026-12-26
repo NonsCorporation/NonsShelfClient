@@ -8,6 +8,7 @@ import ActivityCard from '@/components/feed/ActivityCard'
 import PostCard from '@/components/feed/PostCard'
 import PostComposer from '@/components/feed/PostComposer'
 import BecauseYouLikedRail from '@/components/feed/BecauseYouLikedRail'
+import SideList from '@/components/feed/SideList'
 import ForYouRail from '@/components/discover/ForYouRail'
 import ChallengeActivityCard from '@/components/challenges/ChallengeActivityCard'
 import BingoActivityCard from '@/components/bingo/BingoActivityCard'
@@ -931,35 +932,21 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
 // as a 2x2 grid. Something to browse even on a quiet day for friends'
 // activity, and independent of the viewer's own library/friends.
 function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) {
-  const [featured, ...rest] = items
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
-      <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{t('talkedAbout')}</h2>
-      <div className="flex items-stretch gap-2.5">
-        <Link to={mediaPath(featured)} className="group flex w-1/2 flex-shrink-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-md bg-[var(--container-2)]">
-            <BookCover
-              url={featured.coverUrl}
-              title={featured.title}
-              author={featured.author}
-              className="absolute inset-0 h-full w-full object-cover transition-transform group-hover:scale-105"
-            />
-          </div>
-          <p className="mt-1 truncate text-xs font-medium text-[var(--text)] group-hover:text-nonsprimary">{featured.title}</p>
-        </Link>
-
-        <div className="grid w-1/2 grid-cols-2 gap-2">
-          {rest.map((it) => (
-            <Link key={it.id} to={mediaPath(it)} className="group min-w-0">
-              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[3px] bg-[var(--container-2)]">
-                <BookCover url={it.coverUrl} title={it.title} author={it.author} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-              </div>
-              <p className="mt-1 truncate text-[11px] font-medium text-[var(--text)] group-hover:text-nonsprimary">{it.title}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
+    <SideList
+      title={t('talkedAbout')}
+      items={items.map((it) => {
+        const creator = it.type === 'book' ? it.author : it.director || it.author
+        return {
+          key: it.id,
+          to: mediaPath(it),
+          title: it.title,
+          coverUrl: it.coverUrl,
+          author: creator,
+          sub: [creator, it.year].filter(Boolean).join(' · '),
+        }
+      })}
+    />
   )
 }
 
