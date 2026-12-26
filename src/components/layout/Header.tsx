@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from '@/lib/router'
 import {
   IoBookOutline,
   IoChatbubbleOutline,
-  IoChevronDown,
   IoClose,
   IoCompassOutline,
   IoHomeOutline,
@@ -22,6 +21,18 @@ import {
   IoStatsChartOutline,
   IoTrophyOutline,
 } from 'react-icons/io5'
+import {
+  PiBooks,
+  PiBooksFill,
+  PiChartBar,
+  PiChartBarFill,
+  PiCompass,
+  PiCompassFill,
+  PiHouse,
+  PiHouseFill,
+  PiTrophy,
+  PiTrophyFill,
+} from 'react-icons/pi'
 import type { IconType } from 'react-icons'
 import { useLanguage } from '../../contexts/LanguageContext'
 import LanguageSelect from '@/components/ui/LanguageSelect'
@@ -43,7 +54,7 @@ import { searchParamsFor } from '@/lib/searchParams'
 import BookCover from '@/components/media/BookCover'
 import HeaderSnow from '@/components/layout/HeaderSnow'
 
-type NavItem = { to: string; label: string; icon: IconType; match: (path: string, tab: string | null) => boolean }
+type NavItem = { to: string; label: string; icon: IconType; activeIcon: IconType; match: (path: string, tab: string | null) => boolean }
 
 export default function Header() {
   const location = useLocation()
@@ -69,13 +80,13 @@ export default function Header() {
 
   const path = location.pathname
 
-  const nav: NavItem[] = [
-    { to: '/', label: t('home'), icon: IoHomeOutline, match: (p) => p === '/' },
-    { to: '/library', label: t('library'), icon: IoLibraryOutline, match: (p) => p === '/library' },
-    { to: '/discover', label: t('discover'), icon: IoCompassOutline, match: (p, tab) => p === '/discover' && tab !== 'challenges' },
-    { to: '/discover?tab=challenges', label: t('challenges'), icon: IoTrophyOutline, match: (p, tab) => p.startsWith('/challenge') || (p === '/discover' && tab === 'challenges') },
-    { to: '/statistics', label: t('statistics'), icon: IoStatsChartOutline, match: (p) => p === '/statistics' },
-  ]
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [path])
 
   const accountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -105,13 +116,13 @@ export default function Header() {
   return (
     <>
       {/* ── Top header (desktop only) ── */}
-      <header className="sticky top-0 z-40 hidden border-b border-[var(--border-subtle)] bg-[var(--bg)] lg:block">
+      <header className={`sticky top-0 z-40 hidden border-b bg-[var(--bg)] transition-colors lg:block ${scrolled ? 'border-[var(--border-subtle)]' : 'border-transparent'}`}>
         {/* Holiday snow (25 Dec – 13 Jan) — falls over the header and a bit below it. */}
         <HeaderSnow />
-        <div className="relative mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-8 xl:gap-9">
+        <div className="relative mx-auto flex h-16 max-w-[1240px] items-center gap-7 px-8 xl:gap-10">
           <Link to="/" className="flex flex-shrink-0 items-center gap-2.5">
             <ShelfLogo className="h-6 w-6 text-[var(--text)]" />
-            <span className="whitespace-nowrap text-[17px] font-semibold tracking-tight text-[var(--text)]">
+            <span className="sr-only whitespace-nowrap text-[18px] font-bold tracking-tight text-[var(--text)] xl:not-sr-only">
               SomeShelf
             </span>
           </Link>
@@ -120,19 +131,19 @@ export default function Header() {
             <HeaderNavWithTab items={nav} path={path} />
           </Suspense>
 
-          <div className="mx-auto min-w-0 max-w-[28rem] flex-1">
+          <div className="ml-auto w-full min-w-0 max-w-[11rem] xl:max-w-[17rem]">
             <Suspense fallback={<div className="h-10" />}>
               <HeaderSearch />
             </Suspense>
           </div>
 
           {/* Right cluster */}
-          <div className="-ml-2 flex flex-shrink-0 items-center gap-1 xl:-ml-4">
+          <div className="-ml-4 flex flex-shrink-0 items-center gap-1 xl:-ml-7">
             {isAuthenticated && (
               <Link
                 to="/messages"
                 aria-label={t('chatTitle')}
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path.startsWith('/messages') ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
                 <IoChatbubbleOutline className="h-5 w-5" />
                 {chatUnread > 0 && (
@@ -146,7 +157,7 @@ export default function Header() {
               <Link
                 to="/notifications"
                 aria-label={t('notifications')}
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] ${path === '/notifications' ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)]'}`}
               >
                 <IoNotificationsOutline className="h-5 w-5" />
                 {totalUnread > 0 && (
@@ -163,14 +174,10 @@ export default function Header() {
                 <button
                   onClick={() => setAccountOpen((v) => !v)}
                   aria-label={t('viewProfile')}
-                  className="flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-[var(--container)]"
+                  aria-expanded={accountOpen}
+                  className={`flex rounded-full p-0.5 ring-2 transition-shadow ${accountOpen ? 'ring-[var(--text-muted)]' : 'ring-transparent hover:ring-[var(--border-strong)]'}`}
                 >
                   <Avatar display={display} />
-                  <IoChevronDown
-                    className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform ${
-                      accountOpen ? 'rotate-180' : ''
-                    }`}
-                  />
                 </button>
 
                 {accountOpen && (
@@ -508,20 +515,21 @@ export default function Header() {
 
 function HeaderNav({ items, path, tab }: { items: NavItem[]; path: string; tab: string | null }) {
   return (
-    <nav className="flex h-full items-stretch gap-5 xl:gap-7">
+    <nav className="flex items-center gap-4 xl:gap-6">
       {items.map((item) => {
         const active = item.match(path, tab)
+        const Icon = active ? item.activeIcon : item.icon
         return (
           <Link
             key={item.to}
             to={item.to}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex items-center whitespace-nowrap text-[15px] transition-colors ${
-              active ? 'font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            className={`flex items-center gap-1.5 whitespace-nowrap py-1 text-[15px] font-medium transition-colors ${
+              active ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
+            <Icon aria-hidden className="h-[19px] w-[19px] flex-shrink-0" />
             {item.label}
-            {active && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-nonsprimary" />}
           </Link>
         )
       })}
@@ -646,7 +654,7 @@ function HeaderSearch() {
 
   return (
     <div ref={containerRef} className="relative">
-      <IoSearchOutline className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--text-muted)]" />
+      <IoSearchOutline className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
       <input
         ref={inputRef}
         value={value}
@@ -656,11 +664,11 @@ function HeaderSearch() {
           if (e.key === 'Enter') submit()
           if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur() }
         }}
-        placeholder={t('globalSearch')}
+        placeholder={t('search')}
         aria-label={t('globalSearch')}
-        className="h-10 w-full truncate rounded-full border border-[var(--border-subtle)] bg-[var(--container)] pl-10 pr-10 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--placeholder)] hover:border-[var(--border)] focus:border-[var(--primary-ring)]"
+        className="h-9 w-full truncate rounded-lg border border-transparent bg-[var(--container)] pl-9 pr-8 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--placeholder)] focus:border-[var(--border-strong)]"
       />
-      {value ? (
+      {value && (
         <button
           type="button"
           onClick={() => { setValue(''); setResults([]); inputRef.current?.focus() }}
@@ -669,8 +677,6 @@ function HeaderSearch() {
         >
           <IoClose className="h-4 w-4" />
         </button>
-      ) : (
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[var(--border)] px-1.5 text-xs leading-5 text-[var(--text-muted)] xl:block">/</kbd>
       )}
 
       {open && value && (
