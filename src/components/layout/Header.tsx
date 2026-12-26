@@ -693,7 +693,7 @@ function HeaderSearch() {
         }}
         placeholder={t('search')}
         aria-label={t('globalSearch')}
-        className="h-9 w-full truncate rounded-lg border border-transparent bg-[var(--container)] pl-9 pr-8 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--placeholder)] focus:border-[var(--border-strong)]"
+        className="h-9 w-full truncate rounded-lg border border-transparent bg-[var(--container)] pl-9 pr-8 text-sm text-[var(--text)] outline-none! transition-colors placeholder:text-[var(--placeholder)] focus:border-[var(--border-strong)]"
       />
       {value && (
         <button
