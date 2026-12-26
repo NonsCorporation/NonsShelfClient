@@ -120,7 +120,7 @@ export default function Header() {
             <HeaderNavWithTab items={nav} path={path} />
           </Suspense>
 
-          <div className="ml-auto min-w-0 max-w-[19rem] flex-1">
+          <div className="mx-auto min-w-0 max-w-[28rem] flex-1">
             <Suspense fallback={<div className="h-10" />}>
               <HeaderSearch />
             </Suspense>
@@ -658,7 +658,7 @@ function HeaderSearch() {
         }}
         placeholder={t('globalSearch')}
         aria-label={t('globalSearch')}
-        className="h-10 w-full truncate rounded-lg bg-[var(--surface)] pl-10 pr-9 text-sm text-[var(--text)] transition-colors placeholder:text-[var(--placeholder)] hover:bg-[var(--surface-hover)] focus:bg-[var(--surface-hover)]"
+        className="h-10 w-full truncate rounded-full border border-[var(--border-subtle)] bg-[var(--container)] pl-10 pr-10 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--placeholder)] hover:border-[var(--border)] focus:border-[var(--primary-ring)]"
       />
       {value ? (
         <button
@@ -674,7 +674,7 @@ function HeaderSearch() {
       )}
 
       {open && value && (
-        <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-[24rem] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] shadow-2xl">
+        <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-full min-w-[24rem] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] shadow-2xl">
           <div className="max-h-[60vh] overflow-y-auto p-2">
             {loading && !importing && <HeaderSkeletons />}
 
