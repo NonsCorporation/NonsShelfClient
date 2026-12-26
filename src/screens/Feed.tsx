@@ -527,19 +527,20 @@ export default function FeedPage() {
       <section ref={activityRef} className="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-2">
         {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
         {!isFeedLoading && (
-          <div className="mb-4 flex items-center justify-between gap-2">
-          <div role="tablist" className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto rounded-full border border-[var(--border-subtle)] bg-[var(--container)] p-1">
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] pl-4 pr-2">
+          <div role="tablist" className="no-scrollbar flex min-w-0 gap-6 overflow-x-auto">
             {(['foryou', 'friends'] as const).map((k) => (
               <button
                 key={k}
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => goToTab(k)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  tab === k ? 'bg-[var(--surface-active)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                className={`relative shrink-0 whitespace-nowrap py-3.5 text-[15px] font-medium transition-colors ${
+                  tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {t(k === 'foryou' ? 'feedTabForYou' : 'feedTabFriends')}
+                {tab === k && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-t-full bg-nonsprimary" />}
               </button>
             ))}
           </div>
