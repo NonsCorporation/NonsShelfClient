@@ -150,7 +150,7 @@ export default function ForYouRail() {
   ]
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 sm:p-5">
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IoSparklesOutline className="h-4 w-4 text-nonsprimary" />
@@ -255,7 +255,7 @@ export default function ForYouRail() {
       )}
 
       {/* Horizontal rail of recommended works */}
-      <div className={`flex gap-3.5 overflow-x-auto pb-2 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}>
+      <div className={`flex gap-3.5 overflow-x-auto pb-2 transition-opacity [scrollbar-color:var(--surface-active)_transparent] [scrollbar-width:thin] ${loading ? 'opacity-60' : 'opacity-100'}`}>
         {items.map((item) => {
           const m = item.media
           const to = mediaPath({ id: String(m.id), uuid: m.uuid, type: m.type })

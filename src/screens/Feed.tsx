@@ -568,7 +568,7 @@ export default function FeedPage() {
         {!isFeedLoading && <PostComposer onPosted={load} />}
 
         {isFeedLoading || loadedTab !== tab ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <ActivityCardSkeleton key={i} />
             ))}
@@ -601,7 +601,7 @@ export default function FeedPage() {
           </button>
           </div>
         ) : (
-          <div className={`animate-fade-up flex flex-col gap-4 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
+          <div className={`animate-fade-up flex flex-col gap-3 transition-opacity ${activityLoading ? 'opacity-60' : ''}`}>
             {!hasCards && (
               <p className="py-8 text-center text-sm text-[var(--text-muted)]">{t(tab === 'friends' ? 'noResults' : 'feedForYouEmpty')}</p>
             )}
@@ -787,7 +787,7 @@ function InProgressSection({
 
     <section className="hidden lg:flex lg:flex-col lg:gap-3">
       {visibleBlocks.progress && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COLOR.active }} />
             {t('shelfActive')}
@@ -861,7 +861,7 @@ function coverColors(year: number): [string, string] {
 function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Translate }) {
   if (!challenge) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-5">
+      <div className="flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
         <div className="flex aspect-[2/3] w-14 flex-shrink-0 items-center justify-center rounded-[5px] bg-[var(--primary-soft)]">
           <IoBookOutline className="h-6 w-6 text-nonsprimary" />
         </div>
@@ -885,9 +885,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
   return (
     <Link
       to={`/challenge/${challenge.uuid}`}
-      className={`group block rounded-2xl border p-4 transition-colors hover:border-nonsprimary ${
-        hasGoal ? 'border-[var(--border-subtle)] bg-[var(--container)]' : 'border-dashed border-[var(--border)] bg-[var(--container)]'
-      }`}
+      className="group block rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4 transition-colors hover:border-[var(--border)]"
     >
       <div className="flex items-center gap-4">
         <div
@@ -934,7 +932,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
 function TalkedAboutBlock({ items, t }: { items: CatalogItem[]; t: Translate }) {
   const [featured, ...rest] = items
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{t('talkedAbout')}</h2>
       <div className="flex items-stretch gap-2.5">
         <Link to={mediaPath(featured)} className="group flex w-1/2 flex-shrink-0 flex-col">

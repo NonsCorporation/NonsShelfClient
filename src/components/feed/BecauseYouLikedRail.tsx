@@ -90,7 +90,7 @@ export default function BecauseYouLikedRail({
   }
 
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <Link to={mediaPath(seed)} className="group flex min-w-0 items-center gap-2.5" title={seed.title}>
           <div className="relative aspect-[2/3] w-6 flex-shrink-0 overflow-hidden rounded bg-[var(--container-2)]">
