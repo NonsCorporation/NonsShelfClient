@@ -487,7 +487,7 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
           setOpen(true)
           setTimeout(() => editor?.commands.focus('end'), 30)
         }}
-        className="mb-5 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border)]"
+        className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border)]"
       >
         <span className="flex-shrink-0 overflow-hidden rounded-full" style={{ width: 32, height: 32 }}>
           {user.avatar_url ? (
@@ -512,7 +512,7 @@ export default function PostComposer({ onPosted }: { onPosted: () => void }) {
 
   return (
     <div
-      className="mb-6 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)]"
+      className="mb-4 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)]"
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
           e.preventDefault()

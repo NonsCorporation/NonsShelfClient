@@ -439,11 +439,53 @@ export default function FeedPage() {
     <Layout>
       <MobileHeaderRow t={t} />
 
-      {/* Desktop: friends' activity on the left from the very top, your own
-          things (in progress, challenge, talked about) in a sticky column on
-          the right. Phones: your things first as a swipe row, then the feed. */}
-      <div className="lg:mx-auto lg:grid lg:max-w-[1040px] lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
-      <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
+      {/* Desktop: greeting and activity on the left, your own things (in
+          progress, challenge, talked about) in a sticky column on the right.
+          Phones: greeting, your things as a swipe row, then the feed. */}
+      <div className="lg:mx-auto lg:grid lg:max-w-[1040px] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
+        {/* Single quiet top line: understated greeting on the left, soft overlapping
+            friend avatars + ghost settings icon on the right. */}
+        <header className="mb-4 flex min-w-0 items-center justify-between gap-3 px-0.5 lg:col-start-1 lg:row-start-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            {isFeedLoading ? (
+              <div className="h-8 w-64 animate-pulse rounded bg-[var(--surface-active)]" />
+            ) : (
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">
+                {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
+              </h1>
+            )}
+            {/* Phones: the pill takes its own line under the greeting. */}
+            <div className="w-full empty:hidden lg:hidden">
+              <HomeBubble full hidden={isFeedLoading} />
+            </div>
+            <div className="hidden empty:hidden lg:block">
+              <HomeBubble hidden={isFeedLoading} />
+            </div>
+          </div>
+
+          <div className="flex flex-shrink-0 items-center gap-2.5 empty:hidden">
+            {!isFeedLoading && tab === 'friends' && loadedTab === 'friends' && activityTotal > 0 && recentFriends.length > 0 && (
+              <div className="flex items-center -space-x-1.5">
+                {recentFriends.slice(0, 6).map((f) => (
+                  <Link
+                    key={f.handle}
+                    to={`/u/${f.handle}`}
+                    title={f.name}
+                    aria-label={f.name}
+                    className="relative flex-shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--bg)] transition-transform hover:z-10 hover:scale-105"
+                    style={{ width: 26, height: 26 }}
+                  >
+                    {f.avatarUrl
+                      ? <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
+                      : <BoringAvatar size={26} name={f.handle} />}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-scrollbar">
       {/* Currently watching / reading */}
       {!isFeedLoading && (feedBlocks.progress || feedBlocks.challenge || feedBlocks.stats || feedBlocks.trending) && (
         <InProgressSection
@@ -479,67 +521,22 @@ export default function FeedPage() {
           <IoArrowForward className="h-4 w-4 flex-shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-nonsprimary" />
         </Link>
       )}
-
-      {/* Phones: the same prompt as the desktop header, right under "currently
-          reading" (the header row it sits in on desktop is hidden here). */}
-      <div className="mb-5 empty:hidden lg:hidden">
-        <HomeBubble full hidden={isFeedLoading} />
-      </div>
-
       </aside>
 
       {/* Friends activity */}
-      <section ref={activityRef} className="mt-1 min-w-0 scroll-mt-4 lg:order-1 lg:mt-0">
-        {/* Single quiet top line: understated greeting on the left, soft overlapping
-            friend avatars + ghost settings icon on the right. */}
-        <div className="mb-5 flex items-center justify-between gap-3 px-0.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            {isFeedLoading ? (
-              <div className="h-8 w-64 animate-pulse rounded bg-[var(--surface-active)]" />
-            ) : (
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] md:text-[1.75rem] md:leading-9">
-                {t(greetingKey)}{me?.name ? `, ${me.name}` : ''}
-              </h1>
-            )}
-            <div className="hidden empty:hidden lg:block">
-              <HomeBubble hidden={isFeedLoading} />
-            </div>
-          </div>
-
-          <div className="flex flex-shrink-0 items-center gap-2.5">
-            {!isFeedLoading && tab === 'friends' && loadedTab === 'friends' && activityTotal > 0 && recentFriends.length > 0 && (
-              <div className="flex items-center -space-x-1.5">
-                {recentFriends.slice(0, 6).map((f) => (
-                  <Link
-                    key={f.handle}
-                    to={`/u/${f.handle}`}
-                    title={f.name}
-                    aria-label={f.name}
-                    className="relative flex-shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--bg)] transition-transform hover:z-10 hover:scale-105"
-                    style={{ width: 26, height: 26 }}
-                  >
-                    {f.avatarUrl
-                      ? <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
-                      : <BoringAvatar size={26} name={f.handle} />}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
+      <section ref={activityRef} className="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-2">
         {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
         {!isFeedLoading && (
-          <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-1.5">
-          <div role="tablist" className="no-scrollbar flex gap-1 overflow-x-auto">
+          <div className="mb-4 flex items-center justify-between gap-2">
+          <div role="tablist" className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto rounded-full border border-[var(--border-subtle)] bg-[var(--container)] p-1">
             {(['foryou', 'friends'] as const).map((k) => (
               <button
                 key={k}
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => goToTab(k)}
-                className={`relative px-0 pb-2.5 pt-1 text-[15px] font-medium transition-colors ${
-                  tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                  tab === k ? 'bg-[var(--surface-active)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {t(k === 'foryou' ? 'feedTabForYou' : 'feedTabFriends')}
@@ -563,7 +560,7 @@ export default function FeedPage() {
               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
             >
               <IoSettingsOutline className="h-[17px] w-[17px]" />
-              </button>
+            </button>
           </div>
           </div>
         )}
@@ -571,7 +568,7 @@ export default function FeedPage() {
         {!isFeedLoading && <PostComposer onPosted={load} />}
 
         {isFeedLoading || loadedTab !== tab ? (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <ActivityCardSkeleton key={i} />
             ))}
@@ -612,7 +609,7 @@ export default function FeedPage() {
               if (row.kind === 'divider') {
                 // Whisper-quiet day label — no pill box or heavy rule.
                 return (
-                  <p key={`day-${row.bucket}`} className="px-0.5 pt-1 text-xs font-medium text-[var(--text-muted)]/60">
+                  <p key={`day-${row.bucket}`} className="px-0.5 pt-1 text-xs font-medium text-[var(--text-muted)]">
                     {t(BUCKET_LABEL[row.bucket])}
                   </p>
                 )
@@ -889,7 +886,7 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
     <Link
       to={`/challenge/${challenge.uuid}`}
       className={`group block rounded-2xl border p-4 transition-colors hover:border-nonsprimary ${
-        hasGoal ? 'border-transparent bg-[var(--container)]' : 'border-dashed border-[var(--border)]'
+        hasGoal ? 'border-[var(--border-subtle)] bg-[var(--container)]' : 'border-dashed border-[var(--border)] bg-[var(--container)]'
       }`}
     >
       <div className="flex items-center gap-4">
@@ -909,9 +906,8 @@ function ChallengeBlock({ challenge, t }: { challenge: Challenge | null; t: Tran
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-xs font-semibold text-nonsprimary">{t('readingChallenge')}</span>
-          <h3 className="truncate text-base font-bold text-[var(--text)]">{title}</h3>
-          {!hasGoal && <p className="mt-0.5 truncate text-sm text-[var(--text-muted)]">{t('joinReadingChallenge')}</p>}
+          <h3 className="line-clamp-2 text-base font-bold text-[var(--text)]">{title}</h3>
+          {!hasGoal && <p className="mt-0.5 text-sm text-[var(--text-muted)]">{t('joinReadingChallenge')}</p>}
           {hasGoal && (
             <div className="mt-2">
               <div className="flex items-center justify-between text-sm text-[var(--text-muted)]">

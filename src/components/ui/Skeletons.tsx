@@ -7,16 +7,16 @@ import { useLanguage } from '@/contexts/LanguageContext'
 // the app-wide auth gate (RequireAuth) — so entering the app shows content-
 // shaped placeholders instead of a bare "Loading…".
 
-// Mirrors ActivityCard: floating author row above a single content card.
+// Mirrors ActivityCard: author row, media and footer inside one card.
 export function ActivityCardSkeleton() {
   return (
-    <article className="animate-pulse">
-      <div className="mb-2 flex items-center gap-2 px-0.5">
-        <div className="h-8 w-8 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
+    <article className="animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+      <div className="mb-3 flex items-center gap-3">
+        <div className="h-10 w-10 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
         <div className="h-3.5 w-40 rounded bg-[var(--surface-active)]" />
         <div className="ml-auto h-3 w-8 flex-shrink-0 rounded bg-[var(--surface-active)]" />
       </div>
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-3.5 sm:p-4">
+      <div>
         <div className="flex gap-4">
           <div className="aspect-[2/3] w-[84px] flex-shrink-0 rounded-lg bg-[var(--surface-active)] sm:w-[96px]" />
           <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
