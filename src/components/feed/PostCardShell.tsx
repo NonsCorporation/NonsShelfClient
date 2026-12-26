@@ -141,9 +141,9 @@ export default function PostCardShell({
     <article
       className={
         small
-          ? 'grid grid-cols-[56px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3.5 gap-y-1.5 sm:grid-cols-[72px_minmax(0,1fr)]'
+          ? 'grid grid-cols-[65px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3.5 gap-y-1.5 sm:grid-cols-[81px_minmax(0,1fr)]'
           : subject
-            ? 'grid grid-cols-[56px_minmax(0,1fr)] gap-x-3.5 gap-y-3 py-2'
+            ? 'grid grid-cols-[65px_minmax(0,1fr)] gap-x-3.5 gap-y-3 py-2'
             : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2.5 pt-4'
       }
     >
@@ -157,7 +157,7 @@ export default function PostCardShell({
       {subject && (
         <span
           aria-hidden
-          className={`absolute h-4 w-4 rotate-45 border-l border-[var(--border)] bg-[var(--container)] ${small ? '-left-[9px] top-4 rounded-bl-[3px] border-b' : '-top-[9px] left-[19px] rounded-tl-[3px] border-t'}`}
+          className={`absolute h-4 w-4 rotate-45 border-l border-[var(--border)] bg-[var(--container)] ${small ? '-left-[9px] top-4 rounded-bl-[3px] border-b' : '-top-[9px] left-[28px] rounded-tl-[3px] border-t'}`}
         />
       )}
       {/* Floating author row on the page canvas, above the post card */}

@@ -10,8 +10,8 @@ import { useLanguage } from '@/contexts/LanguageContext'
 // Mirrors ActivityCard: the work on the page, with the post as a note attached.
 export function ActivityCardSkeleton() {
   return (
-    <article className="grid animate-pulse grid-cols-[56px_minmax(0,1fr)] items-start gap-x-3.5 sm:grid-cols-[72px_minmax(0,1fr)]">
-      <div className="row-span-2 aspect-[2/3] rounded-[4px] bg-[var(--surface-active)]" />
+    <article className="grid animate-pulse grid-cols-[65px_minmax(0,1fr)] items-start gap-x-3.5 sm:grid-cols-[81px_minmax(0,1fr)]">
+      <div className="row-span-2 ml-[9px] aspect-[2/3] rounded-[4px] bg-[var(--surface-active)]" />
       <div className="mb-1.5 h-3.5 w-1/2 rounded bg-[var(--surface-active)]" />
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--container)] px-3.5 py-3">
         <div className="flex items-center gap-3">

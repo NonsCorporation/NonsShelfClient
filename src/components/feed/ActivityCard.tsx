@@ -11,6 +11,7 @@ import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import CustomPagesHint from '@/components/ui/CustomPagesHint'
 import FinishModal from '@/components/reading/FinishModal'
 import { IoMdStar, IoMdStarHalf, IoMdStarOutline } from 'react-icons/io'
+import { STATUS_COLOR } from '@/lib/shelf'
 import TypeBadge from '@/components/badges/TypeBadge'
 import ShareModal from '@/components/feed/ShareModal'
 import ReviewContent from '@/components/review/ReviewContent'
@@ -66,6 +67,21 @@ export const VERB_KEY: Record<ActivityType, string> = {
 
 /** Longest review, in characters, that still fits the small post layout. */
 const COMPACT_REVIEW_MAX = 140
+
+/** The shelf each kind of update puts a work on, for the colour beside its cover.
+ *  A rating or review is taken to mean it was finished (reviews are coloured apart). */
+const SHELF_OF: Partial<Record<Activity['type'], ShelfStatus>> = {
+  added: 'wishlist',
+  started: 'active',
+  progress: 'active',
+  finished: 'done',
+  rated: 'done',
+  reviewed: 'done',
+  dnf: 'dnf',
+}
+
+/** Reviews get their own violet beside the cover, apart from the shelf colours. */
+const REVIEWED_COLOR = '#a855f7'
 
 // Five-star display from a 0–10 rating, with half-star steps (matches StarsSelector).
 function Stars({ rating }: { rating: number }) {
@@ -194,6 +210,7 @@ export default function ActivityCard({
     }
   }
 
+  const shelf = SHELF_OF[a.type]
   const to = mediaPath({ type: a.mediaType, uuid: a.mediaUuid, id: String(a.mediaId) })
   const typeLabel = a.mediaType === 'book' ? t('book') : a.mediaType === 'series' ? t('series') : t('film')
   const showStars = typeof a.rating === 'number' && a.rating > 0
@@ -283,7 +300,10 @@ export default function ActivityCard({
       }
       subject={{
         cover: (
-          <Link to={to} className="relative block aspect-[2/3] w-full">
+          <Link to={to} className="relative ml-[9px] block aspect-[2/3]">
+            {shelf && (
+              <span aria-hidden className="absolute inset-y-0 -left-[9px] w-[3px] rounded-full" style={{ backgroundColor: a.type === 'reviewed' ? REVIEWED_COLOR : STATUS_COLOR[shelf] }} />
+            )}
             <BookCover
               url={a.coverUrl}
               title={a.mediaTitle}
