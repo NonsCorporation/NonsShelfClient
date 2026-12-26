@@ -10,5 +10,5 @@ import { BANNER_SIZE } from '@/lib/bannerSize'
 // phones and a plain height from sm up, not a ratio plus max-height, because that
 // would shrink the width too and leave the banner narrower than the card.
 export default function ProfileBanner(props: { color?: string | null; avatarUrl?: string | null; avatarSeed: string; imageUrl?: string | null }) {
-  return <BannerArt {...props} className={`-mx-5 -mt-5 rounded-t-2xl sm:-mx-6 sm:-mt-6 ${BANNER_SIZE.page}`} />
+  return <BannerArt {...props} className={`-mx-4 -mt-4 rounded-t-[11px] ${BANNER_SIZE.page}`} />
 }

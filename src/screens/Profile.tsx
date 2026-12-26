@@ -55,6 +55,7 @@ import {
   IoStar,
   IoFolderOutline,
   IoPeopleOutline,
+  IoPersonOutline,
   IoInformationCircleOutline,
   IoTrophyOutline,
   IoShareOutline,
@@ -490,13 +491,13 @@ export default function ProfilePage() {
   // segment shows depends on the request state; Message is icon-only.
   const relationshipBar = () => {
     const seg = (extra: string) =>
-      `flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${extra}`
-    const plain = 'bg-[var(--surface)] text-[var(--text)] hover:text-nonsprimary'
-    const muted = 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
-    const primary = 'bg-nonsprimary text-white hover:bg-nonsprimaryfocus'
+      `flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-4 text-xs font-semibold transition-colors disabled:opacity-50 sm:flex-none ${extra}`
+    const plain = 'border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)]'
+    const muted = 'border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+    const primary = 'border-transparent bg-nonsprimary text-white hover:bg-nonsprimaryfocus'
     return (
       <>
-        <div className="flex divide-x divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+        <div className="flex gap-2">
           <button onClick={toggleFollow} disabled={relBusy} className={seg(followingUser ? plain : primary)}>
             {followingUser ? <IoCheckmarkOutline className="h-3.5 w-3.5" /> : <IoAddOutline className="h-3.5 w-3.5" />}
             {followingUser ? t('following') : t('follow')}
@@ -527,7 +528,7 @@ export default function ProfilePage() {
                 disabled={relBusy}
                 aria-label={t('declineRequest')}
                 title={t('declineRequest')}
-                className={`${seg(muted)} !flex-none !px-3.5`}
+                className={`${seg(muted)} !flex-none !px-3`}
               >
                 <IoCloseOutline className="h-4 w-4" />
               </button>
@@ -539,7 +540,7 @@ export default function ProfilePage() {
               onClick={unfriend}
               disabled={relBusy}
               title={t('removeFriend')}
-              className={seg('bg-[var(--primary-soft)] text-nonsprimary hover:bg-[var(--primary-ring)]')}
+              className={seg('border-transparent bg-[var(--primary-soft)] text-nonsprimary hover:bg-[var(--primary-ring)]')}
             >
               <IoCheckmarkCircleOutline className="h-3.5 w-3.5" />
               {t('friendsLabel')}
@@ -551,7 +552,7 @@ export default function ProfilePage() {
             disabled={msgBusy}
             aria-label={t('chatMessageButton')}
             title={t('chatMessageButton')}
-            className={`${seg(plain)} !flex-none !px-4`}
+            className={`${seg(plain)} !flex-none !px-3`}
           >
             <IoChatbubbleEllipsesOutline className="h-4 w-4" />
           </button>
@@ -615,7 +616,7 @@ export default function ProfilePage() {
                     className="flex items-center justify-center rounded-full border-2 border-[var(--container)] bg-[var(--surface)] text-[var(--text-muted)]"
                     style={{ width: 32, height: 32, marginLeft: i === 0 ? 0 : -10, zIndex: 3 - i }}
                   >
-                    <IoPeopleOutline className="h-3.5 w-3.5 opacity-60" />
+                    <IoPersonOutline className="h-3.5 w-3.5 opacity-60" />
                   </span>
                 ))}
               </span>
@@ -728,7 +729,7 @@ export default function ProfilePage() {
       <button
         onClick={() => setShareOpen(true)}
         aria-label={t('shareProfile')}
-        className={`flex ${size} items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]`}
+        className={`flex ${size} items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]`}
       >
         <IoShareOutline className="h-5 w-5" />
       </button>
@@ -738,7 +739,7 @@ export default function ProfilePage() {
           to={`/u/${encodeURIComponent(routeId || profile.handle)}/edit`}
           aria-label={t('settingsTitle')}
           title={t('settingsTitle')}
-          className={`flex ${size} items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]`}
+          className={`flex ${size} items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]`}
         >
           <IoSettingsOutline className="h-5 w-5" />
         </Link>
@@ -751,7 +752,7 @@ export default function ProfilePage() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8">
       <div className="min-w-0">
       {/* Profile card — identity, nons link, settings, stats */}
-      <div className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--container)] p-5 sm:p-6">
+      <div className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
         {/* Everyone has a banner: a plain colour, or a Horizon member's image */}
         <ProfileBanner color={profile.bannerColor} imageUrl={profile.bannerImage} avatarUrl={profile.avatar} avatarSeed={`user-${profile.id}`} />
         {/* Phones: share / settings ride on the card's top-right edge (on the banner), out of the name's way */}
@@ -773,11 +774,11 @@ export default function ProfilePage() {
                 width from the name — handle, location and bio below stay full width. */}
             <div className="flex items-start gap-2">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words text-2xl font-bold leading-8 tracking-tight text-[var(--text)]">{profile.name}</h1>
+                <h1 className="min-w-0 break-words text-xl font-bold leading-7 text-[var(--text)]">{profile.name}</h1>
                 <UserBadges role={profile.role} horizon={profile.horizon} size="lg" />
               </div>
               {/* Share / settings — beside the name from sm up; on phones they sit under the avatar */}
-              <div className="-my-1 hidden flex-shrink-0 items-center gap-2 sm:flex">{profileActions('h-10 w-10')}</div>
+              <div className="-my-1 hidden flex-shrink-0 items-center gap-2 sm:flex">{profileActions('h-9 w-9')}</div>
             </div>
             <p className="mt-1 text-sm leading-snug text-[var(--text-muted)]">@{profile.handle}</p>
 
@@ -795,7 +796,7 @@ export default function ProfilePage() {
             {/* Relationship — follow (one-directional) + friend request
                 (mutual accept), both against nons-server, independent of
                 each other. */}
-            {!isSelf && <div className="mt-3 hidden sm:block sm:max-w-sm">{relationshipBar()}</div>}
+            {!isSelf && <div className="mt-3 hidden sm:block">{relationshipBar()}</div>}
           </div>
         </div>
         {/* Phones: the relationship bar spans the whole card instead of the narrow column beside the avatar */}
@@ -804,20 +805,22 @@ export default function ProfilePage() {
 
       {friendsBlock('mobile')}
 
+      {/* The shelf, in one card like the feed's: tabs, covers, then the counts */}
+      <div className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--container)]">
       {/* Shelf tabs */}
-      <div className="no-scrollbar mt-6 flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)]">
+      <div className="no-scrollbar flex gap-6 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
         {tabs.map((tb) => (
           <button
             key={tb.key}
             onClick={() => setTab(tb.key)}
-            className={`relative flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
+            className={`relative flex items-center gap-1.5 whitespace-nowrap py-3.5 text-[15px] font-medium transition-colors duration-200 ${
               tab === tb.key ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
             {tb.label}
             <span className="text-xs text-[var(--text-muted)]">{tb.count}</span>
             <span
-              className={`absolute inset-x-0 -bottom-px h-0.5 origin-center rounded-full bg-nonsprimary transition-all duration-200 ease-out ${
+              className={`absolute inset-x-0 bottom-0 h-0.5 origin-center rounded-t-full bg-nonsprimary transition-all duration-200 ease-out ${
                 tab === tb.key ? 'scale-x-100 opacity-100' : 'scale-x-[0.8] opacity-0'
               }`}
             />
@@ -827,7 +830,7 @@ export default function ProfilePage() {
 
       {/* Collection chips — own (editable elsewhere) or another user's (view/filter only) */}
       {shownCollections.length > 0 && (
-        <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4">
+        <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto px-4">
           {shownCollections.map((col) => {
             const active = collectionFilter === col.id
             return (
@@ -853,11 +856,11 @@ export default function ProfilePage() {
       {/* Shelf — a single horizontal row so reviews stay reachable below it.
           A capped preview (SHELF_PREVIEW_SIZE), server-filtered by tab/
           collection — "Open full library" below is where the rest lives. */}
-      <div className="mt-5">
+      <div className="p-4">
         {!shelfLoading && shown.length === 0 ? (
           <p className="py-12 text-center text-sm text-[var(--text-muted)]">{t('noResults')}</p>
         ) : (
-          <div className={`no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1 pb-1 transition-opacity ${shelfLoading ? 'opacity-60' : ''}`}>
+          <div className={`no-scrollbar flex gap-3.5 overflow-x-auto transition-opacity ${shelfLoading ? 'opacity-60' : ''}`}>
             {shown.map((it) => {
               const status = it.status ?? 'wishlist'
               const rated = typeof it.rating === 'number' && it.rating > 0
@@ -885,7 +888,7 @@ export default function ProfilePage() {
 
       {/* Library counts (books / films / series + average rating) with the button that opens the full
           Goodreads-style library (shelves, filters, sort) for this user — counts first, button after. */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-[var(--border-subtle)] px-4 py-3">
         {(hasTypeCounts || ratedAvg > 0) && (
           <div className="flex items-stretch gap-x-4">
             {(['book', 'movie', 'series'] as const)
@@ -916,11 +919,12 @@ export default function ProfilePage() {
         )}
         <Link
           to={`/u/${encodeURIComponent(profile.handle)}/library`}
-          className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary"
+          className="ml-auto inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text)] transition-colors hover:border-nonsprimary hover:text-nonsprimary"
         >
           <LuLibrary className="h-4 w-4" />
           {t('openFullLibrary')}
         </Link>
+      </div>
       </div>
 
       {challengesBlock('mobile')}
@@ -1047,7 +1051,7 @@ function myStatusItem(a: Activity, myStatuses: Map<string, ShelfStatus>): MediaI
 // (used for the rating chip on shelf items).
 function Cover({ item, children }: { item: MediaItem; children?: ReactNode }) {
   return (
-    <div className="relative aspect-[2/3] overflow-hidden rounded-[5px] bg-[var(--container-2)] transition-colors">
+    <div className="relative aspect-[2/3] overflow-hidden rounded-[4px] bg-[var(--container-2)] shadow-[var(--cover-shadow)]">
       <BookCover url={item.coverUrl} title={item.title} author={item.author} alt={item.title} />
       <TypeBadge type={item.type} />
       {children}
