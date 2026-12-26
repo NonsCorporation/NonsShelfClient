@@ -111,6 +111,7 @@ export async function buildFile(name: string): Promise<{ xml: string } | { statu
         { path: '/about' },
         { path: '/legal/terms' },
         { path: '/legal/privacy' },
+        { path: '/legal/delete-account' },
       ]),
     }
   }

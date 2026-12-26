@@ -1,4 +1,4 @@
-import { LIBRARY_API_URL, authApi } from '../lib/api'
+import { LIBRARY_API_URL, authApi, authedFetch } from '../lib/api'
 
 // Talks to nons-library-server's /api/auth endpoints. On success the server sets
 // the HttpOnly session cookies itself; callers then re-read /api/me.
@@ -55,3 +55,23 @@ export const logoutRequest = () => post('/api/auth/logout')
  *  ?auth_error=<code> if it didn't work out. */
 export const googleLoginUrl = (returnTo: string) =>
   `${LIBRARY_API_URL}/api/auth/google/login?redirect=${encodeURIComponent(returnTo)}`
+
+/** Why the server refused to delete the account (its `code` field). */
+export class DeleteAccountError extends Error {
+  constructor(readonly code: string) {
+    super(code)
+  }
+}
+
+/** Permanently delete the signed-in account. The server ends the session too. */
+export async function deleteAccount(username: string, password: string): Promise<void> {
+  const res = await authedFetch('/api/me', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { code?: string }
+    throw new DeleteAccountError(body.code ?? '')
+  }
+}

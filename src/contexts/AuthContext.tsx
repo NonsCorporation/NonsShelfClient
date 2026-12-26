@@ -12,6 +12,8 @@ export interface LibraryUser {
   uuid?: string
   username: string
   email: string
+  /** Whether deleting the account asks for a password (Google-only accounts have none). */
+  has_password?: boolean
   name?: string
   role?: string
   avatar_url?: string

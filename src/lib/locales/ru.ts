@@ -340,6 +340,16 @@ export const ru = {
   deleteLibraryFinalTitle: 'Вы точно уверены?',
   deleteLibraryConfirm2: 'Последний шанс — восстановить будет нельзя. Удалить всё в вашей библиотеке?',
   deleteLibraryConfirmAction: 'Удалить всё',
+  deleteAccount: 'Удалить аккаунт',
+  deleteAccountHint: 'Удалить аккаунт и всё, что в нём. Отменить нельзя.',
+  deleteAccountWarning: 'Аккаунт, библиотека, списки, комментарии и сообщения будут удалены навсегда, а подписка Horizon отменена. Отменить это нельзя.',
+  deleteAccountDetails: 'Что удаляется и что остаётся',
+  deleteAccountTypeUsername: 'Введите имя пользователя ({username}), чтобы подтвердить',
+  deleteAccountPassword: 'Ваш пароль',
+  deleteAccountConfirm: 'Удалить мой аккаунт',
+  deleteAccountWrongPassword: 'Неверный пароль.',
+  deleteAccountSubscription: 'Не удалось отменить подписку, поэтому ничего не удалено. Попробуйте позже.',
+  deleteAccountFailed: 'Не удалось удалить аккаунт. Попробуйте ещё раз.',
 
   // Discover / social
   discover: 'Интересное',

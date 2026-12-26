@@ -8,7 +8,7 @@ import AppLoadingSkeleton from '@/components/ui/Skeletons'
 
 // Routes anyone (including crawlers and signed-out visitors) may open without
 // being redirected to sign in.
-const PUBLIC_PATHS = new Set(['/', '/discover', '/official', '/about', '/legal', '/legal/terms', '/legal/privacy'])
+const PUBLIC_PATHS = new Set(['/', '/discover', '/official', '/about', '/legal', '/legal/terms', '/legal/privacy', '/legal/delete-account'])
 
 const isPublicPath = (pathname: string) =>
   PUBLIC_PATHS.has(pathname) ||

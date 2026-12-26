@@ -340,6 +340,16 @@ export const en = {
   deleteLibraryFinalTitle: 'Are you absolutely sure?',
   deleteLibraryConfirm2: 'Last chance — there is no recovery. Delete everything in your library?',
   deleteLibraryConfirmAction: 'Delete everything',
+  deleteAccount: 'Delete account',
+  deleteAccountHint: 'Remove your account and everything in it. Cannot be undone.',
+  deleteAccountWarning: 'This permanently deletes your account, library, lists, comments and messages, and cancels Horizon. It cannot be undone.',
+  deleteAccountDetails: 'What is deleted and what is kept',
+  deleteAccountTypeUsername: 'Type your username ({username}) to confirm',
+  deleteAccountPassword: 'Your password',
+  deleteAccountConfirm: 'Delete my account',
+  deleteAccountWrongPassword: 'That password is not right.',
+  deleteAccountSubscription: 'We could not cancel your subscription, so nothing was deleted. Please try again later.',
+  deleteAccountFailed: 'The account could not be deleted. Please try again.',
 
   // Discover / social
   discover: 'Discover',

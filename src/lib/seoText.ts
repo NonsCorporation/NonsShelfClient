@@ -4,7 +4,7 @@ import type { Locale } from './i18n'
 // books, films, people, lists — build theirs from catalog data.)
 
 type PageText = { title: string; description: string; og?: string }
-export type StaticPage = 'home' | 'discover' | 'about' | 'legal' | 'terms' | 'privacy'
+export type StaticPage = 'home' | 'discover' | 'about' | 'legal' | 'terms' | 'privacy' | 'deleteAccount'
 
 export const PAGE_TEXT: Record<StaticPage, Record<Locale, PageText>> = {
   home: {
@@ -88,6 +88,11 @@ export const PAGE_TEXT: Record<StaticPage, Record<Locale, PageText>> = {
       description: 'Cum gestionează SomeShelf contul, biblioteca și confidențialitatea ta — fără reclame și fără trackere terțe.',
     },
   },
+  deleteAccount: {
+    en: { title: 'Deleting your account | SomeShelf', description: 'How to delete your SomeShelf account, what is removed and what is kept.' },
+    ru: { title: 'Удаление аккаунта | SomeShelf', description: 'Как удалить аккаунт SomeShelf, что стирается и что остаётся.' },
+    ro: { title: 'Ștergerea contului | SomeShelf', description: 'Cum îți ștergi contul SomeShelf, ce se elimină și ce se păstrează.' },
+  },
 }
 
 export const PAGE_PATH: Record<StaticPage, string> = {
@@ -97,4 +102,5 @@ export const PAGE_PATH: Record<StaticPage, string> = {
   legal: '/legal',
   terms: '/legal/terms',
   privacy: '/legal/privacy',
+  deleteAccount: '/legal/delete-account',
 }

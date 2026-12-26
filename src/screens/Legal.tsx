@@ -16,6 +16,11 @@ const PAGES = [
     title: 'Privacy policy',
     hint: 'What we collect, why, who sees it, how long we keep it and your rights.',
   },
+  {
+    to: '/legal/delete-account',
+    title: 'Deleting your account',
+    hint: 'How to do it, what is removed and what is kept.',
+  },
 ]
 
 export default function Legal() {

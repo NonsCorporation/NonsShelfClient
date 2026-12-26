@@ -340,6 +340,16 @@ export const ro = {
   deleteLibraryFinalTitle: 'Ești absolut sigur?',
   deleteLibraryConfirm2: 'Ultima șansă — nu există recuperare. Ștergi tot din biblioteca ta?',
   deleteLibraryConfirmAction: 'Șterge tot',
+  deleteAccount: 'Șterge contul',
+  deleteAccountHint: 'Elimină contul și tot ce e în el. Nu se poate anula.',
+  deleteAccountWarning: 'Contul, biblioteca, listele, comentariile și mesajele tale vor fi șterse definitiv, iar Horizon va fi anulat. Nu se poate anula.',
+  deleteAccountDetails: 'Ce se șterge și ce se păstrează',
+  deleteAccountTypeUsername: 'Scrie numele de utilizator ({username}) pentru confirmare',
+  deleteAccountPassword: 'Parola ta',
+  deleteAccountConfirm: 'Șterge contul meu',
+  deleteAccountWrongPassword: 'Parola nu este corectă.',
+  deleteAccountSubscription: 'Nu am putut anula abonamentul, așa că nu s-a șters nimic. Încearcă mai târziu.',
+  deleteAccountFailed: 'Contul nu a putut fi șters. Încearcă din nou.',
 
   // Discover / social
   discover: 'Descoperă',
