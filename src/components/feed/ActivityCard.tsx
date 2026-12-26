@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from '@/lib/router'
 import type { Activity, ActivityType } from '@/services/activityService'
 import type { MediaItem, ShelfStatus } from '@/types'
 import { libraryService } from '@/services/libraryService'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLoginModal } from '@/contexts/LoginModalContext'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { mediaPath } from '@/lib/paths'
 import ShelfStatusBar from '@/components/media/ShelfStatusBar'
 import CustomPagesHint from '@/components/ui/CustomPagesHint'
 import FinishModal from '@/components/reading/FinishModal'
 import { IoMdStar, IoMdStarHalf, IoMdStarOutline } from 'react-icons/io'
 import { STATUS_COLOR } from '@/lib/shelf'
-import TypeBadge from '@/components/badges/TypeBadge'
 import ShareModal from '@/components/feed/ShareModal'
 import ReviewContent from '@/components/review/ReviewContent'
-import BookCover from '@/components/media/BookCover'
+import { isShortText, workSubject } from '@/components/feed/WorkSubject'
 import PostCardShell from '@/components/feed/PostCardShell'
 import EpisodeModal, { type EpisodeModalTarget } from '@/components/media/EpisodeModal'
 
@@ -64,9 +61,6 @@ export const VERB_KEY: Record<ActivityType, string> = {
   // Rendered by PostCard; here for the same reason.
   post: 'verbPosted',
 }
-
-/** Longest review, in characters, that still fits the small post layout. */
-const COMPACT_REVIEW_MAX = 140
 
 /** The shelf each kind of update puts a work on, for the colour beside its cover.
  *  A rating or review is taken to mean it was finished (reviews are coloured apart). */
@@ -211,7 +205,6 @@ export default function ActivityCard({
   }
 
   const shelf = SHELF_OF[a.type]
-  const to = mediaPath({ type: a.mediaType, uuid: a.mediaUuid, id: String(a.mediaId) })
   const typeLabel = a.mediaType === 'book' ? t('book') : a.mediaType === 'series' ? t('series') : t('film')
   const showStars = typeof a.rating === 'number' && a.rating > 0
   const episodeTags = a.type === 'progress' && a.mediaType === 'series' ? parseEpisodeTags(a.text) : []
@@ -267,20 +260,22 @@ export default function ActivityCard({
 
   // A rating, a finish or a line or two of review gets the small layout; only a
   // longer review needs the room of the full one.
-  const reviewLength = hasReview ? a.text!.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length : 0
-  const compact = reviewLength <= COMPACT_REVIEW_MAX
-  const shelfAction = (
-    <ShelfStatusBar item={shelfItem} currentStatus={myStatus} onStatusChange={handleSetStatus} variant="button" />
-  )
-  const authorLink = (className: string) =>
-    a.mediaAuthor &&
-    (a.makerUuid ? (
-      <Link to={`/p/${a.makerUuid}`} className={`${className} hover:text-nonsprimary hover:underline`}>
-        {a.mediaAuthor}
-      </Link>
-    ) : (
-      <span className={className}>{a.mediaAuthor}</span>
-    ))
+  const compact = !hasReview || isShortText(a.text)
+  const subject = workSubject({
+    work: {
+      type: a.mediaType,
+      uuid: a.mediaUuid,
+      id: String(a.mediaId),
+      title: a.mediaTitle,
+      coverUrl: a.coverUrl,
+      author: a.mediaAuthor,
+      makerUuid: a.makerUuid,
+    },
+    details: a.mediaYear ? `${typeLabel} · ${a.mediaYear}` : typeLabel,
+    barColor: shelf && (a.type === 'reviewed' ? REVIEWED_COLOR : STATUS_COLOR[shelf]),
+    compact,
+    action: <ShelfStatusBar item={shelfItem} currentStatus={myStatus} onStatusChange={handleSetStatus} variant="button" />,
+  })
 
   return (
     <PostCardShell
@@ -298,48 +293,7 @@ export default function ActivityCard({
           {showStars && <Stars rating={a.rating!} />}
         </span>
       }
-      subject={{
-        cover: (
-          <Link to={to} className="relative ml-[9px] block aspect-[2/3]">
-            {shelf && (
-              <span aria-hidden className="absolute inset-y-0 -left-[9px] w-[3px] rounded-full" style={{ backgroundColor: a.type === 'reviewed' ? REVIEWED_COLOR : STATUS_COLOR[shelf] }} />
-            )}
-            <BookCover
-              url={a.coverUrl}
-              title={a.mediaTitle}
-              author={a.mediaAuthor}
-              alt={a.mediaTitle}
-              className="h-full w-full rounded-[4px] object-cover shadow-[var(--cover-shadow)]"
-            />
-            <TypeBadge type={a.mediaType} position="top-0.5 right-0.5" size="h-4 w-4" iconSize="h-2 w-2" />
-          </Link>
-        ),
-        info: compact ? (
-          <p className="truncate text-[13px] text-[var(--text-muted)]">
-            <Link to={to} className="font-semibold text-nonsprimary hover:underline">
-              {a.mediaTitle}
-            </Link>
-            {a.mediaAuthor && ' · '}
-            {authorLink('text-[var(--text-muted)]')}
-          </p>
-        ) : (
-          <div className="flex flex-col items-start gap-1.5">
-            <div className="w-full min-w-0">
-              <Link to={to} className="block truncate text-base font-bold leading-snug text-[var(--text)] hover:text-nonsprimary sm:text-[17px]">
-                {a.mediaTitle}
-              </Link>
-              <p className="truncate text-sm text-[var(--text-muted)]">
-                {authorLink('text-[var(--text)]')}
-                {a.mediaAuthor && ' · '}
-                {typeLabel}
-                {a.mediaYear ? ` · ${a.mediaYear}` : ''}
-              </p>
-            </div>
-            <div className="max-w-full">{shelfAction}</div>
-          </div>
-        ),
-        action: shelfAction,
-      }}
+      subject={subject}
       compact={compact}
       aboveCard={
         isEpisodeListOnly ? (

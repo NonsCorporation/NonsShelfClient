@@ -20,7 +20,7 @@ import OfficialBadge from '@/components/official/OfficialBadge'
 import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoPencilOutline, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
 
 const FOOTER_BTN =
-  'inline-flex h-8 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-[var(--surface-hover)] [&>span:empty]:hidden'
+  'inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-[var(--surface-hover)] [&>span:empty]:hidden'
 
 // Shared chrome for all feed post cards (media, challenge, bingo):
 // reaction banner, author header, unified footer (like · comment · share),
@@ -48,7 +48,10 @@ export default function PostCardShell({
   /** Optional content floating between the author row and the card (e.g. review text). */
   aboveCard?: ReactNode
   /** The work the post is about, drawn outside the card. */
-  subject?: { cover: ReactNode; info: ReactNode; action?: ReactNode }
+  subject?:
+    | { cover: ReactNode; info: ReactNode; action?: ReactNode; row?: never }
+    /** Several works, laid out by the caller above the bubble. */
+    | { row: ReactNode; cover?: never; info?: never; action?: never }
   /** Little to say about the subject (a rating, a finish, a short review): cover
    *  and note sit side by side, with the title inside the note. */
   compact?: boolean
@@ -131,7 +134,7 @@ export default function PostCardShell({
     })
   }
 
-  const small = !!subject && compact
+  const small = !!subject && !subject.row && compact
   const avatarSize = small ? 28 : 40
   const hasBody = !!(aboveCard || children)
 
@@ -140,24 +143,27 @@ export default function PostCardShell({
     // note attached to it; without one, the post is an ordinary card.
     <article
       className={
-        small
+        subject?.row
+          ? 'flex flex-col gap-3 py-2'
+          : small
           ? 'grid grid-cols-[65px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3.5 gap-y-1.5 sm:grid-cols-[81px_minmax(0,1fr)]'
           : subject
             ? 'grid grid-cols-[65px_minmax(0,1fr)] gap-x-3.5 gap-y-3 py-2'
             : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2.5 pt-4'
       }
     >
-      {subject && (
-        <>
-          <div className={small ? 'row-span-2' : ''}>{subject.cover}</div>
-          <div className={small ? 'min-w-0' : 'min-w-0 self-center'}>{subject.info}</div>
-        </>
-      )}
+      {subject &&
+        (subject.row ?? (
+          <>
+            <div className={small ? 'row-span-2' : ''}>{subject.cover}</div>
+            <div className={small ? 'min-w-0' : 'min-w-0 self-center'}>{subject.info}</div>
+          </>
+        ))}
       <div className={small ? 'relative min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--container)] px-3.5 pb-1.5 pt-2.5' : subject ? 'relative min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--container)] col-span-2 px-4 pb-2 pt-3.5' : 'contents'}>
       {subject && (
         <span
           aria-hidden
-          className={`absolute h-4 w-4 rotate-45 border-l border-[var(--border)] bg-[var(--container)] ${small ? '-left-[9px] top-4 rounded-bl-[3px] border-b' : '-top-[9px] left-[28px] rounded-tl-[3px] border-t'}`}
+          className={`absolute h-4 w-4 rotate-45 border-l border-[var(--border)] bg-[var(--container)] ${small ? '-left-[9px] top-4 rounded-bl-[3px] border-b' : '-top-[9px] left-[28px] rounded-tl-[3px] border-t'} ${subject.row ? 'sm:hidden' : ''}`}
         />
       )}
       {/* Floating author row on the page canvas, above the post card */}
@@ -246,12 +252,12 @@ export default function PostCardShell({
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (
-              <LikeButton postId={a.postId} className={`-ml-3 ${FOOTER_BTN}`} />
+              <LikeButton postId={a.postId} className={`-ml-2 ${FOOTER_BTN}`} />
             ) : (
               <button
                 type="button"
                 onClick={() => openLogin()}
-                className={`-ml-3 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
+                className={`-ml-2 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
               >
                 <IoChevronUp className="h-4 w-4" />
               </button>
@@ -275,7 +281,7 @@ export default function PostCardShell({
               onClick={onShare}
               title={shareCopied ? t('copied') : t('share')}
               aria-label={shareCopied ? t('copied') : t('share')}
-              className={`-mr-3 ${FOOTER_BTN} ${
+              className={`-mr-2 ${FOOTER_BTN} ${
                 shareCopied ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
