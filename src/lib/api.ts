@@ -8,10 +8,6 @@
 // This app's backend (accounts, catalog, shelves, social). Empty = same origin.
 export const LIBRARY_API_URL = process.env.NEXT_PUBLIC_LIBRARY_API_URL || ''
 
-// Optional external platform API — only admin roles (and relative activity
-// links) still go there.
-export const PLATFORM_API_URL = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://localhost:8080'
-
 // ── Transparent session refresh ─────────────────────────────────────────────
 // The access_token cookie is short-lived (15 min) and gets deleted by the
 // browser when it expires, so mid-session requests start coming back 401. To
@@ -82,15 +78,6 @@ export function authedFetch(input: string, init: RequestInit = {}): Promise<Resp
 // a wrong password must surface as-is, not trigger a session refresh.
 export function authApi(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${LIBRARY_API_URL}${path}`, { ...init, credentials: 'include' })
-}
-
-// platformFetch calls the external platform API with credentials. Deliberately
-// NOT routed through withAuth: the session belongs to this app's backend, and
-// the platform can't verify its tokens, so a platform 401 must never refresh or
-// expire our session (that logged users out right after login). Callers handle
-// a non-OK response themselves.
-export function platformFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(`${PLATFORM_API_URL}${input}`, { ...init, credentials: 'include' })
 }
 
 // downloadCoverToB2 sends a public image URL to this app's own backend (librarian

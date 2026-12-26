@@ -1,4 +1,4 @@
-import { authedFetch, PLATFORM_API_URL } from '../lib/api'
+import { authedFetch } from '../lib/api'
 
 export type FriendshipState = 'none' | 'pending' | 'accepted' | 'rejected'
 
@@ -94,7 +94,7 @@ export async function listFriendships(kind: FriendList, meId: number): Promise<F
         username: f.username!,
         name: f.name || f.username!,
         // Avatars may be nons-relative paths (/img/avatars/…).
-        avatarUrl: f.avatar_url?.startsWith('/') ? `${PLATFORM_API_URL}${f.avatar_url}` : f.avatar_url,
+        avatarUrl: f.avatar_url?.startsWith('/img/') ? undefined : f.avatar_url,
         userId: f.requester_id === meId ? f.addressee_id : f.requester_id,
       }))
   } catch {

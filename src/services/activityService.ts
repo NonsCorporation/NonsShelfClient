@@ -1,5 +1,5 @@
 import { isHorizon } from '../lib/horizon'
-import { authedFetch, PLATFORM_API_URL } from '../lib/api'
+import { authedFetch } from '../lib/api'
 import type { MediaType } from '../types'
 import type { BingoCell, BingoKind } from '../lib/bingo'
 import { fromWireCell, type WireCell } from './bingoService'
@@ -164,7 +164,7 @@ type Friendship = {
   uuid: string // the *other* user's public id, for /u/<uuid> links
   username: string
   name: string
-  avatar_url?: string // may be a nons-relative path (/img/avatars/…)
+  avatar_url?: string // absolute
   role?: string // "writer" (librarian) or "admin"
   horizon?: boolean // the other user has Horizon
 }
@@ -221,10 +221,9 @@ const renderable = (e: ActivityEvent) =>
 // in the feed alongside friends'.
 export type FeedSelf = { id: number; name: string; handle: string; uuid?: string; avatar?: string; role?: string; horizon?: boolean }
 
-/** Absolutize a nons-relative avatar path so it loads from any origin. */
-function nonsAvatar(url?: string): string | undefined {
-  if (!url) return undefined
-  return url.startsWith('/') ? `${PLATFORM_API_URL}${url}` : url
+/** Pictures under /img/ were on the removed nons service: draw an avatar instead. */
+function usableAvatar(url?: string): string | undefined {
+  return url && !url.startsWith('/img/') ? url : undefined
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -250,7 +249,7 @@ export async function getFriendUsers(me: FeedSelf): Promise<Map<number, Activity
     /* backend unreachable — fall back to just the caller */
   }
   const friends = new Map<number, Activity['user']>()
-  friends.set(me.id, { name: me.name, handle: me.handle, color: colorFor(me.handle), uuid: me.uuid, avatarUrl: nonsAvatar(me.avatar), role: me.role, horizon: me.horizon })
+  friends.set(me.id, { name: me.name, handle: me.handle, color: colorFor(me.handle), uuid: me.uuid, avatarUrl: usableAvatar(me.avatar), role: me.role, horizon: me.horizon })
   for (const f of friendships) {
     const friendId = f.requester_id === me.id ? f.addressee_id : f.requester_id
     friends.set(friendId, {
@@ -258,7 +257,7 @@ export async function getFriendUsers(me: FeedSelf): Promise<Map<number, Activity
       handle: f.username,
       color: colorFor(f.username),
       uuid: f.uuid || undefined,
-      avatarUrl: nonsAvatar(f.avatar_url),
+      avatarUrl: usableAvatar(f.avatar_url),
       role: f.role || undefined,
       horizon: isHorizon(f.horizon),
     })
@@ -482,7 +481,7 @@ export async function getForYouActivity(me: FeedSelf, page = 0, perPage = 20, or
           handle,
           color: colorFor(handle || String(e.user_id)),
           uuid: e.author?.uuid || undefined,
-          avatarUrl: nonsAvatar(e.author?.avatar_url),
+          avatarUrl: usableAvatar(e.author?.avatar_url),
           role: e.author?.role || e.user_role || undefined,
           horizon: isHorizon(e.author?.horizon),
         }
@@ -506,7 +505,7 @@ export async function getPost(uuidOrId: string): Promise<Activity | null> {
         handle,
         color: colorFor(handle || String(e.user_id)),
         uuid: e.author?.uuid || undefined,
-        avatarUrl: nonsAvatar(e.author?.avatar_url),
+        avatarUrl: usableAvatar(e.author?.avatar_url),
         role: e.author?.role || e.user_role || undefined,
         horizon: isHorizon(e.author?.horizon),
       }
@@ -545,7 +544,7 @@ export async function updatePost(
         handle,
         color: colorFor(handle || String(e.user_id)),
         uuid: e.author?.uuid || undefined,
-        avatarUrl: nonsAvatar(e.author?.avatar_url),
+        avatarUrl: usableAvatar(e.author?.avatar_url),
         role: e.author?.role || e.user_role || undefined,
         horizon: isHorizon(e.author?.horizon),
       }
