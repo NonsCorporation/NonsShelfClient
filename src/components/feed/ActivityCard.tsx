@@ -64,6 +64,9 @@ export const VERB_KEY: Record<ActivityType, string> = {
   post: 'verbPosted',
 }
 
+/** Longest review, in characters, that still fits the small post layout. */
+const COMPACT_REVIEW_MAX = 140
+
 // Five-star display from a 0–10 rating, with half-star steps (matches StarsSelector).
 function Stars({ rating }: { rating: number }) {
   return (
@@ -245,6 +248,23 @@ export default function ActivityCard({
 
   const showProgressBlock = a.type === 'progress' && (pageLabel !== null || progressPct !== undefined)
 
+  // A rating, a finish or a line or two of review gets the small layout; only a
+  // longer review needs the room of the full one.
+  const reviewLength = hasReview ? a.text!.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length : 0
+  const compact = reviewLength <= COMPACT_REVIEW_MAX
+  const shelfAction = (
+    <ShelfStatusBar item={shelfItem} currentStatus={myStatus} onStatusChange={handleSetStatus} variant="button" />
+  )
+  const authorLink = (className: string) =>
+    a.mediaAuthor &&
+    (a.makerUuid ? (
+      <Link to={`/p/${a.makerUuid}`} className={`${className} hover:text-nonsprimary hover:underline`}>
+        {a.mediaAuthor}
+      </Link>
+    ) : (
+      <span className={className}>{a.mediaAuthor}</span>
+    ))
+
   return (
     <PostCardShell
       a={a}
@@ -261,6 +281,46 @@ export default function ActivityCard({
           {showStars && <Stars rating={a.rating!} />}
         </span>
       }
+      subject={{
+        cover: (
+          <Link to={to} className="relative block aspect-[2/3] w-full">
+            <BookCover
+              url={a.coverUrl}
+              title={a.mediaTitle}
+              author={a.mediaAuthor}
+              alt={a.mediaTitle}
+              className="h-full w-full rounded-[4px] object-cover shadow-[var(--cover-shadow)]"
+            />
+            <TypeBadge type={a.mediaType} position="top-0.5 right-0.5" size="h-4 w-4" iconSize="h-2 w-2" />
+          </Link>
+        ),
+        info: compact ? (
+          <p className="truncate text-[13px] text-[var(--text-muted)]">
+            <Link to={to} className="font-semibold text-nonsprimary hover:underline">
+              {a.mediaTitle}
+            </Link>
+            {a.mediaAuthor && ' · '}
+            {authorLink('text-[var(--text-muted)]')}
+          </p>
+        ) : (
+          <div className="flex flex-col items-start gap-1.5">
+            <div className="w-full min-w-0">
+              <Link to={to} className="block truncate text-base font-bold leading-snug text-[var(--text)] hover:text-nonsprimary sm:text-[17px]">
+                {a.mediaTitle}
+              </Link>
+              <p className="truncate text-sm text-[var(--text-muted)]">
+                {authorLink('text-[var(--text)]')}
+                {a.mediaAuthor && ' · '}
+                {typeLabel}
+                {a.mediaYear ? ` · ${a.mediaYear}` : ''}
+              </p>
+            </div>
+            <div className="max-w-full">{shelfAction}</div>
+          </div>
+        ),
+        action: shelfAction,
+      }}
+      compact={compact}
       aboveCard={
         isEpisodeListOnly ? (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -330,75 +390,23 @@ export default function ActivityCard({
         </>
       }
     >
-      {/* Media details — constant cover size across all activity types */}
-      <div className="flex gap-4">
-        <Link to={to} className="relative block aspect-[2/3] w-[84px] flex-shrink-0 self-start sm:w-[92px]">
-          <BookCover
-            url={a.coverUrl}
-            title={a.mediaTitle}
-            author={a.mediaAuthor}
-            alt={a.mediaTitle}
-            className="h-full w-full rounded-[4px] object-cover"
-          />
-          <TypeBadge type={a.mediaType} position="top-1 right-1" size="h-5 w-5" iconSize="h-2.5 w-2.5" />
-        </Link>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div>
-            <Link to={to} className="block text-base font-bold leading-snug text-[var(--text)] hover:text-nonsprimary sm:text-[17px]">
-              {a.mediaTitle}
-            </Link>
-
-            {a.mediaAuthor && (
-              <p className="mt-0.5 truncate text-sm text-[var(--text-muted)]">
-                {t('by')}{' '}
-                {a.makerUuid ? (
-                  <Link to={`/p/${a.makerUuid}`} className="text-[var(--text)] hover:text-nonsprimary hover:underline">
-                    {a.mediaAuthor}
-                  </Link>
-                ) : (
-                  <span className="text-[var(--text)]">{a.mediaAuthor}</span>
-                )}
-              </p>
-            )}
-
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {typeLabel}
-              {a.mediaYear ? ` · ${a.mediaYear}` : ''}
-            </p>
-
-            {/* Reading progress bar for progress updates */}
-            {showProgressBlock && (
-              <div className="mt-2.5 max-w-xs">
-                {pageLabel && <p className="mb-1 text-xs text-[var(--text-muted)]">{pageLabel}</p>}
-                {progressPct !== undefined && (
-                  <div className="flex items-center gap-2">
-                    <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--surface-active)]">
-                      <div
-                        className="h-full rounded-full bg-nonsprimary transition-all"
-                        style={{ width: `${Math.min(100, Math.max(2, progressPct))}%` }}
-                      />
-                    </div>
-                    <span className="text-xs tabular-nums text-[var(--text-muted)]">{progressPct}%</span>
-                  </div>
-                )}
+      {/* The author's own update, when there's something to show */}
+      {showProgressBlock ? (
+        <div className="max-w-xs">
+          {pageLabel && <p className="mb-1 text-xs text-[var(--text-muted)]">{pageLabel}</p>}
+          {progressPct !== undefined && (
+            <div className="flex items-center gap-2">
+              <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--surface-active)]">
+                <div
+                  className="h-full rounded-full bg-nonsprimary transition-all"
+                  style={{ width: `${Math.min(100, Math.max(2, progressPct))}%` }}
+                />
               </div>
-            )}
-
-            {/* Media synopsis snippet (3 lines) */}
-            {a.mediaDescription && (
-              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[var(--text-muted)]">
-                {a.mediaDescription}
-              </p>
-            )}
-          </div>
-
-          {/* Quick shelf action */}
-          <div className="mt-3">
-            <ShelfStatusBar item={shelfItem} currentStatus={myStatus} onStatusChange={handleSetStatus} variant="button" />
-          </div>
+              <span className="text-xs tabular-nums text-[var(--text-muted)]">{progressPct}%</span>
+            </div>
+          )}
         </div>
-      </div>
+      ) : null}
     </PostCardShell>
   )
 }

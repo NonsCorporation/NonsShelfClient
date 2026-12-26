@@ -7,31 +7,18 @@ import { useLanguage } from '@/contexts/LanguageContext'
 // the app-wide auth gate (RequireAuth) — so entering the app shows content-
 // shaped placeholders instead of a bare "Loading…".
 
-// Mirrors ActivityCard: floating author row above a single content card.
+// Mirrors ActivityCard: the work on the page, with the post as a note attached.
 export function ActivityCardSkeleton() {
   return (
-    <article className="animate-pulse rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <div className="h-10 w-10 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
-        <div className="h-3.5 w-40 rounded bg-[var(--surface-active)]" />
-        <div className="ml-auto h-3 w-8 flex-shrink-0 rounded bg-[var(--surface-active)]" />
-      </div>
-      <div>
-        <div className="flex gap-4">
-          <div className="aspect-[2/3] w-[84px] flex-shrink-0 rounded-[4px] bg-[var(--surface-active)] sm:w-[92px]" />
-          <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-            <div className="space-y-2">
-              <div className="h-4 w-3/4 rounded bg-[var(--surface-active)]" />
-              <div className="h-3.5 w-1/2 rounded bg-[var(--surface-active)]" />
-              <div className="h-3 w-1/4 rounded bg-[var(--surface-active)]" />
-            </div>
-            <div className="mt-3 h-7 w-28 rounded-lg bg-[var(--surface-active)]" />
-          </div>
+    <article className="grid animate-pulse grid-cols-[56px_minmax(0,1fr)] items-start gap-x-3.5 sm:grid-cols-[72px_minmax(0,1fr)]">
+      <div className="row-span-2 aspect-[2/3] rounded-[4px] bg-[var(--surface-active)]" />
+      <div className="mb-1.5 h-3.5 w-1/2 rounded bg-[var(--surface-active)]" />
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--container)] px-3.5 py-3">
+        <div className="flex items-center gap-3">
+          <div className="h-7 w-7 flex-shrink-0 rounded-full bg-[var(--surface-active)]" />
+          <div className="h-3.5 w-40 rounded bg-[var(--surface-active)]" />
         </div>
-      </div>
-      <div className="mt-4 flex items-center gap-4">
-        <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
-        <div className="h-4 w-8 rounded bg-[var(--surface-active)]" />
+        <div className="mt-3 h-6 w-24 rounded bg-[var(--surface-active)]" />
       </div>
     </article>
   )

@@ -29,6 +29,8 @@ export default function PostCardShell({
   a,
   headerContent,
   aboveCard,
+  subject,
+  compact = false,
   children,
   commentCount = 0,
   openComments: initialOpenComments,
@@ -45,6 +47,11 @@ export default function PostCardShell({
   headerContent: ReactNode
   /** Optional content floating between the author row and the card (e.g. review text). */
   aboveCard?: ReactNode
+  /** The work the post is about, drawn outside the card. */
+  subject?: { cover: ReactNode; info: ReactNode; action?: ReactNode }
+  /** Little to say about the subject (a rating, a finish, a short review): cover
+   *  and note sit side by side, with the title inside the note. */
+  compact?: boolean
   children: ReactNode
   commentCount?: number
   openComments?: boolean
@@ -124,10 +131,37 @@ export default function PostCardShell({
     })
   }
 
+  const small = !!subject && compact
+  const avatarSize = small ? 28 : 40
+  const hasBody = !!(aboveCard || children)
+
   return (
-    <article className="rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2.5 pt-4">
+    // With a subject (a book or film), it stands on the page and the post is a
+    // note attached to it; without one, the post is an ordinary card.
+    <article
+      className={
+        small
+          ? 'grid grid-cols-[56px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3.5 gap-y-1.5 sm:grid-cols-[72px_minmax(0,1fr)]'
+          : subject
+            ? 'grid grid-cols-[56px_minmax(0,1fr)] gap-x-3.5 gap-y-3 py-2'
+            : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] px-4 pb-2.5 pt-4'
+      }
+    >
+      {subject && (
+        <>
+          <div className={small ? 'row-span-2' : ''}>{subject.cover}</div>
+          <div className={small ? 'min-w-0' : 'min-w-0 self-center'}>{subject.info}</div>
+        </>
+      )}
+      <div className={small ? 'relative min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--container)] px-3.5 pb-1.5 pt-2.5' : subject ? 'relative min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--container)] col-span-2 px-4 pb-2 pt-3.5' : 'contents'}>
+      {subject && (
+        <span
+          aria-hidden
+          className={`absolute h-4 w-4 rotate-45 border-l border-[var(--border)] bg-[var(--container)] ${small ? '-left-[9px] top-4 rounded-bl-[3px] border-b' : '-top-[9px] left-[19px] rounded-tl-[3px] border-t'}`}
+        />
+      )}
       {/* Floating author row on the page canvas, above the post card */}
-      <div className="mb-3">
+      <div className={small ? 'mb-1' : hasBody ? 'mb-3' : ''}>
         {showReactionBanner && <ReactionBanner payload={a.userReactionPayload!} />}
 
         <div className="flex items-center gap-3">
@@ -135,25 +169,25 @@ export default function PostCardShell({
             <Link
               to="/official"
               className="flex-shrink-0 overflow-hidden rounded-full transition-opacity hover:opacity-90"
-              style={{ width: 40, height: 40 }}
+              style={{ width: avatarSize, height: avatarSize }}
               title="SomeShelf"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/shelf.svg" alt="SomeShelf" className="h-10 w-10 rounded-full object-cover" />
+              <img src="/shelf.svg" alt="SomeShelf" className="h-full w-full rounded-full object-cover" />
             </Link>
           ) : (
             <UserHoverCard username={a.user.handle}>
               <Link
                 to={profileTo}
                 className="flex-shrink-0 overflow-hidden rounded-full"
-                style={{ width: 40, height: 40 }}
+                style={{ width: avatarSize, height: avatarSize }}
                 title={a.user.name}
               >
                 {a.user.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-10 w-10 rounded-full object-cover" />
+                  <img src={a.user.avatarUrl} alt={a.user.name} loading="lazy" className="h-full w-full rounded-full object-cover" />
                 ) : (
-                  <BoringAvatar size={40} name={`user-${a.userId}`} />
+                  <BoringAvatar size={avatarSize} name={`user-${a.userId}`} />
                 )}
               </Link>
             </UserHoverCard>
@@ -202,13 +236,13 @@ export default function PostCardShell({
       </div>
 
       {/* Optional commentary floating between author and attachment card */}
-      {aboveCard && <div className="mb-3">{aboveCard}</div>}
+      {aboveCard && <div className={small ? 'mb-1' : 'mb-3'}>{aboveCard}</div>}
 
       {/* The post itself */}
-      <div>{children}</div>
+      {children && <div>{children}</div>}
 
       {/* Footer & comments directly beneath the card */}
-      <div className="mt-2">
+      <div className={hasBody || small ? 'mt-1.5' : 'mt-1'}>
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (
@@ -232,6 +266,7 @@ export default function PostCardShell({
               <IoChatbubbleOutline className="h-4 w-4" />
               <span className="min-w-[0.6rem] text-left tabular-nums">{commentCount > 0 ? commentCount : ''}</span>
             </button>
+            {small && subject.action && <div className="ml-1 min-w-0">{subject.action}</div>}
           </div>
 
           {onShare && (
@@ -267,6 +302,7 @@ export default function PostCardShell({
             {commentsMounted && <CommentThread postId={a.postId} onCountChange={(n) => onCountChange?.(a.postId, n)} />}
           </div>
         </div>
+      </div>
       </div>
 
       {confirmingDelete && (
