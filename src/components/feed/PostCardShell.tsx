@@ -20,7 +20,7 @@ import OfficialBadge from '@/components/official/OfficialBadge'
 import { IoChatbubbleOutline, IoCheckmark, IoChevronUp, IoPencilOutline, IoShareOutline, IoTrashOutline } from 'react-icons/io5'
 
 const FOOTER_BTN =
-  'inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2 py-1 font-medium transition-colors hover:bg-[var(--surface-hover)]'
+  'inline-flex h-8 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2 font-medium transition-colors hover:bg-[var(--surface-hover)] [&>span:empty]:hidden'
 
 // Shared chrome for all feed post cards (media, challenge, bingo):
 // reaction banner, author header, unified footer (like · comment · share),
@@ -246,12 +246,12 @@ export default function PostCardShell({
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1">
             {user ? (
-              <LikeButton postId={a.postId} className={`-ml-2 ${FOOTER_BTN}`} />
+              <LikeButton postId={a.postId} className={`-ml-3 ${FOOTER_BTN}`} />
             ) : (
               <button
                 type="button"
                 onClick={() => openLogin()}
-                className={`-ml-2 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
+                className={`-ml-3 ${FOOTER_BTN} text-[var(--text-muted)] hover:text-[var(--text)]`}
               >
                 <IoChevronUp className="h-4 w-4" />
               </button>
@@ -275,7 +275,7 @@ export default function PostCardShell({
               onClick={onShare}
               title={shareCopied ? t('copied') : t('share')}
               aria-label={shareCopied ? t('copied') : t('share')}
-              className={`-mr-2 ${FOOTER_BTN} ${
+              className={`-mr-3 ${FOOTER_BTN} ${
                 shareCopied ? 'text-nonsprimary' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
