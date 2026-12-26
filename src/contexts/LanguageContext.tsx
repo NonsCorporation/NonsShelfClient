@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { localePath, splitLocale } from '../lib/i18n';
+import { PAGE_TEXT } from '../lib/seoText';
 import { en } from '../lib/locales/en';
 import { ru } from '../lib/locales/ru';
 import { ro } from '../lib/locales/ro';
@@ -54,6 +55,22 @@ export const LanguageProvider: React.FC<{ children: ReactNode; initialLanguage?:
 
   useEffect(() => {
     document.documentElement.lang = language;
+  }, [language]);
+
+  // The server titles the tab by URL locale only. Translate the fixed page titles
+  // to the chosen language, and again whenever a navigation puts one back. Titles
+  // built from catalog data (a book, a person) match nothing and are left alone.
+  useEffect(() => {
+    const translateTitle = () => {
+      const page = Object.values(PAGE_TEXT).find((text) =>
+        Object.values(text).some(({ title }) => title === document.title),
+      );
+      if (page && page[language].title !== document.title) document.title = page[language].title;
+    };
+    translateTitle();
+    const observer = new MutationObserver(translateTitle);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
   }, [language]);
 
   const setLanguage = (lang: Language) => {
