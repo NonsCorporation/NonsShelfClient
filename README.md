@@ -1,8 +1,8 @@
 # nons-library (SomeShelf)
 
 React client-side app (Next.js App Router) for tracking books and films —
-shelves, favorites, ratings, and a shared catalog. Part of the nons family: it
-has **no auth of its own** and rides the shared nons SSO session.
+shelves, favorites, ratings, and a shared catalog. It talks to one backend,
+[someshelf-server](../someshelf-server), which also owns accounts and sign-in.
 
 ## Routing
 
@@ -56,8 +56,6 @@ the others are read only on the Next.js server):
 
 ```
 NEXT_PUBLIC_LIBRARY_API_URL=http://localhost:8081   # this app's backend (browser): accounts, catalog, shelves, friends
-NEXT_PUBLIC_PLATFORM_API_URL=http://localhost:8080  # optional external platform API (cross-posting, cover uploads, admin)
-NEXT_PUBLIC_PLATFORM_APP_URL=http://localhost:3000  # optional external platform web app (outbound links)
 LIBRARY_SERVER_URL=http://localhost:8081            # server-side base for SSR catalog fetches (no same-origin on the server)
 NEXT_PUBLIC_SITE_URL=http://localhost:5173          # canonical/OpenGraph origin for SSR pages (prod: https://someshelf.com)
 ```
@@ -85,8 +83,7 @@ docker run -d --name someshelf-client -p 3000:3000 \
 
 - `NEXT_PUBLIC_*` values are inlined into the JavaScript at **build** time, so
   they are `--build-arg`s (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_LIBRARY_API_URL`,
-  `NEXT_PUBLIC_PLATFORM_API_URL`, `NEXT_PUBLIC_GOOGLE_BOOKS_KEY`,
-  `NEXT_PUBLIC_LEGAL_EMAIL`). Changing one means rebuilding the image.
+  `NEXT_PUBLIC_GOOGLE_BOOKS_KEY`, `NEXT_PUBLIC_LEGAL_EMAIL`). Changing one means rebuilding the image.
 - `LIBRARY_SERVER_URL` is read at **run** time: where the Next.js server reaches
   the library server for the SSR pages (`/b`, `/m`, `/p`, `/list`) and the
   sitemap. Inside Docker that is the container's address, not `localhost`.
@@ -98,33 +95,18 @@ docker run -d --name someshelf-client -p 3000:3000 \
 ## Architecture: who talks to whom
 
 ```
-                      ┌────────────────────┐
-   browser (SPA) ───► │ nons-library-server │  library data: media catalog,
-        │             │   localhost:8081    │  shelves, favorites, ratings
-        │             └─────────┬──────────┘
-        │                       │  JWKS fetch (verify tokens)
-        │                       │  /api/identity (X-Client-Secret)
-        ▼                       ▼
-   ┌────────────────────────────────────┐
-   │            nons-server             │  identity provider + social platform:
-   │           localhost:8080           │  auth, users, friends, posts, chats…
-   └────────────────────────────────────┘
+browser ──► Next.js (this repo) ──► someshelf-server ──► PostgreSQL
+   │              (SSR pages)          localhost:8081
+   └───────────────────────────────────►  accounts, catalog, shelves, social
 ```
 
-One session covers everything: nons-server sets an `access_token` cookie on the
-parent domain (`.someshelf.com` in prod; plain `localhost` in dev). Both backends
-read that same cookie — nons-server minted it, nons-library-server verifies it
-statelessly against nons-server's published public key
-(`/.well-known/jwks.json`, EdDSA). Cookies ignore ports, so the dev setup
-(5173 / 8080 / 8081 all on localhost) shares the session too.
+There is one backend and it is its own identity provider. (An earlier setup used
+a separate "nons" service for accounts; it has been removed.)
 
-## Calling the APIs from the SPA
+## Calling the API
 
-`src/lib/api.ts` exports one helper per backend. Both just attach
-`credentials: 'include'` so the session cookie rides along — there is no token
-handling in JS (the cookie is HttpOnly).
-
-### Library data → `authedFetch` (nons-library-server)
+`src/lib/api.ts` has the helpers. They send `credentials: 'include'`, so the
+HttpOnly session cookies ride along; there is no token handling in JavaScript.
 
 ```ts
 import { authedFetch } from '../lib/api'
@@ -133,55 +115,14 @@ const res = await authedFetch('/api/media?q=matrix&limit=100')
 const { items } = await res.json()
 ```
 
-### External platform → `platformFetch`
+- `authedFetch` renews an expired session once on a 401, and only then treats
+  the person as signed out.
+- `authApi` is for `/api/auth/*`: there a 401 means a wrong password and comes
+  back as it is.
 
-A few features still call an optional external platform API directly from the
-browser: cross-posting (`libraryService.postToNons`), cover uploads
-(`downloadCoverToB2`), admin role management (`adminService`) and its unread
-count (`getNonsUnreadCount`). Use `platformFetch` for those.
+## Deleting an account
 
-```ts
-import { platformFetch } from '../lib/api'
-
-const res = await platformFetch('/api/notifications/pending')
-if (res.ok) { /* ... */ }
-```
-
-### Gotchas
-
-- **Session lives in this app's backend.** Login, refresh and logout go to
-  `NEXT_PUBLIC_LIBRARY_API_URL` (`/api/auth/*`); `authedFetch` refreshes once on
-  a 401 and only then treats the session as expired.
-- **`platformFetch` never touches the session.** The platform can't verify this
-  app's tokens, so its 401s must not trigger a refresh or sign the user out —
-  callers just handle the non-OK response.
-- **CORS.** The platform API must allowlist this app's origin for credentialed
-  requests, or they fail preflight.
-
-## Backend-to-backend: nons-library-server → nons-server
-
-For data the JWT doesn't carry (e.g. resolving a user id to a profile when
-rendering "who else rated this"), nons-library-server calls nons-server's
-service API, gated by a shared secret rather than a user session:
-
-```
-GET {IDENTITY_BASE_URL}/api/identity/users/:id
-X-Client-Secret: {IDENTITY_CLIENT_SECRET}
-```
-
-Both sides read `IDENTITY_CLIENT_SECRET` from env and the values must match
-(empty = unguarded, dev only). Today only `GET /users/:id` exists; extending
-the integration (e.g. "post to the nons feed when a user finishes a book")
-means adding endpoints to nons-server's `identityGroup` — keep them behind the
-same secret and pass the acting user's id explicitly.
-
-## Adding another nons service later
-
-1. nons-server: add the service name to `JWT_AUDIENCES` (tokens then validate
-   at the new backend) and its origin to the CORS allowlist.
-2. New backend: verify tokens via JWKS (copy
-   nons-library-server's `internal/middleware/auth.go` + `internal/api/service`
-   pattern), set `JWT_AUDIENCE` to the name registered above.
-3. New frontend: read the shared cookie via `credentials: 'include'` —
-   no login UI needed, just redirect to the nons login page with `?redirect=`
-   when a request comes back 401.
+Settings has **Delete account** (`src/components/settings/DeleteAccount.tsx`),
+and `/legal/delete-account` is the public page saying what goes and what stays.
+App stores ask for that address. The deleting itself is the server's: when it
+changes what it removes or keeps, change the page and the privacy policy too.

@@ -1,3 +1,9 @@
+## The project
+
+- The backend is `../someshelf-server`; it owns accounts and sign-in. There is no "nons" service any more: don't add calls to one.
+- `/legal/delete-account` and the privacy policy state what deleting an account removes. Keep them true to the server's `account` module.
+- Don't run `npm run build` while `npm run dev` is running: dynamic pages then 404 until `.next/dev` is removed.
+
 ## Git
 
 Do not commit or push unless asked. If asked, follow the rules:
