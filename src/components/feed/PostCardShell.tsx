@@ -185,7 +185,7 @@ export default function PostCardShell({
             <UserHoverCard username={a.user.handle}>
               <Link
                 to={profileTo}
-                className="flex-shrink-0 overflow-hidden rounded-full"
+                className="block flex-shrink-0 overflow-hidden rounded-full"
                 style={{ width: avatarSize, height: avatarSize }}
                 title={a.user.name}
               >

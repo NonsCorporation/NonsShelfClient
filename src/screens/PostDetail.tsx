@@ -320,7 +320,7 @@ export default function PostDetail() {
           <UserHoverCard username={post.user.handle}>
             <Link
               to={profileTo}
-              className="flex-shrink-0 overflow-hidden rounded-full"
+              className="block flex-shrink-0 overflow-hidden rounded-full"
               style={{ width: 40, height: 40 }}
               title={post.user.name}
             >
