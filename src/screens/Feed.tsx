@@ -528,15 +528,15 @@ export default function FeedPage() {
       <section ref={activityRef} className="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-2">
         {/* For you (people you may like + discovery) / From friends (your friends' activity) */}
         {!isFeedLoading && (
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--container)] pl-4 pr-2">
-          <div role="tablist" className="no-scrollbar flex min-w-0 gap-6 overflow-x-auto">
+          <div className="mb-3 flex items-stretch justify-between gap-2">
+          <div role="tablist" className="no-scrollbar flex min-w-0 gap-6 overflow-x-auto px-1">
             {(['foryou', 'friends'] as const).map((k) => (
               <button
                 key={k}
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => goToTab(k)}
-                className={`relative shrink-0 whitespace-nowrap py-3.5 text-[15px] font-medium transition-colors ${
+                className={`relative shrink-0 whitespace-nowrap py-2.5 text-[15px] font-medium transition-colors ${
                   tab === k ? 'text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
@@ -545,12 +545,12 @@ export default function FeedPage() {
               </button>
             ))}
           </div>
-          <div className="flex flex-shrink-0 items-center gap-1">
+          <div className="flex flex-shrink-0 items-center gap-2">
             <button
               onClick={() => setFeedOrder(feedOrder === 'relevance' ? 'chronological' : 'relevance')}
               title={t('feedOrderTitle')}
               aria-label={t('feedOrderTitle')}
-              className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+              className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border)] hover:text-[var(--text)]"
             >
               {feedOrder === 'relevance' ? <IoSparklesOutline className="h-[15px] w-[15px]" /> : <IoTimeOutline className="h-[15px] w-[15px]" />}
               <span className="hidden sm:inline">{t(feedOrder === 'relevance' ? 'feedOrderRelevance' : 'feedOrderChronological')}</span>
@@ -559,7 +559,7 @@ export default function FeedPage() {
               onClick={() => setSettingsOpen(true)}
               aria-label={t('settingsTitle')}
               title={t('settingsTitle')}
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)]"
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border)] hover:text-[var(--text)]"
             >
               <IoSettingsOutline className="h-[17px] w-[17px]" />
             </button>
